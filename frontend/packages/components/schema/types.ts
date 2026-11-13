@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2021-Present XiHanFun and contributors.
+ * Licensed under the MIT License. See LICENSE in the project root for license information.
+ */
+
 import type { Tone } from '@xihan-ui/core'
 import type { VNodeChild } from 'vue'
 import type { ApiId, PageResult, QueryFilter } from '~/types/contracts'
@@ -33,8 +38,8 @@ export type SchemaFieldDataType
     | 'url'
 
 /**
- * 列表字段 Schema —— 页面字段的单一事实源。
- * 搜索表单、表格列、导出字段、导入模板、详情展示等均由此派生，禁止重复定义。
+ * 列表字段 Schema —— 页面字段的单一事实源
+ * 搜索表单、表格列、导出字段、导入模板、详情展示等均由此派生，禁止重复定义
  */
 export interface ListFieldSchema<TRow = Record<string, unknown>> {
   /** 字段键（对应数据行与查询参数的属性名） */
@@ -57,30 +62,22 @@ export interface ListFieldSchema<TRow = Record<string, unknown>> {
   searchFilterable?: boolean
   /** 是否可排序（服务端排序） */
   sortable?: boolean
-  /** 是否可作为筛选条件 */
-  filterable?: boolean
   /** 是否可导出 */
   exportable?: boolean
   /** 是否可导入 */
   importable?: boolean
-  /** 是否可在表单中编辑 */
-  editable?: boolean
-  /** 是否只读 */
-  readonly?: boolean
   /** 是否必填 */
   required?: boolean
   /** 字段级权限码；当前用户无此权限时该字段隐藏 */
   permission?: string
-  /** 后端枚举类型名（经枚举元数据取本地化选项；与 dictCode 二选一） */
-  dictionaryCode?: string
-  /** 系统字典编码（字典管理里维护的字典，选项值为字典项编码；与 dictionaryCode 二选一） */
+  /** 系统字典编码（字典管理里维护的字典，选项值为字典项编码） */
   dictCode?: string
   /**
-   * 异步选项加载器（如外键的关联记录选项）：SchemaPage 挂载时调用，结果注入 options。
-   * 同一加载器与页面表单下拉并发调用时只发一次请求（按函数引用去重）。
+   * 异步选项加载器（如外键的关联记录选项）：SchemaPage 挂载时调用，结果注入 options
+   * 同一加载器与页面表单下拉并发调用时只发一次请求（按函数引用去重）
    */
   optionsLoader?: () => Promise<ReadonlyArray<SchemaSelectOption>>
-  /** 即时下拉/标签选项（优先于 dictionaryCode；常引用 business 常量） */
+  /** 静态下拉 / 标签选项；optionsLoader、dictCode 取到选项时以取到的为准 */
   options?: ReadonlyArray<SchemaSelectOption>
   /** 自定义格式化器标识（由 useFieldFormat 解析，如 maskPhone/maskEmail） */
   formatter?: string
@@ -92,8 +89,6 @@ export interface ListFieldSchema<TRow = Record<string, unknown>> {
   fixed?: 'left' | 'right'
   /** 排序值（越小越靠前） */
   order?: number
-  /** 默认值 */
-  defaultValue?: unknown
   /** 搜索控件占位提示 */
   searchPlaceholder?: string
   /** 自定义单元格渲染（最高优先级，覆盖内置渲染器） */
@@ -149,30 +144,6 @@ export interface SchemaActionPayload<TRow = Record<string, unknown>> {
   rows?: TRow[]
 }
 
-/**
- * 视图 Schema —— 预置视图（系统视图）。租户/团队/个人视图为运行时数据。
- */
-export interface ViewSchema {
-  /** 视图码 */
-  code: string
-  /** 视图名（i18n key） */
-  name: string
-  /** 作用域 */
-  scope: 'system' | 'tenant' | 'team' | 'personal'
-  /** 列可见键 */
-  visibleKeys?: string[]
-  /** 列顺序 */
-  columnOrder?: string[]
-  /** 默认筛选条件 */
-  defaultFilters?: Record<string, unknown>
-  /** 默认排序 */
-  defaultSort?: { field: string, order: 'asc' | 'desc' }
-  /** 默认分页大小 */
-  pageSize?: number
-  /** 是否默认视图 */
-  isDefault?: boolean
-}
-
 /** 单条排序规则（字段 + 方向；数组顺序即优先级，越靠前优先级越高） */
 export interface SchemaSortRule {
   /** 排序字段（列 key，须可大小写不敏感对应后端实体属性名） */
@@ -182,8 +153,8 @@ export interface SchemaSortRule {
 }
 
 /**
- * 归一化查询参数 —— 框架向资源层传递的统一查询契约。
- * 页面侧资源适配器负责将其映射为具体后端 API 的入参。
+ * 归一化查询参数 —— 框架向资源层传递的统一查询契约
+ * 页面侧资源适配器负责将其映射为具体后端 API 的入参
  */
 export interface SchemaQueryParams {
   /** 页码（从 1 开始） */
@@ -199,33 +170,33 @@ export interface SchemaQueryParams {
 }
 
 /**
- * 资源契约 —— 框架仅依赖归一化的 page / remove。
- * 与 defineResource 产出兼容（页面侧用适配器包装），亦可手工提供。
+ * 资源契约 —— 框架仅依赖归一化的 page / remove
+ * 与 defineResource 产出兼容（页面侧用适配器包装），亦可手工提供
  */
 export interface SchemaResource<TRow> {
   /** 分页查询（列表模式必填；接收归一化参数，返回标准分页结果） */
   page?: (params: SchemaQueryParams) => Promise<PageResult<TRow>>
   /**
-   * 树形查询（树形模式必填）—— 返回嵌套数组（含 children），不分页。
-   * 入参复用 SchemaQueryParams（page/pageSize 可忽略），filters 用于服务端过滤。
+   * 树形查询（树形模式必填）—— 返回嵌套数组（含 children），不分页
+   * 入参复用 SchemaQueryParams（page/pageSize 可忽略），filters 用于服务端过滤
    */
   tree?: (params: SchemaQueryParams) => Promise<TRow[]>
   /** 删除单条（行级/批量删除依赖） */
   remove?: (id: ApiId) => Promise<void>
   /**
    * 启停单条（批量启用/停用依赖）—— 框架按行调用，enabled=true 启用 / false 停用；
-   * 页面适配器负责映射为后端状态更新 API（status 枚举/remark 等由页面填充）。
+   * 页面适配器负责映射为后端状态更新 API（status 枚举/remark 等由页面填充）
    */
   updateStatus?: (id: ApiId, enabled: boolean) => Promise<unknown>
   /**
    * 新增单条（导入闭环依赖）—— 接收按 importable 字段组装的记录（field.key → 归一化值），
-   * 页面适配器负责映射为后端 CreateDto（补默认值/裁剪字段）。
+   * 页面适配器负责映射为后端 CreateDto（补默认值/裁剪字段）
    */
   create?: (record: Record<string, unknown>) => Promise<unknown>
   /**
-   * 导出中心提交（可选）—— 存在时 SchemaPage 导出按钮提供「提交到导出中心」异步入口。
+   * 导出中心提交（可选）—— 存在时 SchemaPage 导出按钮提供「提交到导出中心」异步入口
    * businessType 须匹配后端 IExportProvider.BusinessType（即导出按钮所属的后端页面码，与本页 pageCode 一致）；buildQuery 复用页面适配器的查询构建，
-   * 返回资源自身分页查询 DTO（含分页/过滤），随快照交后端 Provider 反序列化（与线上报文同形，枚举按成员名或数值均可）。
+   * 返回资源自身分页查询 DTO（含分页/过滤），随快照交后端 Provider 反序列化（与线上报文同形，枚举按成员名或数值均可）
    */
   export?: {
     businessType: string
@@ -234,7 +205,7 @@ export interface SchemaResource<TRow> {
 }
 
 /**
- * SchemaPage 组件实例上页面常用的方法（经模板 ref 取得）。
+ * SchemaPage 组件实例上页面常用的方法（经模板 ref 取得）
  */
 export interface SchemaPageInstance {
   /** 按当前查询条件重新取数 */
@@ -244,16 +215,14 @@ export interface SchemaPageInstance {
 }
 
 /**
- * 页面 Schema —— 整页单一事实源。
+ * 页面 Schema —— 整页单一事实源
  */
 export interface PageSchema<TRow = Record<string, unknown>> {
   /** 页面唯一码（偏好/视图按此维度存储） */
   pageCode: string
   /** 页面名称（i18n key） */
   pageName: string
-  /** 页面级权限码 */
-  permissions?: string[]
-  /** 对应后端资源码（用于字段脱敏 FLS 规则匹配；缺省则不拉取脱敏规则） */
+  /** 后端资源码：只随导入历史记下（import-histories.create 的 resourceCode），缺省记空 */
   resourceCode?: string
   /** 导出按钮所需权限码（精准门控：声明后导出按钮仅在用户拥有该权限时显示；未声明则该页不显示导出） */
   exportPermission?: string
@@ -265,8 +234,6 @@ export interface PageSchema<TRow = Record<string, unknown>> {
   fields: ListFieldSchema<TRow>[]
   /** 操作集合（页面级/行级/批量级） */
   actions?: ActionSchema<TRow>[]
-  /** 预置视图 */
-  views?: ViewSchema[]
   /** 行主键字段，默认 'basicId' */
   rowKey?: string
   /** 启用内置批量删除（依赖 resource.remove；选中后批量浮条出现「批量删除」，框架统一确认/并发删除/刷新） */
@@ -278,9 +245,9 @@ export interface PageSchema<TRow = Record<string, unknown>> {
   /** 默认每页数量 */
   pageSize?: number
   /**
-   * 树形模式配置（存在即启用树形）。
+   * 树形模式配置（存在即启用树形）
    * 启用后：走 resource.tree 取数（嵌套数组、不分页）、隐藏分页器、子行按 childrenKey 展开；
-   * 需在 fields 里用 treeColumn:true 标记承载展开箭头的列。
+   * 需在 fields 里用 treeColumn:true 标记承载展开箭头的列
    */
   tree?: {
     /** 子节点字段名（默认 children） */
@@ -291,10 +258,10 @@ export interface PageSchema<TRow = Record<string, unknown>> {
 }
 
 /**
- * 表格列 —— 由 toColumns 从字段 Schema 派生，SchemaTablePanel 据此铺开表头与单元格。
+ * 表格列 —— 由 toColumns 从字段 Schema 派生，SchemaTablePanel 据此铺开表头与单元格
  *
  * 只描述「这一列长什么样」：列号、列宽与排序链归组件库的 columns 契约，
- * 多选列/序号列/展开列由表格面板按开关自行插入，不出现在这里。
+ * 多选列/序号列/展开列由表格面板按开关自行插入，不出现在这里
  */
 export interface SchemaColumn<TRow = Record<string, unknown>> {
   /** 列键（同时是字段键与列身份） */

@@ -1,6 +1,12 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { IslandAction, IslandState, IslandTask } from '~/composables/useDynamicIsland'
 import { useOnline } from '@vueuse/core'
+import { XhButton, XhButtonLabel, XhButtonPrefix } from '@xihan-ui/vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -54,12 +60,14 @@ const {
 } = useDynamicIsland()
 
 /** 壳体是否可见：折叠态需有当前任务，展开态需有面板内容 */
-const shellVisible = computed(() => enabled.value && (expanded.value ? hasPanel.value : !!current.value))
+const shellVisible = computed(() => enabled.value && (expanded.value
+  ? hasPanel.value
+  : !!current.value))
 
 // ── 折叠态形态 ──────────────────────────────────────────────────
-// 单任务＝第一形态：中~宽自适应胶囊，显示任务文案。
-// 多任务＝第二形态：固定「宽」档胶囊，常驻聚合文案「N 个任务进行中」+ 计数 + 展开箭头。
-// 不再有更小的极简档（图标+计数），宽度只在「中」「宽」之间。
+// 单任务＝第一形态：中~宽自适应胶囊，显示任务文案
+// 多任务＝第二形态：固定「宽」档胶囊，常驻聚合文案「N 个任务进行中」+ 计数 + 展开箭头
+// 不再有更小的极简档（图标+计数），宽度只在「中」「宽」之间
 // 聚合文案只在「岛上显示的确实是进行中任务」时生效：队首是消息时要显示消息本身
 const isMulti = computed(() => loadingCount.value > 1 && current.value?.state === 'loading')
 const displayLabel = computed(() => {
@@ -145,15 +153,19 @@ function relativeTime(time: number): string {
     return t('island.just_now')
   }
   if (diff < 3_600_000) {
-    return t('island.minutes_ago', { n: Math.floor(diff / 60_000) })
+    return t('island.minutes_ago', {
+      n: Math.floor(diff / 60_000),
+    })
   }
-  return t('island.hours_ago', { n: Math.floor(diff / 3_600_000) })
+  return t('island.hours_ago', {
+    n: Math.floor(diff / 3_600_000),
+  })
 }
 
 // ── 单壳体形变：胶囊 ⇄ 面板共用一个容器，宽/高/圆角平滑过渡 ────────
 const PILL_HEIGHT = 34
-// 折叠态两档宽度：「中」(下限 200) 与「宽」(上限 320)。单任务在二者间按内容自适应，多任务固定「宽」档。
-// 中档下限刻意取得较饱满，避免「登录成功」等短文案缩成小胶囊，与「宽」档形成清晰的中/宽两级。
+// 折叠态两档宽度：「中」(下限 200) 与「宽」(上限 320)。单任务在二者间按内容自适应，多任务固定「宽」档
+// 中档下限刻意取得较饱满，避免「登录成功」等短文案缩成小胶囊，与「宽」档形成清晰的中/宽两级
 const PILL_MIN_WIDTH = 200
 const PILL_MAX_WIDTH = 320
 
@@ -174,14 +186,14 @@ async function measurePill(): Promise<void> {
   if (!inner) {
     return
   }
-  // 量取内容固有宽度：临时切到 max-content（同帧内改回，不产生闪烁）。
-  // 注意不能直接用 scrollWidth——inner 为 width:100% 时它不小于容器宽，会逐次放大。
+  // 量取内容固有宽度：临时切到 max-content（同帧内改回，不产生闪烁）
+  // 注意不能直接用 scrollWidth——inner 为 width:100% 时它不小于容器宽，会逐次放大
   const previousWidth = inner.style.width
   inner.style.width = 'max-content'
   const intrinsic = inner.getBoundingClientRect().width
   inner.style.width = previousWidth
-  // 宽度只收敛为两档：「中」(PILL_MIN_WIDTH 下限) ~「宽」(PILL_MAX_WIDTH 上限)，不再有更小的极简档。
-  // 第二形态（多任务）固定「宽」档承载聚合文案；第一形态（单任务）在中~宽间按内容自适应，超「宽」自然截断。
+  // 宽度只收敛为两档：「中」(PILL_MIN_WIDTH 下限) ~「宽」(PILL_MAX_WIDTH 上限)，不再有更小的极简档
+  // 第二形态（多任务）固定「宽」档承载聚合文案；第一形态（单任务）在中~宽间按内容自适应，超「宽」自然截断
   const cap = Math.min(window.innerWidth * 0.8, PILL_MAX_WIDTH)
   pillWidth.value = isMulti.value
     ? cap
@@ -190,13 +202,15 @@ async function measurePill(): Promise<void> {
 
 // ── 卡片态：参照 iOS 灵动岛「重要更新自动短暂展开、随后自行收回」──────
 // 判据取「任务是否带正文（detail）」：聊天消息一类有正文的才值得抢占视线，
-// 纯状态胶囊（连接断开/任务进行中）不打断。用户手动展开时立刻让位给内容态。
+// 纯状态胶囊（连接断开/任务进行中）不打断。用户手动展开时立刻让位给内容态
 const CARD_LINGER = 2600
 const cardTaskId = ref<string | null>(null)
 let cardTimer: ReturnType<typeof setTimeout> | null = null
 
 const cardTask = computed<IslandTask | null>(() =>
-  (cardTaskId.value ? activeTasks.value.find(item => item.id === cardTaskId.value) ?? null : null))
+  (cardTaskId.value
+    ? activeTasks.value.find(item => item.id === cardTaskId.value) ?? null
+    : null))
 
 function clearCardTimer(): void {
   if (cardTimer) {
@@ -237,7 +251,7 @@ function onCardClick(): void {
 
 // ── 入栈动效：岛已在屏上时，新消息自顶缘落下压到最前 ─────────────────
 // 只认「真的更新的那条」：最前一条到期后浮上来的是更旧的一条，此时再落一次
-// 就成了「又来新消息」的假象。
+// 就成了「又来新消息」的假象
 const sliding = ref(false)
 const lastTopOrder = ref(0)
 let slideTimer: ReturnType<typeof setTimeout> | null = null
@@ -259,7 +273,9 @@ function triggerSlideIn(): void {
 watch(
   // 键里带 detail：同一条目内容被更新（如同一任务推来新正文）也要重新呈现卡片，
   // 否则内容变了却因 id/状态/标题未变而静默停留在胶囊
-  () => (current.value ? `${current.value.id}:${current.value.state}:${current.value.label}:${current.value.detail ?? ''}` : null),
+  () => (current.value
+    ? `${current.value.id}:${current.value.state}:${current.value.label}:${current.value.detail ?? ''}`
+    : null),
   (next, prev) => {
     const task = current.value
     if (!next || !task) {
@@ -331,7 +347,13 @@ watch(panelLayerRef, (layer, _old, onCleanup) => {
 }, { flush: 'post' })
 
 watch(
-  () => [displayLabel.value, current.value?.state, current.value?.progress != null, loadingCount.value, pendingCount.value] as const,
+  () => [
+    displayLabel.value,
+    current.value?.state,
+    current.value?.progress != null,
+    loadingCount.value,
+    pendingCount.value,
+  ] as const,
   () => {
     void measurePill()
   },
@@ -340,23 +362,26 @@ watch(
 
 // ── 折叠态堆叠：最新一条在最前完整展示，其余在下方露边 ─────────────────
 // 露两层（含最前共三条可见）与 Sonner 的 visibleToasts、AntD 的堆叠阈值一致；
-// 再多的不再露层，改由文案右侧的 +N 兜底，读全部走展开面板。
+// 再多的不再露层，改由文案右侧的 +N 兜底，读全部走展开面板
 const STACK_MAX_LAYERS = 2
 const hovering = ref(false)
 
 /** 露在后方的消息：栈顶之下由新到旧取前几条 */
-const stackTasks = computed(() => (expanded.value ? [] : pendingTasks.value.slice(0, STACK_MAX_LAYERS)))
+const stackTasks = computed(() => (expanded.value
+  ? []
+  : pendingTasks.value.slice(0, STACK_MAX_LAYERS)))
 
 /**
- * 叠层几何：与最前一条等大，逐层向下挪并缩小，从下缘露出边。
- * 位移与缩放的量级取自 Sonner（每层 14px、缩 0.05），方向朝下——
- * 岛在屏幕顶部，堆叠一律朝屏幕内侧延伸。
+ * 叠层几何：与最前一条等大，逐层下移并缩小，从下缘露边
+ * 朝下叠：岛在屏幕顶部，堆叠一律朝屏幕内侧延伸
  */
 function layerStyle(depth: number): Record<string, string> {
   const isCard = mode.value === 'card'
   const lift = (hovering.value ? 18 : 12) * depth
   return {
-    width: `${isCard ? panelWidth() : pillWidth.value}px`,
+    width: `${isCard
+      ? panelWidth()
+      : pillWidth.value}px`,
     height: `${isCard ? cardHeight.value : PILL_HEIGHT}px`,
     borderRadius: isCard ? '20px' : '18px',
     transform: `translateX(-50%) translateY(${lift}px) scale(${1 - 0.05 * depth})`,
@@ -368,11 +393,14 @@ function layerStyle(depth: number): Record<string, string> {
 
 /**
  * 叠层按「消息」取 key 而不是层号：按层号取的话，持续来新消息时层数恒为上限，
- * key 集合不变，元素只是原地改样式，进出场动画一次都不会触发。
- * DOM 顺序保持由新到旧固定不变（前后靠 z-index 定），避免 TransitionGroup 走 FLIP 与行内 transform 打架。
+ * key 集合不变，元素只是原地改样式，进出场动画一次都不会触发
+ * DOM 顺序保持由新到旧固定不变（前后靠 z-index 定），避免 TransitionGroup 走 FLIP 与行内 transform 打架
  */
 const stackLayers = computed(() =>
-  stackTasks.value.map((task, index) => ({ key: task.id, style: layerStyle(index + 1) })))
+  stackTasks.value.map((task, index) => ({
+    key: task.id,
+    style: layerStyle(index + 1),
+  })))
 
 const shellStyle = computed(() => {
   if (expanded.value) {
@@ -546,12 +574,13 @@ onBeforeUnmount(() => {
           </button>
 
           <!-- 展开层：活动面板 -->
-          <div ref="panelLayerRef" class="di-layer di-panel" :class="{ 'is-active': expanded }">
+          <!-- 面板底色恒深：data-xh-ink="light" 让里面组件库的按钮取深底上的那套令牌 -->
+          <div ref="panelLayerRef" class="di-layer di-panel" :class="{ 'is-active': expanded }" data-xh-ink="light">
             <div class="di-panel__head">
               <span class="di-panel__title">{{ t('island.title') }}</span>
-              <button type="button" class="di-panel__close" :aria-label="t('island.collapse')" :tabindex="expanded ? 0 : -1" @click.stop="collapse">
-                <Icon icon="lucide:chevron-up" width="16" height="16" />
-              </button>
+              <XhButton variant="ghost" size="sm" icon-only class="x-icon-btn" :aria-label="t('island.collapse')" :tabindex="expanded ? 0 : -1" @click.stop="collapse">
+                <Icon icon="lucide:chevron-up" />
+              </XhButton>
             </div>
 
             <div class="di-panel__body">
@@ -598,28 +627,28 @@ onBeforeUnmount(() => {
                       {{ elapsedText(task) }}
                     </div>
                     <div v-if="task.actions?.length" class="di-actions">
-                      <button
+                      <!-- 品牌档是主操作（实心），其余走淡底 -->
+                      <XhButton
                         v-for="action in task.actions"
                         :key="action.key"
-                        type="button"
-                        class="di-action"
-                        :class="`tone-${action.tone ?? 'neutral'}`"
+                        size="sm"
+                        :variant="action.tone === 'brand' ? 'solid' : 'subtle'"
+                        :tone="action.tone ?? 'neutral'"
                         @click.stop="onActionClick(task, action)"
                       >
-                        <Icon v-if="action.icon" :icon="action.icon" width="13" height="13" />
-                        {{ action.label }}
-                      </button>
+                        <XhButtonPrefix v-if="action.icon">
+                          <Icon :icon="action.icon" />
+                        </XhButtonPrefix>
+                        <XhButtonLabel>{{ action.label }}</XhButtonLabel>
+                      </XhButton>
                     </div>
                   </div>
-                  <button
-                    v-if="!task.persistent"
-                    type="button"
-                    class="di-item__dismiss"
-                    :aria-label="t('island.dismiss')"
-                    @click.stop="dismissTask(task.id)"
-                  >
-                    <Icon icon="lucide:x" width="12" height="12" />
-                  </button>
+                  <!-- 悬停才露出：显隐与定位落在外层，不在组件库按钮的根上写过渡 -->
+                  <span v-if="!task.persistent" class="di-item__dismiss">
+                    <XhButton variant="ghost" size="sm" icon-only class="x-icon-btn di-item__dismiss-btn" :aria-label="t('island.dismiss')" @click.stop="dismissTask(task.id)">
+                      <Icon icon="lucide:x" />
+                    </XhButton>
+                  </span>
                 </div>
               </template>
 
@@ -627,9 +656,9 @@ onBeforeUnmount(() => {
               <div v-if="history.length" class="di-history">
                 <div class="di-history__head">
                   <span>{{ t('island.recent') }}</span>
-                  <button type="button" class="di-history__clear" @click="clearHistory">
+                  <XhButton variant="link" size="sm" class="xh-link-button" @click="clearHistory">
                     {{ t('island.clear') }}
-                  </button>
+                  </XhButton>
                 </div>
                 <div
                   v-for="item in history"
@@ -660,7 +689,7 @@ onBeforeUnmount(() => {
 .di-root {
   position: fixed;
   top: 10px;
-  left: 50%;
+  inset-inline-start: 50%;
   z-index: 3000;
   transform: translateX(-50%);
   pointer-events: none;
@@ -669,16 +698,18 @@ onBeforeUnmount(() => {
 }
 
 /* ============ 后方叠层：多条活动消息的「还有更多」暗示 ============ */
-/* 与壳体同色（压低亮度会糊成灰块，看不出是卡片），靠缩放与左右挪出体现前后。
-   不接收指针事件：点击落在壳体上，行为与单条时一致。 */
+/* 与壳体同色（压低亮度会糊成灰块，看不出是卡片），靠缩放与左右挪出体现前后
+   不接收指针事件：点击落在壳体上，行为与单条时一致 */
 .di-stack {
   position: absolute;
   top: 0;
-  left: 50%;
+  inset-inline-start: 50%;
   pointer-events: none;
-  background: rgb(18 18 20 / 94%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 7%);
-  backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--xh-color-neutral-950) 94%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xh-fg-on-media-chrome) 7%, transparent);
+  /* 底色恒为深色、与明暗主题解耦，只取统一的玻璃模糊（ui.css 的 --app-glass-backdrop） */
+  -webkit-backdrop-filter: var(--app-glass-backdrop);
+  backdrop-filter: var(--app-glass-backdrop);
   transition:
     width var(--xh-motion-duration-slide) var(--xh-motion-ease-settle),
     height var(--xh-motion-duration-slide) var(--xh-motion-ease-settle),
@@ -687,9 +718,9 @@ onBeforeUnmount(() => {
     opacity var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
 }
 
-/* 入栈动效：新叠层从「最前那条的原位、原尺寸」沉到后方，看着就是上一条被压下去。
+/* 入栈动效：新叠层从「最前那条的原位、原尺寸」沉到后方，看着就是上一条被压下去
    关键帧只写起始态，结束态隐式取元素自身的行内 transform（各层位移不同，写死不了）；
-   动画期间关键帧优先级高于行内样式，动画结束自然落回行内位置。 */
+   动画期间关键帧优先级高于行内样式，动画结束自然落回行内位置 */
 .di-stack-enter-active {
   /* 关掉基础 transition：入场只跑关键帧，避免与之并存时 Vue 把过渡类型判成 transition */
   transition: none;
@@ -703,8 +734,8 @@ onBeforeUnmount(() => {
   }
 }
 
-/* 出栈动效：最旧的一层顺着同一方向继续下沉并淡出。
-   与入场对称——关键帧只写结束态，起始态隐式取元素自身的行内 transform。 */
+/* 出栈动效：最旧的一层顺着同一方向继续下沉并淡出
+   与入场对称——关键帧只写结束态，起始态隐式取元素自身的行内 transform */
 .di-stack-leave-active {
   transition: none;
   animation: di-stack-drop var(--xh-motion-duration-slide) var(--xh-motion-ease-exit) forwards;
@@ -719,7 +750,7 @@ onBeforeUnmount(() => {
 
 /* 关掉 TransitionGroup 的 FLIP：叠层位置全靠行内 transform，而 FLIP 会直接改写
    el.style.transform 做位移补偿，两者互相覆盖。层间推移交给 .di-stack 自带的
-   transform 过渡即可（深度变了行内值就变，自然滑过去）。 */
+   transform 过渡即可（深度变了行内值就变，自然滑过去） */
 .di-stack-move {
   transition: none;
 }
@@ -729,12 +760,13 @@ onBeforeUnmount(() => {
 .di-shell {
   position: relative;
   pointer-events: auto;
-  color: rgb(255 255 255 / 95%);
-  background: rgb(18 18 20 / 94%);
+  color: color-mix(in srgb, var(--xh-fg-on-media-chrome) 95%, transparent);
+  background: color-mix(in srgb, var(--xh-color-neutral-950) 94%, transparent);
   box-shadow:
-    0 10px 30px rgb(0 0 0 / 30%),
-    inset 0 0 0 1px rgb(255 255 255 / 8%);
-  backdrop-filter: blur(14px);
+    0 10px 30px color-mix(in srgb, var(--xh-color-neutral-950) 30%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--xh-fg-on-media-chrome) 8%, transparent);
+  -webkit-backdrop-filter: var(--app-glass-backdrop);
+  backdrop-filter: var(--app-glass-backdrop);
   overflow: hidden;
   /* 宽/高/圆角统一缓动：展开收起为同一容器的形变，不再上下抖动 */
   transition:
@@ -747,7 +779,7 @@ onBeforeUnmount(() => {
 .di-layer {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
@@ -760,6 +792,12 @@ onBeforeUnmount(() => {
     calc(2 * var(--xh-motion-stagger-step));
 }
 
+/* 键盘聚焦给与组件库同一道环：2px 画在层自己的盒内。不写的话落回浏览器缺省环，画在盒外、被岛壳的 overflow 裁掉 */
+.di-layer:focus-visible {
+  outline: var(--xh-ring-width) solid var(--xh-ring-focus);
+  outline-offset: var(--xh-ring-offset);
+}
+
 /* ============ 折叠层：胶囊 ============ */
 .di-pill {
   width: 100%;
@@ -768,7 +806,7 @@ onBeforeUnmount(() => {
   border: none;
   background: transparent;
   color: inherit;
-  font-size: 13px;
+  font-size: var(--xh-font-size-sm);
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
@@ -779,10 +817,10 @@ onBeforeUnmount(() => {
 .di-pill__inner {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--xh-space-2);
   width: 100%;
   height: 100%;
-  padding: 0 12px 0 14px;
+  padding: 0 var(--xh-space-3) 0 var(--xh-space-3);
 }
 
 .di-label {
@@ -796,9 +834,9 @@ onBeforeUnmount(() => {
 .di-trailing {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--xh-space-1_5);
   flex-shrink: 0;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .di-indicator {
@@ -809,22 +847,22 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   width: 20px;
   height: 20px;
-  color: rgb(255 255 255 / 85%);
+  color: color-mix(in srgb, var(--xh-fg-on-media-chrome) 85%, transparent);
 }
 
 .is-success .di-indicator,
 .di-item.is-success .di-indicator {
-  color: #34d399;
+  color: color-mix(in srgb, var(--xh-fg-success) 75%, var(--xh-fg-on-media-chrome));
 }
 
 .is-error .di-indicator,
 .di-item.is-error .di-indicator {
-  color: #f87171;
+  color: color-mix(in srgb, var(--xh-fg-danger) 85%, var(--xh-fg-on-media-chrome));
 }
 
 .is-info .di-indicator,
 .di-item.is-info .di-indicator {
-  color: #60a5fa;
+  color: color-mix(in srgb, var(--xh-fg-brand) 70%, var(--xh-fg-on-media-chrome));
 }
 
 /* ============ 终态：折叠态指示器用状态色实心圆底 + 深色图标 ============ */
@@ -834,8 +872,8 @@ onBeforeUnmount(() => {
 .di-shell.is-info .di-pill__inner .di-indicator {
   width: 18px;
   height: 18px;
-  border-radius: 9999px;
-  color: rgb(12 16 22 / 92%);
+  border-radius: var(--xh-shape-pill);
+  color: color-mix(in srgb, var(--xh-color-neutral-950) 92%, transparent);
   /* 完成反馈：状态图标弹现，呼应 iOS 灵动岛完成态的图标弹入 */
   animation: di-badge-pop var(--xh-motion-duration-slide) var(--xh-motion-ease-settle);
 }
@@ -857,15 +895,15 @@ onBeforeUnmount(() => {
 }
 
 .di-shell.is-success .di-pill__inner .di-indicator {
-  background: #34d399;
+  background: color-mix(in srgb, var(--xh-fg-success) 75%, var(--xh-fg-on-media-chrome));
 }
 
 .di-shell.is-error .di-pill__inner .di-indicator {
-  background: #f87171;
+  background: color-mix(in srgb, var(--xh-fg-danger) 85%, var(--xh-fg-on-media-chrome));
 }
 
 .di-shell.is-info .di-pill__inner .di-indicator {
-  background: #60a5fa;
+  background: color-mix(in srgb, var(--xh-fg-brand) 70%, var(--xh-fg-on-media-chrome));
 }
 
 /* ============ 进度环 ============ */
@@ -877,13 +915,13 @@ onBeforeUnmount(() => {
 
 .di-ring__track {
   fill: none;
-  stroke: rgb(255 255 255 / 16%);
+  stroke: color-mix(in srgb, var(--xh-fg-on-media-chrome) 16%, transparent);
   stroke-width: 2.5;
 }
 
 .di-ring__bar {
   fill: none;
-  stroke: #60a5fa;
+  stroke: color-mix(in srgb, var(--xh-fg-brand) 70%, var(--xh-fg-on-media-chrome));
   stroke-width: 2.5;
   stroke-linecap: round;
   transition: stroke-dashoffset var(--xh-motion-duration-slide) var(--xh-motion-ease-enter-strong);
@@ -908,14 +946,14 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   margin: auto;
-  color: rgb(255 255 255 / 80%);
+  color: color-mix(in srgb, var(--xh-fg-on-media-chrome) 80%, transparent);
 }
 
 .di-pct {
-  font-size: 11px;
+  font-size: var(--xh-font-size-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: #93c5fd;
+  color: color-mix(in srgb, var(--xh-fg-brand) 50%, var(--xh-fg-on-media-chrome));
 }
 
 .di-count {
@@ -924,10 +962,10 @@ onBeforeUnmount(() => {
   justify-content: center;
   min-width: 16px;
   height: 16px;
-  padding: 0 4px;
-  border-radius: 9999px;
-  background: rgb(255 255 255 / 16%);
-  font-size: 10px;
+  padding: 0 var(--xh-space-1);
+  border-radius: var(--xh-shape-pill);
+  background: color-mix(in srgb, var(--xh-fg-on-media-chrome) 16%, transparent);
+  font-size: var(--xh-font-size-xs);
   font-weight: 600;
 }
 
@@ -945,33 +983,18 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px 6px 16px;
+  padding: var(--xh-space-2_5) var(--xh-space-3) var(--xh-space-1_5) var(--xh-space-4);
 }
 
 .di-panel__title {
-  font-size: 13px;
+  font-size: var(--xh-font-size-sm);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 
-.di-panel__close {
-  display: inline-flex;
-  padding: 2px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: rgb(255 255 255 / 60%);
-  cursor: pointer;
-}
-
-.di-panel__close:hover {
-  background: rgb(255 255 255 / 10%);
-  color: rgb(255 255 255 / 95%);
-}
-
 .di-panel__body {
   max-height: min(60vh, 460px);
-  padding: 4px 8px 10px;
+  padding: var(--xh-space-1) var(--xh-space-2) var(--xh-space-2_5);
   overflow-y: auto;
 }
 
@@ -979,9 +1002,9 @@ onBeforeUnmount(() => {
 .di-item {
   position: relative;
   display: flex;
-  gap: 10px;
-  padding: 8px 26px 8px 8px;
-  border-radius: 10px;
+  gap: var(--xh-space-2_5);
+  padding: var(--xh-space-2) var(--xh-space-6) var(--xh-space-2) var(--xh-space-2);
+  border-radius: var(--xh-shape-sheet);
 }
 
 .di-item.is-clickable {
@@ -989,7 +1012,7 @@ onBeforeUnmount(() => {
 }
 
 .di-item.is-clickable:hover {
-  background: rgb(255 255 255 / 6%);
+  background: color-mix(in srgb, var(--xh-fg-on-media-chrome) 6%, transparent);
 }
 
 .di-item .di-indicator {
@@ -1002,7 +1025,7 @@ onBeforeUnmount(() => {
 }
 
 .di-item__label {
-  font-size: 13px;
+  font-size: var(--xh-font-size-sm);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1010,49 +1033,45 @@ onBeforeUnmount(() => {
 
 .di-item__detail {
   margin-top: 2px;
-  font-size: 12px;
-  color: rgb(255 255 255 / 55%);
+  font-size: var(--xh-font-size-xs);
+  color: color-mix(in srgb, var(--xh-fg-on-media-chrome) 55%, transparent);
   line-height: 1.45;
 }
 
 .di-item__meta {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--xh-font-size-xs);
   font-variant-numeric: tabular-nums;
-  color: rgb(255 255 255 / 40%);
+  color: color-mix(in srgb, var(--xh-fg-on-media-chrome) 40%, transparent);
 }
 
+/* 关闭钮落在这一条右侧留出的 space-6 里，盒高与首行行高相当，竖向对齐首行文字 */
 .di-item__dismiss {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  inset-block-start: var(--xh-space-2);
+  inset-inline-end: var(--xh-space-1);
   display: inline-flex;
-  padding: 2px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: rgb(255 255 255 / 35%);
-  cursor: pointer;
   opacity: 0;
-  transition:
-    opacity var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
-    color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
+  transition: opacity var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
 }
 
-.di-item:hover .di-item__dismiss {
+/* 组件库的纯图标钮压小：盒取 lg 字形档、字形取 xs 档，经按钮的公开槽给 */
+.di-item__dismiss-btn {
+  --xh-button-h: var(--xh-glyph-size-lg);
+  --xh-button-icon-size: var(--xh-glyph-size-xs);
+}
+
+/* 悬停这一条或键盘聚焦到关闭钮时露出 */
+.di-item:hover .di-item__dismiss,
+.di-item__dismiss:focus-within {
   opacity: 1;
-}
-
-.di-item__dismiss:hover {
-  color: rgb(255 255 255 / 85%);
-  background: rgb(255 255 255 / 10%);
 }
 
 /* 进度条（面板内与环互补，长文案下更易读） */
 .di-progress {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--xh-space-2);
   margin-top: 7px;
 }
 
@@ -1060,108 +1079,62 @@ onBeforeUnmount(() => {
   position: relative;
   flex: 1;
   height: 5px;
-  background: rgb(255 255 255 / 12%);
-  border-radius: 9999px;
+  background: color-mix(in srgb, var(--xh-fg-on-media-chrome) 12%, transparent);
+  border-radius: var(--xh-shape-pill);
   overflow: hidden;
 }
 
 .di-progress__bar {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 0;
   height: 100%;
-  background: linear-gradient(90deg, #60a5fa, #818cf8);
-  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--xh-fg-brand) 70%, var(--xh-fg-on-media-chrome)),
+    color-mix(in srgb, var(--xh-color-info-500) 60%, var(--xh-fg-on-media-chrome))
+  );
+  border-radius: var(--xh-shape-pill);
   transition: width var(--xh-motion-duration-slide) var(--xh-motion-ease-enter-strong);
 }
 
 .di-progress__pct {
-  font-size: 11px;
+  font-size: var(--xh-font-size-xs);
   font-variant-numeric: tabular-nums;
-  color: rgb(255 255 255 / 70%);
+  color: color-mix(in srgb, var(--xh-fg-on-media-chrome) 70%, transparent);
 }
 
 /* 操作按钮 */
 .di-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--xh-space-1_5);
   margin-top: 9px;
-}
-
-.di-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 7px;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  background: rgb(255 255 255 / 12%);
-  color: rgb(255 255 255 / 92%);
-  transition: background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-}
-
-.di-action:hover {
-  background: rgb(255 255 255 / 20%);
-}
-
-.di-action.tone-brand {
-  background: var(--xh-bg-brand);
-  color: var(--xh-fg-on-brand);
-}
-
-.di-action.tone-brand:hover {
-  background: var(--xh-bg-brand-hover);
-}
-
-.di-action.tone-danger {
-  background: rgb(248 113 113 / 22%);
-  color: #fca5a5;
-}
-
-.di-action.tone-danger:hover {
-  background: rgb(248 113 113 / 32%);
 }
 
 /* 历史 */
 .di-history {
   margin-top: 4px;
-  padding-top: 6px;
-  border-top: 1px solid rgb(255 255 255 / 8%);
+  padding-top: var(--xh-space-1_5);
+  border-top: 1px solid color-mix(in srgb, var(--xh-fg-on-media-chrome) 8%, transparent);
 }
 
 .di-history__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 8px;
-  font-size: 11px;
-  color: rgb(255 255 255 / 45%);
-}
-
-.di-history__clear {
-  border: 0;
-  background: transparent;
-  color: rgb(255 255 255 / 45%);
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.di-history__clear:hover {
-  color: rgb(255 255 255 / 80%);
+  padding: var(--xh-space-1) var(--xh-space-2);
+  font-size: var(--xh-font-size-xs);
+  color: color-mix(in srgb, var(--xh-fg-on-media-chrome) 45%, transparent);
 }
 
 .di-history-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
-  font-size: 12px;
-  color: rgb(255 255 255 / 65%);
+  gap: var(--xh-space-2);
+  padding: var(--xh-space-1) var(--xh-space-2);
+  font-size: var(--xh-font-size-xs);
+  color: color-mix(in srgb, var(--xh-fg-on-media-chrome) 65%, transparent);
 }
 
 .di-history-item .di-indicator {
@@ -1180,15 +1153,15 @@ onBeforeUnmount(() => {
 
 .di-history-item__time {
   flex-shrink: 0;
-  font-size: 11px;
-  color: rgb(255 255 255 / 35%);
+  font-size: var(--xh-font-size-xs);
+  color: color-mix(in srgb, var(--xh-fg-on-media-chrome) 35%, transparent);
 }
 
 .di-empty {
-  padding: 16px;
+  padding: var(--xh-space-4);
   text-align: center;
-  font-size: 12px;
-  color: rgb(255 255 255 / 45%);
+  font-size: var(--xh-font-size-xs);
+  color: color-mix(in srgb, var(--xh-fg-on-media-chrome) 45%, transparent);
 }
 
 /* ============ 壳体出现/消失过渡：从视口顶缘弹出 / 收回 ============ */
@@ -1213,8 +1186,8 @@ onBeforeUnmount(() => {
   transform: translateY(calc(-100% - 14px)) scale(0.88);
 }
 
-/* 入栈：新消息自顶缘落下压到最前（岛已在屏上、不重新入场时）。
-   方向与堆叠一致——堆朝下延伸，新的就从上方来。 */
+/* 入栈：新消息自顶缘落下压到最前（岛已在屏上、不重新入场时）
+   方向与堆叠一致——堆朝下延伸，新的就从上方来 */
 .di-slide {
   animation: di-slide-in var(--xh-motion-duration-slide) var(--xh-motion-ease-settle);
 }
@@ -1252,9 +1225,9 @@ onBeforeUnmount(() => {
 .di-card {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--xh-space-2_5);
   width: 100%;
-  padding: 12px 16px;
+  padding: var(--xh-space-3) var(--xh-space-4);
   text-align: left;
   background: transparent;
   border: 0;
@@ -1269,22 +1242,22 @@ onBeforeUnmount(() => {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgb(255 255 255 / 12%);
-  color: #fff;
+  background: color-mix(in srgb, var(--xh-fg-on-media-chrome) 12%, transparent);
+  color: var(--xh-fg-on-media-chrome);
 }
 
 .di-card__body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--xh-space-0_5);
   min-width: 0;
   flex: 1;
 }
 
 .di-card__title {
-  font-size: 13px;
+  font-size: var(--xh-font-size-sm);
   font-weight: 600;
-  color: #fff;
+  color: var(--xh-fg-on-media-chrome);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1292,9 +1265,9 @@ onBeforeUnmount(() => {
 
 /* 正文最多两行：再多就该去内容态看，卡片只负责一眼可读 */
 .di-card__detail {
-  font-size: 12px;
+  font-size: var(--xh-font-size-xs);
   line-height: 1.45;
-  color: rgb(255 255 255 / 72%);
+  color: color-mix(in srgb, var(--xh-fg-on-media-chrome) 72%, transparent);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

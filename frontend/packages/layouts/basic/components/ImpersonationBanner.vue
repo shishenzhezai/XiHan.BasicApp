@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import { XhButton } from '@xihan-ui/vue'
 import { computed, ref } from 'vue'
@@ -54,10 +59,10 @@ async function stop() {
 <style scoped>
 .impersonation-banner {
   display: flex;
-  gap: 8px;
+  gap: var(--xh-space-2);
   align-items: center;
-  padding: 8px 16px;
-  font-size: 13px;
+  padding: var(--xh-space-2) var(--xh-space-4);
+  font-size: var(--xh-font-size-sm);
   /* 与通知横幅、组件库提示条同一套兑法：淡底 12%、描边 40%、文字往前景色兑到 60%，深浅两态都读得清 */
   color: color-mix(in oklab, var(--xh-color-warning-600) 60%, var(--xh-fg-default));
   background: color-mix(in oklab, var(--xh-color-warning-600) 12%, var(--xh-bg-surface));

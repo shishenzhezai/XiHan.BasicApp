@@ -1,6 +1,12 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import type { BannerTone } from '../composables/use-banner-notices'
 import type { AppUserInboxDisplayItem } from '~/types'
+import { XhButton, XhButtonLabel, XhButtonSuffix } from '@xihan-ui/vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { Icon } from '~/iconify'
@@ -27,7 +33,9 @@ function resolveIcon(item: AppUserInboxDisplayItem): string {
   if (!icon) {
     return TONE_ICON[resolveBannerTone(item)]
   }
-  return icon.includes(':') ? icon : `lucide:${icon}`
+  return icon.includes(':')
+    ? icon
+    : `lucide:${icon}`
 }
 
 /** 横幅只展示一句话摘要（去掉 Markdown / HTML 记号），详情走跳转 */
@@ -82,24 +90,20 @@ function onDetail(item: AppUserInboxDisplayItem): void {
               @click="activeIndex = index"
             />
           </div>
-          <button
-            v-if="active.link"
-            type="button"
-            class="notif-banner__action"
-            @click="onDetail(active)"
-          >
-            {{ t('header.notification.gate.banner_detail') }}
-            <Icon icon="lucide:arrow-right" width="12" height="12" />
-          </button>
-          <button
-            type="button"
-            class="notif-banner__close"
-            :title="t('header.notification.gate.banner_close')"
+          <XhButton v-if="active.link" variant="ghost" size="sm" class="notif-banner__action" @click="onDetail(active)">
+            <XhButtonLabel>{{ t('header.notification.gate.banner_detail') }}</XhButtonLabel>
+            <XhButtonSuffix><Icon icon="lucide:arrow-right" /></XhButtonSuffix>
+          </XhButton>
+          <XhButton
+            variant="ghost"
+            size="sm"
+            icon-only
+            class="x-icon-btn notif-banner__close"
             :aria-label="t('header.notification.gate.banner_close')"
             @click="dismiss(active)"
           >
-            <Icon icon="lucide:x" width="14" height="14" />
-          </button>
+            <Icon icon="lucide:x" />
+          </XhButton>
         </div>
       </Transition>
     </div>
@@ -110,7 +114,7 @@ function onDetail(item: AppUserInboxDisplayItem): void {
 .notif-banner-wrap {
   flex: 0 0 auto;
   overflow: hidden;
-  padding: 6px 12px 0;
+  padding: var(--xh-space-1_5) var(--xh-space-3) 0;
 }
 
 /* 出现/关闭：slideDown / slideUp */
@@ -145,11 +149,11 @@ function onDetail(item: AppUserInboxDisplayItem): void {
 .notif-banner {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--xh-space-2);
   width: 100%;
   height: 36px;
-  padding: 0 10px;
-  border-radius: 8px;
+  padding: 0 var(--xh-space-2_5);
+  border-radius: var(--xh-shape-control);
   /* 配色与组件库提示条同一套兑法：淡底 12%、描边 40%、文字往前景色兑到 60%，深浅两态都跟着主题走 */
   border: var(--xh-stroke-thin) solid color-mix(in oklab, var(--notif-banner-tone) 40%, var(--xh-bg-surface));
   background: color-mix(in oklab, var(--notif-banner-tone) 12%, var(--xh-bg-surface));
@@ -186,20 +190,20 @@ function onDetail(item: AppUserInboxDisplayItem): void {
   min-width: 0;
   flex: 1;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--xh-space-2);
 }
 
 .notif-banner__title {
   flex-shrink: 0;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--xh-font-size-sm);
 }
 
 .notif-banner__text {
   overflow: hidden;
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--xh-font-size-sm);
   opacity: 0.75;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -209,7 +213,7 @@ function onDetail(item: AppUserInboxDisplayItem): void {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 5px;
+  gap: var(--xh-space-1);
 }
 
 .notif-banner__dot {
@@ -217,7 +221,7 @@ function onDetail(item: AppUserInboxDisplayItem): void {
   height: 6px;
   padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--xh-shape-pill);
   background: currentcolor;
   opacity: 0.25;
   cursor: pointer;
@@ -231,47 +235,18 @@ function onDetail(item: AppUserInboxDisplayItem): void {
   transform: scale(1.25);
 }
 
+/* 横幅里的两颗钮是组件库的 ghost 钮，前景随横幅的语气字色，压到横幅的高度里 */
 .notif-banner__action {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 8px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: currentcolor;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-}
+  --xh-button-fg: currentcolor;
+  --xh-button-font-size: var(--xh-font-size-xs);
 
-.notif-banner__action:hover {
-  background: hsl(var(--foreground) / 8%);
+  flex-shrink: 0;
 }
 
 .notif-banner__close {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: currentcolor;
-  opacity: 0.6;
-  cursor: pointer;
-  transition:
-    background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
-    opacity var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-}
+  --xh-button-h: var(--xh-glyph-size-lg);
+  --xh-button-fg: currentcolor;
 
-.notif-banner__close:hover {
-  opacity: 1;
-  background: hsl(var(--foreground) / 8%);
+  flex-shrink: 0;
 }
 </style>

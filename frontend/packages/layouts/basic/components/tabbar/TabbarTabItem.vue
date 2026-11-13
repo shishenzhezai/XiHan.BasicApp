@@ -1,6 +1,11 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { TabItem } from '~/types'
-import { XhSortableItem } from '@xihan-ui/vue'
+import { XhButton, XhSortableItem } from '@xihan-ui/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { HOME_PATH } from '~/constants'
@@ -39,7 +44,9 @@ function resolveIcon(icon: string) {
   if (!icon) {
     return icon
   }
-  return icon.includes(':') ? icon : `lucide:${icon}`
+  return icon.includes(':')
+    ? icon
+    : `lucide:${icon}`
 }
 
 const tabClass = computed(() => {
@@ -75,7 +82,7 @@ function onAuxClick(event: MouseEvent) {
 
 /**
  * 悬停提示：首行是标签名（标题会被 120px 截断，悬停第一眼要看得到全名），
- * 次行逐条列出这枚标签当前真正可用的鼠标手势。
+ * 次行逐条列出这枚标签当前真正可用的鼠标手势
  */
 const tabHint = computed(() => {
   const parts: string[] = []
@@ -92,12 +99,6 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
 </script>
 
 <template>
-  <!--
-    单一根 <div>，内容通过 <template v-if> 区分 chrome 与 flat 风格。
-    TransitionGroup 始终看到同一 DOM 节点类型，切换风格时只做原地 patch，
-    不触发 leave/enter 动画，彻底消除切换闪烁。
-    data-tab-item：标签栏按它数标签、找右键目标，钉在自己的根上，不靠调用方透传。
-  -->
   <XhSortableItem
     :item-id="item.path"
     :disabled="!draggable"
@@ -113,6 +114,13 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
     @contextmenu.prevent="emit('contextmenu', $event, item)"
     @keydown.enter.prevent="emit('jump', item.path)"
   >
+    <!--
+      单一根 <div>，内容通过 <template v-if> 区分 chrome 与 flat 风格
+      TransitionGroup 始终看到同一 DOM 节点类型，切换风格时只做原地 patch，
+      不触发 leave/enter 动画，彻底消除切换闪烁
+      data-tab-item：标签栏按它数标签、找右键目标，钉在自己的根上，不靠调用方透传
+      这段注释写在根内：写在根外，开发模式保留注释会让组件根变成 Fragment，卸载时不走离场钩子
+    -->
     <!-- ======== Chrome 风格内容 ======== -->
     <template v-if="styleType === 'chrome'">
       <div class="relative size-full px-1">
@@ -140,37 +148,41 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
         <div
           class="chrome-tab__main relative z-[2] mx-[12px] flex h-full min-w-[60px] items-center gap-1 pr-1"
         >
-          <span v-if="showIcon && item.meta?.icon" class="flex-shrink-0 opacity-70" style="display: inline-flex; font-size: 13px">
+          <span v-if="showIcon && item.meta?.icon" class="flex-shrink-0 opacity-70" style="display: inline-flex; font-size: var(--xh-glyph-size-text)">
             <Icon :icon="resolveIcon(item.meta.icon as string)" />
           </span>
           <span class="chrome-tab__title">{{ item.displayTitle }}</span>
           <template v-if="item.splitRight">
             <span class="split-tab-sep">|</span>
-            <span v-if="showIcon && item.splitRight.icon" class="flex-shrink-0 opacity-70" style="display: inline-flex; font-size: 13px">
+            <span v-if="showIcon && item.splitRight.icon" class="flex-shrink-0 opacity-70" style="display: inline-flex; font-size: var(--xh-glyph-size-text)">
               <Icon :icon="resolveIcon(item.splitRight.icon)" />
             </span>
             <span class="chrome-tab__title">{{ item.splitRight.title }}</span>
           </template>
-          <button
+          <XhButton
             v-if="item.closable && !item.pinned"
-            class="chrome-tab__close chrome-tab__action flex h-5 w-5 items-center justify-center rounded-full"
-            type="button"
+            variant="ghost"
+            size="sm"
+            icon-only
+            class="tab-action-btn chrome-tab__action"
             :aria-label="t('tabbar.close_tab')"
             :title="t('tabbar.close_tab')"
             @click.stop="emit('close', item.path, $event)"
           >
-            <Icon width="12" height="12" icon="lucide:x" />
-          </button>
-          <button
+            <Icon icon="lucide:x" />
+          </XhButton>
+          <XhButton
             v-else-if="item.pinned && item.path !== HOME_PATH"
-            class="chrome-tab__pin chrome-tab__action flex h-5 w-5 items-center justify-center rounded-full"
-            type="button"
+            variant="ghost"
+            size="sm"
+            icon-only
+            class="tab-action-btn chrome-tab__action"
             :aria-label="t('tabbar.unpin')"
             :title="t('tabbar.unpin')"
             @click.stop="emit('togglePin', item.path)"
           >
-            <Icon width="12" height="12" icon="lucide:pin" />
-          </button>
+            <Icon icon="lucide:pin" />
+          </XhButton>
           <!-- 首页固定标签：只读锁图标（强制固定、不可取消，纯展示不触发 togglePin） -->
           <span
             v-else-if="item.pinned && item.path === HOME_PATH"
@@ -187,37 +199,41 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
     <!-- ======== Plain / Card / Brisk 风格内容 ======== -->
     <template v-else>
       <div class="flat-tab__inner relative flex h-full items-center gap-1 px-4">
-        <span v-if="showIcon && item.meta?.icon" class="flex-shrink-0 opacity-70" style="display: inline-flex; font-size: 13px">
+        <span v-if="showIcon && item.meta?.icon" class="flex-shrink-0 opacity-70" style="display: inline-flex; font-size: var(--xh-glyph-size-text)">
           <Icon :icon="resolveIcon(item.meta.icon as string)" />
         </span>
         <span class="flat-tab__title">{{ item.displayTitle }}</span>
         <template v-if="item.splitRight">
           <span class="split-tab-sep">|</span>
-          <span v-if="showIcon && item.splitRight.icon" class="flex-shrink-0 opacity-70" style="display: inline-flex; font-size: 13px">
+          <span v-if="showIcon && item.splitRight.icon" class="flex-shrink-0 opacity-70" style="display: inline-flex; font-size: var(--xh-glyph-size-text)">
             <Icon :icon="resolveIcon(item.splitRight.icon)" />
           </span>
           <span class="flat-tab__title">{{ item.splitRight.title }}</span>
         </template>
-        <button
+        <XhButton
           v-if="item.closable && !item.pinned"
-          class="flat-tab__close flat-tab__action flex h-5 w-5 items-center justify-center rounded-full"
-          type="button"
+          variant="ghost"
+          size="sm"
+          icon-only
+          class="tab-action-btn flat-tab__action"
           :aria-label="t('tabbar.close_tab')"
           :title="t('tabbar.close_tab')"
           @click.stop="emit('close', item.path, $event)"
         >
-          <Icon width="12" height="12" icon="lucide:x" />
-        </button>
-        <button
+          <Icon icon="lucide:x" />
+        </XhButton>
+        <XhButton
           v-else-if="item.pinned && item.path !== HOME_PATH"
-          class="flat-tab__pin flat-tab__action flex h-5 w-5 items-center justify-center rounded-full"
-          type="button"
+          variant="ghost"
+          size="sm"
+          icon-only
+          class="tab-action-btn flat-tab__action"
           :aria-label="t('tabbar.unpin')"
           :title="t('tabbar.unpin')"
           @click.stop="emit('togglePin', item.path)"
         >
-          <Icon width="12" height="12" icon="lucide:pin" />
-        </button>
+          <Icon icon="lucide:pin" />
+        </XhButton>
         <!-- 首页固定标签：只读锁图标（强制固定、不可取消，纯展示不触发 togglePin） -->
         <span
           v-else-if="item.pinned && item.path === HOME_PATH"
@@ -234,10 +250,14 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
 
 <style scoped>
 /* ============ Chrome 风格 ============ */
+/* 标签文字与侧栏、面包屑同取 medium：Windows 的中文字体没有这一档会落到常规，semibold 又落到粗体、太重 */
+/*
+ * 标签根是排序项：拖动时邻项的让位靠组件库皮肤给项根的 translate 过渡，根上再写 transition 会把它盖掉、让位变成瞬移
+ * 所以各风格的根都不写 transition，底色、描边与它们的过渡落在内层（chrome 的 __background / __main，平铺的 __inner）
+ */
 .chrome-tab {
-  font-size: 13px;
-  font-weight: 500;
-  transition: color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
+  font-size: var(--xh-font-size-sm);
+  font-weight: var(--xh-font-weight-medium);
 }
 
 .chrome-tab:not(.chrome-tab--dragging) {
@@ -247,17 +267,17 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
 .chrome-tab.is-active {
   z-index: 2;
   margin-bottom: -1px;
-  padding-bottom: 1px;
+  padding-bottom: var(--xh-space-0_5);
 }
 
 .chrome-tab__divider {
-  background: hsl(var(--border));
+  background: var(--xh-border-default);
   transition: opacity var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
 }
 
 .chrome-tab__background-content {
   background: transparent;
-  transition: all var(--xh-motion-duration-micro) var(--xh-motion-ease-sweep);
+  transition: background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-sweep);
 }
 
 .chrome-tab__background-before,
@@ -267,8 +287,8 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
 }
 
 .chrome-tab__main {
-  color: hsl(var(--muted-foreground));
-  border-radius: 6px;
+  color: var(--xh-fg-muted);
+  border-radius: var(--xh-shape-control);
   transition:
     color var(--xh-motion-duration-micro) var(--xh-motion-ease-sweep),
     background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-sweep),
@@ -283,21 +303,9 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
 }
 
 .chrome-tab__action {
-  margin-left: 8px;
+  margin-inline-start: 8px;
 }
 
-.chrome-tab__close {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: currentcolor;
-  opacity: 0.72;
-  transform: scale(1);
-  cursor: pointer;
-  transition: all var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
-}
-
-.chrome-tab__pin,
 .chrome-tab__lock {
   border: 0;
   background: transparent;
@@ -306,31 +314,23 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
   opacity: 0.72;
   transform: scale(1);
   cursor: default;
-  transition: all var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
+  transition:
+    background-color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
+    color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
+    opacity var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
+    transform var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
 }
 
-.tab-item.chrome-tab:hover .chrome-tab__close,
-.tab-item.chrome-tab:hover .chrome-tab__pin,
 .tab-item.chrome-tab:hover .chrome-tab__lock,
-.tab-item.chrome-tab.is-active .chrome-tab__close,
-.tab-item.chrome-tab.is-active .chrome-tab__pin,
 .tab-item.chrome-tab.is-active .chrome-tab__lock {
   opacity: 0.92;
   transform: scale(1);
 }
 
-.chrome-tab__close:hover,
-.chrome-tab__pin:hover {
-  opacity: 1 !important;
-  background: color-mix(in srgb, hsl(var(--primary)) 20%, hsl(var(--background)));
-  color: hsl(var(--foreground));
-  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 28%);
-}
-
 .tab-item.chrome-tab:hover:not(.is-active) {
   z-index: 2;
   margin-bottom: -1px;
-  padding-bottom: 1px;
+  padding-bottom: var(--xh-space-0_5);
 }
 
 .tab-item.chrome-tab:hover:not(.is-active) .chrome-tab__divider {
@@ -352,12 +352,12 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
 }
 
 .tab-item.chrome-tab:hover:not(.is-active) .chrome-tab__background-content {
-  background: color-mix(in srgb, hsl(var(--primary)) 8%, hsl(var(--accent)));
+  background: color-mix(in srgb, var(--xh-bg-brand) 8%, var(--xh-bg-subtle-hover));
 }
 
 .tab-item.chrome-tab:hover:not(.is-active) .chrome-tab__background-before,
 .tab-item.chrome-tab:hover:not(.is-active) .chrome-tab__background-after {
-  fill: color-mix(in srgb, hsl(var(--primary)) 8%, hsl(var(--accent)));
+  fill: color-mix(in srgb, var(--xh-fg-brand) 8%, var(--xh-bg-subtle-hover));
 }
 
 .tab-item.chrome-tab.is-active + .tab-item.chrome-tab .chrome-tab__divider,
@@ -367,10 +367,17 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
 
 /* ============ Flat 通用基础 ============ */
 .flat-tab {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--xh-font-size-sm);
+  font-weight: var(--xh-font-weight-medium);
   cursor: default;
-  color: hsl(var(--muted-foreground));
+  color: var(--xh-fg-muted);
+}
+
+.flat-tab__inner {
+  transition:
+    color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
+    background-color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
+    border-color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
 }
 
 .flat-tab__title {
@@ -381,11 +388,9 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
 }
 
 .flat-tab__action {
-  margin-left: 8px;
+  margin-inline-start: 8px;
 }
 
-.flat-tab__close,
-.flat-tab__pin,
 .flat-tab__lock {
   border: 0;
   background: transparent;
@@ -395,85 +400,75 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
   transform: scale(1);
   cursor: default;
   flex-shrink: 0;
-  transition: all var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
+  transition:
+    background-color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
+    color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
+    opacity var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
+    transform var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
 }
 
-.flat-tab__close {
-  cursor: pointer;
-}
-
-.tab-item.flat-tab:hover .flat-tab__close,
-.tab-item.flat-tab:hover .flat-tab__pin,
 .tab-item.flat-tab:hover .flat-tab__lock,
-.tab-item.flat-tab.is-active .flat-tab__close,
-.tab-item.flat-tab.is-active .flat-tab__pin,
 .tab-item.flat-tab.is-active .flat-tab__lock {
   opacity: 0.92;
   transform: scale(1);
 }
 
-.flat-tab__close:hover {
-  background: color-mix(in srgb, hsl(var(--primary)) 20%, hsl(var(--background)));
-  color: hsl(var(--foreground));
-  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 28%);
-  opacity: 1 !important;
-}
-
-.flat-tab__pin:hover {
-  opacity: 1 !important;
-  background: color-mix(in srgb, hsl(var(--primary)) 20%, hsl(var(--background)));
-  color: hsl(var(--foreground));
-  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 28%);
-}
-
 /* ---- Plain 风格 ---- */
 .flat-tab--plain {
   height: 100%;
-  transition:
-    color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
-    background var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
 }
 
 .flat-tab--plain.has-left-divider {
-  border-left: 1px solid hsl(var(--border));
+  border-left: 1px solid var(--xh-border-default);
 }
 
 .flat-tab--plain.is-last {
-  border-right: 1px solid hsl(var(--border));
+  border-right: 1px solid var(--xh-border-default);
 }
 
 .flat-tab--plain:hover:not(.is-active) {
-  background: color-mix(in srgb, hsl(var(--primary)) 14%, hsl(var(--accent)));
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
+}
+
+.flat-tab--plain:hover:not(.is-active) > .flat-tab__inner {
+  background: color-mix(in srgb, var(--xh-bg-brand) 14%, var(--xh-bg-subtle-hover));
 }
 
 .flat-tab--plain.is-active {
-  background: var(--tab-active-bg);
   color: var(--tab-active-color);
+}
+
+.flat-tab--plain.is-active > .flat-tab__inner {
+  background: var(--tab-active-bg);
 }
 
 /* ---- Card 风格 ---- */
 .flat-tab--card {
   height: calc(100% - 4px);
   margin-top: 2px;
-  margin-left: 6px;
-  border-radius: 6px;
-  border: 1px solid hsl(var(--border));
-  transition:
-    color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
-    background var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
-    border-color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
+  margin-inline-start: 6px;
+}
+
+.flat-tab--card > .flat-tab__inner {
+  border-radius: var(--xh-shape-control);
+  border: 1px solid var(--xh-border-default);
 }
 
 .flat-tab--card:hover:not(.is-active) {
-  background: color-mix(in srgb, hsl(var(--primary)) 14%, hsl(var(--accent)));
-  color: hsl(var(--foreground));
-  border-color: hsl(var(--primary) / 30%);
+  color: var(--xh-fg-default);
+}
+
+.flat-tab--card:hover:not(.is-active) > .flat-tab__inner {
+  background: color-mix(in srgb, var(--xh-bg-brand) 14%, var(--xh-bg-subtle-hover));
+  border-color: color-mix(in srgb, var(--xh-fg-brand) 30%, transparent);
 }
 
 .flat-tab--card.is-active {
-  background: var(--tab-active-bg);
   color: var(--tab-active-color);
+}
+
+.flat-tab--card.is-active > .flat-tab__inner {
+  background: var(--tab-active-bg);
   border-color: color-mix(in srgb, var(--tab-active-color) 50%, transparent);
 }
 
@@ -481,24 +476,21 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
 .flat-tab--brisk {
   height: 100%;
   position: relative;
-  transition:
-    color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
-    background var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
 }
 
 .flat-tab--brisk.has-left-divider {
-  border-left: 1px solid hsl(var(--border));
+  border-left: 1px solid var(--xh-border-default);
 }
 
 .flat-tab--brisk.is-last {
-  border-right: 1px solid hsl(var(--border));
+  border-right: 1px solid var(--xh-border-default);
 }
 
 .flat-tab--brisk::after {
   content: '';
   position: absolute;
   bottom: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 100%;
   height: 2px;
   background: var(--tab-active-color);
@@ -513,8 +505,11 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
 }
 
 .flat-tab--brisk:hover:not(.is-active) {
-  background: color-mix(in srgb, hsl(var(--primary)) 14%, hsl(var(--accent)));
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
+}
+
+.flat-tab--brisk:hover:not(.is-active) > .flat-tab__inner {
+  background: color-mix(in srgb, var(--xh-bg-brand) 14%, var(--xh-bg-subtle-hover));
 }
 
 .flat-tab--brisk.is-active {
@@ -523,9 +518,10 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
 
 /* 拖拽中的标签（sortable 在被拖那一项上写 data-dragging） */
 .tab-item[data-dragging] {
+  --xh-sortable-item-opacity-dragging: 0.6;
+
   z-index: 3;
   cursor: grabbing;
-  opacity: 0.6;
 }
 
 /* 分屏合并标签的左右分隔符 */
@@ -534,5 +530,16 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
   margin: 0 2px;
   opacity: 0.4;
   font-weight: 400;
+}
+
+/* 标签上的关闭与取消固定：组件库纯图标钮压到 lg 字形档的小圆，前景随标签字色；
+   悬停、按下、聚焦环与过渡都由组件库给，这里不在按钮根上写过渡 */
+.tab-action-btn {
+  --xh-button-h: var(--xh-glyph-size-lg);
+  --xh-button-icon-size: var(--xh-glyph-size-xs);
+  --xh-button-radius: var(--xh-shape-circle);
+  --xh-button-fg: currentcolor;
+
+  flex-shrink: 0;
 }
 </style>

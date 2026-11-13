@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import {
   XhButton,
@@ -187,8 +192,8 @@ watch(visible, (open, was) => {
         <XhDrawerCloseTrigger class="drawer-close" />
       </div>
 
-      <!-- 面板内容各不相同，标签与面板手摆而不喂 collection。
-           滚动区只包面板，标签行留在外面：它不随内容滚，也就不会和滚动条压在一起。
+      <!-- 面板内容各不相同，标签与面板手摆而不喂 collection
+           滚动区只包面板，标签行留在外面：它不随内容滚，也就不会和滚动条压在一起
            lazy-mount：四页一次全挂是三千多个节点、六十来个提示浮层，抽屉滑入那一帧整块卡住；
            只挂当前页，其余等第一次切过去再挂，挂过的留着不卸，来回切不重建 -->
       <XhTabsRoot v-model:value="activeTab" class="preference-tabs" variant="segment" lazy-mount>
@@ -292,7 +297,7 @@ watch(visible, (open, was) => {
 
 .drawer-footer {
   display: flex;
-  gap: 10px;
+  gap: var(--xh-space-2_5);
   align-items: center;
   justify-content: space-between;
   width: 100%;
@@ -320,7 +325,7 @@ watch(visible, (open, was) => {
 }
 
 .preference-scrollbar [data-scope='scroll-area'][data-part='content'] {
-  padding: 0 16px 16px;
+  padding: 0 var(--xh-space-4) var(--xh-space-4);
 }
 
 /* 标签行在滚动区之外，左右缩进自己写，与面板内容的 16px 对齐 */
@@ -344,9 +349,9 @@ watch(visible, (open, was) => {
 /* 皮肤给角落关闭钮让出的标题右内衬：关闭钮在头部行内，撤掉免得把同步徽标推远 */
 .drawer-title {
   padding-inline-end: 0;
-  font-size: 16px;
+  font-size: var(--xh-font-size-lg);
   font-weight: 600;
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
 }
 
 /* 关闭钮留在头部行尾、与标题同行居中，不走皮肤的角落绝对定位 */

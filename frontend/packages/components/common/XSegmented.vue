@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup generic="V extends string">
 import { XhRadioGroupRoot } from '@xihan-ui/vue'
 import { computed } from 'vue'
@@ -27,7 +32,9 @@ const value = defineModel<V>('value', { required: true })
 const collection = computed(() => props.options.map(option => ({
   value: String(option.value),
   label: option.label,
-  ...(option.disabled ? { disabled: true } : {}),
+  ...(option.disabled
+    ? { disabled: true }
+    : {}),
 })))
 
 /** 选不空，机器给回 null 时保持原值 */

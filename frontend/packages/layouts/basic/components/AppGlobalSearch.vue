@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import type { MenuRoute } from '~/types'
 import { useFullscreen } from '@vueuse/core'
@@ -12,7 +17,7 @@ import { Icon } from '~/iconify'
 import { useAccessStore, useAppStore, useAuthStore, useFavoritesStore, useLayoutBridgeStore } from '~/stores'
 
 /**
- * 命令面板：布局层常驻一份，由 layoutBridgeStore.requestOpenGlobalSearch 打开。
+ * 命令面板：布局层常驻一份，由 layoutBridgeStore.requestOpenGlobalSearch 打开
  * 顶栏入口（HeaderSearchTrigger）、悬浮组入口与快捷键都只发请求，入口放哪、藏不藏都不影响面板可用
  */
 defineOptions({ name: 'AppGlobalSearch' })
@@ -50,14 +55,18 @@ interface PaletteItem {
 type PaletteView = PaletteItem & { hl?: number[], gi?: number }
 
 function tt(title: string): string {
-  return te(title) ? t(title) : title
+  return te(title)
+    ? t(title)
+    : title
 }
 
 function resolveIcon(icon?: string): string {
   if (!icon) {
     return 'lucide:file'
   }
-  return icon.includes(':') ? icon : `lucide:${icon}`
+  return icon.includes(':')
+    ? icon
+    : `lucide:${icon}`
 }
 
 // ── 数据源 ───────────────────────────────────────────────────────
@@ -69,7 +78,12 @@ function flattenMenuRoutes(routes: MenuRoute[]): FlatMenu[] {
       continue
     }
     if (r.path && r.name && r.meta?.title && r.component) {
-      result.push({ name: r.name, path: r.path, title: t(r.meta.title, r.meta.title), icon: r.meta.icon })
+      result.push({
+        name: r.name,
+        path: r.path,
+        title: t(r.meta.title, r.meta.title),
+        icon: r.meta.icon,
+      })
     }
     if (r.children?.length) {
       result.push(...flattenMenuRoutes(r.children))
@@ -128,7 +142,9 @@ const actionItems = computed<PaletteItem[]>(() => {
     {
       id: 'act:theme',
       group: 'action',
-      title: isDark.value ? t('header.search.action.theme_light') : t('header.search.action.theme_dark'),
+      title: isDark.value
+        ? t('header.search.action.theme_light')
+        : t('header.search.action.theme_dark'),
       icon: isDark.value ? 'lucide:sun' : 'lucide:moon',
       keywords: 'theme dark light 主题 深色 浅色 切换',
       run: () => toggleThemeWithTransition(),
@@ -144,7 +160,9 @@ const actionItems = computed<PaletteItem[]>(() => {
     {
       id: 'act:favorite',
       group: 'action',
-      title: currentFavorited.value ? t('header.search.action.favorite_remove') : t('header.search.action.favorite_add'),
+      title: currentFavorited.value
+        ? t('header.search.action.favorite_remove')
+        : t('header.search.action.favorite_add'),
       icon: currentFavorited.value ? 'lucide:star-off' : 'lucide:star',
       keywords: 'favorite 收藏 标记',
       run: toggleFavoriteCurrent,
@@ -152,7 +170,9 @@ const actionItems = computed<PaletteItem[]>(() => {
     {
       id: 'act:fullscreen',
       group: 'action',
-      title: isFullscreen.value ? t('header.search.action.fullscreen_exit') : t('header.search.action.fullscreen_enter'),
+      title: isFullscreen.value
+        ? t('header.search.action.fullscreen_exit')
+        : t('header.search.action.fullscreen_enter'),
       icon: isFullscreen.value ? 'lucide:minimize' : 'lucide:maximize',
       keywords: 'fullscreen 全屏',
       run: () => void toggleFullscreen(),
@@ -206,7 +226,9 @@ function fuzzy(q: string, text: string): { score: number, indices: number[] } | 
   for (let i = 0; i < lower.length && qi < ql.length; i++) {
     if (lower[i] === ql[qi]) {
       indices.push(i)
-      score += i === last + 1 ? 3 : 1
+      score += i === last + 1
+        ? 3
+        : 1
       if (i === 0) {
         score += 3
       }
@@ -214,7 +236,9 @@ function fuzzy(q: string, text: string): { score: number, indices: number[] } | 
       qi++
     }
   }
-  return qi === ql.length ? { score, indices } : null
+  return qi === ql.length
+    ? { score, indices }
+    : null
 }
 
 const ASCII_QUERY_RE = /^[\w\s]+$/
@@ -234,12 +258,19 @@ function matchItem(item: PaletteItem, q: string): { score: number, indices: numb
       }
       const onFull = fuzzy(q, idx.full)
       if (onFull) {
-        return { score: onFull.score + 10, indices: [...new Set(onFull.indices.map(i => idx.fullMap[i]!))] }
+        return {
+          score: onFull.score + 10,
+          indices: [
+            ...new Set(onFull.indices.map(i => idx.fullMap[i]!)),
+          ],
+        }
       }
     }
   }
   const extra = fuzzy(q, `${item.keywords ?? ''} ${item.subtitle ?? ''}`)
-  return extra ? { score: extra.score, indices: [] } : null
+  return extra
+    ? { score: extra.score, indices: [] }
+    : null
 }
 
 function matchAndSort(items: PaletteItem[], q: string): PaletteView[] {
@@ -247,7 +278,10 @@ function matchAndSort(items: PaletteItem[], q: string): PaletteView[] {
   for (const it of items) {
     const m = matchItem(it, q)
     if (m) {
-      scored.push({ view: { ...it, hl: m.indices }, score: m.score })
+      scored.push({
+        view: { ...it, hl: m.indices },
+        score: m.score,
+      })
     }
   }
   scored.sort((a, b) => b.score - a.score)
@@ -261,21 +295,41 @@ const groups = computed<{ key: string, label: string, items: PaletteView[] }[]>(
   const result: { key: string, label: string, items: PaletteView[] }[] = []
   if (!q) {
     if (recentItems.value.length) {
-      result.push({ key: 'recent', label: t('header.search.group.recent'), items: recentItems.value.slice(0, 6) })
+      result.push({
+        key: 'recent',
+        label: t('header.search.group.recent'),
+        items: recentItems.value.slice(0, 6),
+      })
     }
     if (favoriteItems.value.length) {
-      result.push({ key: 'favorite', label: t('header.search.group.favorite'), items: favoriteItems.value.slice(0, 6) })
+      result.push({
+        key: 'favorite',
+        label: t('header.search.group.favorite'),
+        items: favoriteItems.value.slice(0, 6),
+      })
     }
-    result.push({ key: 'action', label: t('header.search.group.action'), items: actionItems.value })
+    result.push({
+      key: 'action',
+      label: t('header.search.group.action'),
+      items: actionItems.value,
+    })
     return result
   }
   const acts = matchAndSort(actionItems.value, q)
   const menus = matchAndSort(menuItems.value, q)
   if (acts.length) {
-    result.push({ key: 'action', label: t('header.search.group.action'), items: acts })
+    result.push({
+      key: 'action',
+      label: t('header.search.group.action'),
+      items: acts,
+    })
   }
   if (menus.length) {
-    result.push({ key: 'menu', label: t('header.search.group.menu'), items: menus })
+    result.push({
+      key: 'menu',
+      label: t('header.search.group.menu'),
+      items: menus,
+    })
   }
   return result
 })
@@ -294,7 +348,9 @@ const activeId = computed(() => flat.value[activeIndex.value]?.id)
 // 高亮匹配字符 → 连续段
 function highlight(text: string, indices?: number[]): { text: string, hit: boolean }[] {
   if (!indices?.length) {
-    return [{ text, hit: false }]
+    return [
+      { text, hit: false },
+    ]
   }
   const set = new Set(indices)
   const segs: { text: string, hit: boolean }[] = []
@@ -422,10 +478,10 @@ watch(
   <Teleport to="body">
     <Transition name="cmdk">
       <div v-if="visible" class="cmdk-mask" @click="close">
-        <div class="cmdk-panel" role="dialog" aria-modal="true" @click.stop>
+        <div class="cmdk-panel app-glass" role="dialog" aria-modal="true" @click.stop>
           <!-- 输入框 -->
           <div class="cmdk-input">
-            <span class="cmdk-input__icon" style="display: inline-flex; font-size: 17px">
+            <span class="cmdk-input__icon" style="display: inline-flex; font-size: var(--xh-glyph-size-sm)">
               <Icon icon="lucide:search" />
             </span>
             <input
@@ -472,7 +528,7 @@ watch(
             </template>
 
             <div v-if="!flat.length" class="cmdk-empty">
-              <span class="opacity-40" style="display: inline-flex; font-size: 22px">
+              <span class="opacity-40" style="display: inline-flex; font-size: var(--xh-glyph-size-lg)">
                 <Icon icon="lucide:search-x" />
               </span>
               <span>{{ t('header.search.empty') }}</span>
@@ -500,35 +556,33 @@ watch(
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding-top: 14vh;
-  /* 遮罩与组件库对话框同一层：令牌自带 alpha，直接用，不要再叠一次透明度 */
-  background: var(--xh-bg-overlay);
-  backdrop-filter: blur(2px);
+  /* 面板是玻璃（.app-glass），遮罩只轻压一层（对话框遮罩的四成），压得太暗玻璃会发灰；
+     遮罩本身不模糊，面板外的页面保持清晰，模糊只出现在面板身后，玻璃感才看得出来 */
+  background: color-mix(in srgb, var(--xh-bg-overlay) 40%, transparent);
 }
 
 .cmdk-panel {
   width: min(92vw, 600px);
+  margin-block-start: 14vh;
   max-height: 70vh;
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
+  border-radius: var(--xh-shape-sheet);
   overflow: hidden;
-  background: hsl(var(--background));
-  border: 1px solid hsl(var(--border));
-  box-shadow: var(--xh-shadow-xl);
 }
 
 .cmdk-input {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 14px;
+  gap: var(--xh-space-2_5);
+  padding: 0 var(--xh-space-3);
   height: 52px;
   flex-shrink: 0;
+  border-block-end: calc(var(--xh-stroke-thin) * 1.5) solid var(--xh-border-default);
 }
 
 .cmdk-input__icon {
-  color: hsl(var(--muted-foreground));
+  color: var(--xh-fg-muted);
   flex-shrink: 0;
 }
 
@@ -538,47 +592,46 @@ watch(
   border: none;
   outline: none;
   background: transparent;
-  color: hsl(var(--foreground));
-  font-size: 15px;
+  color: var(--xh-fg-default);
+  font-size: var(--xh-font-size-md);
 }
 
 .cmdk-input__field::placeholder {
-  color: hsl(var(--muted-foreground));
+  color: var(--xh-fg-muted);
 }
 
 .cmdk-esc {
-  padding: 2px 7px;
-  font-size: 11px;
-  font-family: ui-monospace, monospace;
-  color: hsl(var(--muted-foreground));
-  background: hsl(var(--muted) / 0.6);
-  border-radius: 5px;
+  padding: var(--xh-space-0_5) var(--xh-space-1_5);
+  font-size: var(--xh-font-size-xs);
+  font-family: var(--xh-font-family-mono);
+  color: var(--xh-fg-muted);
+  background: color-mix(in srgb, var(--xh-bg-muted) 60%, transparent);
+  border-radius: var(--xh-shape-control);
   flex-shrink: 0;
 }
 
 .cmdk-list {
   flex: 1;
   overflow-y: auto;
-  padding: 6px;
-  scrollbar-width: thin;
+  padding: var(--xh-space-1_5);
 }
 
 .cmdk-group {
-  padding: 8px 8px 4px;
-  font-size: 11px;
+  padding: var(--xh-space-2) var(--xh-space-2) var(--xh-space-1);
+  font-size: var(--xh-font-size-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: hsl(var(--muted-foreground));
+  color: var(--xh-fg-muted);
 }
 
 .cmdk-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--xh-space-2_5);
   width: 100%;
-  padding: 9px 10px;
+  padding: var(--xh-space-2) var(--xh-space-2_5);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--xh-shape-control);
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -586,39 +639,39 @@ watch(
 }
 
 .cmdk-item.is-active {
-  background: hsl(var(--primary) / 0.12);
+  background: color-mix(in srgb, var(--xh-fg-brand) 12%, transparent);
 }
 
 .cmdk-item__icon {
   display: inline-flex;
   flex-shrink: 0;
-  color: hsl(var(--foreground) / 0.7);
+  color: color-mix(in srgb, var(--xh-fg-default) 70%, transparent);
 }
 
 .cmdk-item.is-active .cmdk-item__icon {
-  color: hsl(var(--primary));
+  color: var(--xh-fg-brand);
 }
 
 .cmdk-item__title {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
-  color: hsl(var(--foreground));
+  font-size: var(--xh-font-size-md);
+  color: var(--xh-fg-default);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .cmdk-hl {
-  color: hsl(var(--primary));
+  color: var(--xh-fg-brand);
   font-weight: 600;
 }
 
 .cmdk-item__path {
   flex-shrink: 0;
   max-width: 45%;
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -626,29 +679,29 @@ watch(
 
 .cmdk-item__tag {
   flex-shrink: 0;
-  padding: 1px 7px;
-  font-size: 11px;
-  color: hsl(var(--muted-foreground));
-  background: hsl(var(--muted) / 0.6);
-  border-radius: 9999px;
+  padding: var(--xh-space-0_5) var(--xh-space-1_5);
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
+  background: color-mix(in srgb, var(--xh-bg-muted) 60%, transparent);
+  border-radius: var(--xh-shape-pill);
 }
 
 .cmdk-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 40px 0;
-  font-size: 13px;
-  color: hsl(var(--muted-foreground));
+  gap: var(--xh-space-2);
+  padding: calc(var(--xh-space-5) * 2) 0;
+  font-size: var(--xh-font-size-sm);
+  color: var(--xh-fg-muted);
 }
 
 .cmdk-footer {
   display: flex;
-  gap: 16px;
-  padding: 8px 14px;
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
+  gap: var(--xh-space-4);
+  padding: var(--xh-space-2) var(--xh-space-3);
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
   flex-shrink: 0;
 }
 
@@ -657,12 +710,12 @@ watch(
   align-items: center;
   justify-content: center;
   min-width: 16px;
-  padding: 1px 4px;
-  margin-right: 2px;
-  font-family: ui-monospace, monospace;
-  font-size: 11px;
-  background: hsl(var(--muted) / 0.6);
-  border-radius: 4px;
+  padding: var(--xh-space-0_5) var(--xh-space-1);
+  margin-inline-end: 2px;
+  font-family: var(--xh-font-family-mono);
+  font-size: var(--xh-font-size-xs);
+  background: color-mix(in srgb, var(--xh-bg-muted) 60%, transparent);
+  border-radius: var(--xh-shape-inset);
 }
 
 /* 过渡 */

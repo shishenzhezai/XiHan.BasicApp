@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2021-Present XiHanFun and contributors.
+ * Licensed under the MIT License. See LICENSE in the project root for license information.
+ */
+
 import { watchEffect } from 'vue'
 import { DEFAULT_CHART_PALETTE } from '~/constants'
 import { useTheme } from '~/hooks/useTheme'
@@ -6,10 +11,7 @@ import { useAppStore } from '~/stores'
 /** 换算根字号百分比时的参照基准：CSS 规范里浏览器默认的根字号（px） */
 const ROOT_FONT_SIZE_BASELINE = 16
 
-/**
- * 将主题 / 密度 / 图表配色 / 灰度 / 色弱 / 字号 / 磨砂等偏好实时同步到 <html> 元素。
- * 在 App 根组件中调用一次即可。
- */
+/** 把主题、密度、字号等偏好实时同步到 <html>，在 App 根组件调用一次 */
 export function useHtmlStyle() {
   const appStore = useAppStore()
   const { isDark } = useTheme()
@@ -28,7 +30,7 @@ export function useHtmlStyle() {
     // Portal 视觉桥再把它投影到浮层壳，下拉、菜单与页面同一档
     el.dataset.density = appStore.uiDensity
 
-    // 图表配色由组件库按 [data-xh-chart-palette] 取值：分类色槽与色块内文字整套换掉，画布渲染的图表跟着重画。
+    // 图表配色由组件库按 [data-xh-chart-palette] 取值：分类色槽与色块内文字整套换掉，画布渲染的图表跟着重画
     // 多彩分类是不写这个属性时的缺省方案，选它就把属性撤掉
     if (appStore.chartPalette === DEFAULT_CHART_PALETTE)
       delete el.dataset.xhChartPalette

@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2021-Present XiHanFun and contributors.
+ * Licensed under the MIT License. See LICENSE in the project root for license information.
+ */
+
 export interface NavigableRouteLike {
   path?: string
   redirect?: unknown
@@ -44,7 +49,9 @@ export function resolveFirstNavigableRoutePath(
 ): string {
   const fullPath = resolveRouteFullPath(route.path, parentPath)
   const visibleChildren = route.children?.filter(child => !isRouteHidden(child)) ?? []
-  const redirect = typeof route.redirect === 'string' ? route.redirect : ''
+  const redirect = typeof route.redirect === 'string'
+    ? route.redirect
+    : ''
 
   if (
     redirect

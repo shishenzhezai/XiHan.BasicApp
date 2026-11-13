@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { TreeNode } from '@xihan-ui/headless'
 import type { VNodeChild } from 'vue'
@@ -14,8 +19,8 @@ import {
 import { VNodeRender } from './VNodeRender'
 
 /**
- * 树节点的递归渲染：分支自带展开把手；选中统一在行尾画对号。
- * 单选、多选与级联同一写法，半选的横杠也由指示位按机器状态画出。
+ * 树节点的递归渲染：分支自带展开把手；选中统一在行尾画对号
+ * 单选、多选与级联同一写法，半选的横杠也由指示位按机器状态画出
  */
 defineOptions({ name: 'XTreeNodes' })
 

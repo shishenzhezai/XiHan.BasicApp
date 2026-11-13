@@ -1,10 +1,15 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import { XhButton, XhPopoverContent, XhPopoverPositioner, XhPopoverRoot, XhPopoverTrigger } from '@xihan-ui/vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LayoutAlignSwitcher from '~/components/common/LayoutAlignSwitcher.vue'
 import LocaleSwitcher from '~/components/common/LocaleSwitcher.vue'
-import { DEFAULT_THEME_COLOR, THEME_COLOR_GROUPS } from '~/constants'
+import { DEFAULT_THEME_COLOR, THEME_COLOR_PRESETS } from '~/constants'
 import { useTheme } from '~/hooks'
 import { Icon } from '~/iconify'
 import { useAppStore } from '~/stores'
@@ -22,11 +27,17 @@ const { isDark, toggleThemeWithTransition, setThemeColor } = useTheme()
 const { t } = useI18n()
 
 const colorPresets = computed(() => {
-  const presets = [{ color: DEFAULT_THEME_COLOR, label: t('preference.appearance.color.default') }]
-  for (const group of THEME_COLOR_GROUPS) {
-    for (const item of group.items) {
-      presets.push({ color: item.color, label: t(item.nameKey) })
-    }
+  const presets = [
+    {
+      color: DEFAULT_THEME_COLOR,
+      label: t('preference.appearance.color.default'),
+    },
+  ]
+  for (const item of THEME_COLOR_PRESETS) {
+    presets.push({
+      color: item.color,
+      label: t(item.nameKey),
+    })
   }
   return presets
 })
@@ -50,12 +61,14 @@ function onAlignChange(align: LoginFormAlign) {
 </script>
 
 <template>
-  <div class="login-toolbar">
+  <div class="login-toolbar app-glass">
     <!-- 颜色 -->
     <XhPopoverRoot v-model:open="showColorPicker" placement="bottom-end">
-      <!-- 触发器本身就是那颗按钮：浮层触发器渲染成 button，不能再往里套一颗 -->
-      <XhPopoverTrigger class="toolbar-btn xh-icon-btn" :aria-label="t('preference.appearance.color.title')">
-        <Icon width="16" height="16" icon="lucide:palette" />
+      <!-- 触发器合到纯图标钮上（as-child），与同排另外三颗同款 -->
+      <XhPopoverTrigger as-child>
+        <XhButton variant="ghost" size="sm" icon-only class="x-icon-btn" :aria-label="t('preference.appearance.color.title')">
+          <Icon width="16" height="16" icon="lucide:palette" />
+        </XhButton>
       </XhPopoverTrigger>
       <XhPopoverPositioner>
         <XhPopoverContent :aria-label="t('preference.appearance.color.title')">
@@ -84,7 +97,7 @@ function onAlignChange(align: LoginFormAlign) {
 
     <!-- 布局位置（封装组件，当前项高亮） -->
     <LayoutAlignSwitcher :value="currentAlign" placement="bottom-end" @change="onAlignChange">
-      <XhButton variant="ghost" size="sm" icon-only class="toolbar-btn xh-icon-btn" :aria-label="t('preference.layout.title')">
+      <XhButton variant="ghost" size="sm" icon-only class="x-icon-btn" :aria-label="t('preference.layout.title')">
         <Icon width="16" height="16" :icon="getLayoutIcon(currentAlign)" />
       </XhButton>
     </LayoutAlignSwitcher>
@@ -96,7 +109,7 @@ function onAlignChange(align: LoginFormAlign) {
       apply
       placement="bottom-end"
     >
-      <XhButton variant="ghost" size="sm" icon-only class="toolbar-btn xh-icon-btn" :aria-label="t('header.toolbar.switch_language')">
+      <XhButton variant="ghost" size="sm" icon-only class="x-icon-btn" :aria-label="t('header.toolbar.switch_language')">
         <Icon width="16" height="16" icon="lucide:languages" />
       </XhButton>
     </LocaleSwitcher>
@@ -107,7 +120,7 @@ function onAlignChange(align: LoginFormAlign) {
       variant="ghost"
       size="sm"
       icon-only
-      class="toolbar-btn"
+      class="x-icon-btn"
       :aria-label="isDark ? t('header.toolbar.theme_to_light') : t('header.toolbar.theme_to_dark')"
       @click="(e: MouseEvent) => toggleThemeWithTransition(e)"
     >
@@ -120,33 +133,22 @@ function onAlignChange(align: LoginFormAlign) {
 .login-toolbar {
   position: absolute;
   top: 16px;
-  right: 16px;
+  inset-inline-end: 16px;
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: hsl(var(--background) / 0.65);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid hsl(var(--border) / 0.5);
-}
-
-.toolbar-btn {
-  color: hsl(var(--foreground));
-}
-
-.toolbar-btn:hover {
-  background: hsl(var(--accent));
+  gap: var(--xh-space-0_5);
+  padding: var(--xh-space-1) var(--xh-space-2);
+  border-radius: var(--xh-shape-pill);
 }
 
 /* 颜色色板 */
+/* 默认色加七个预设，排成两行四个 */
 .color-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
-  padding: 4px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--xh-space-1_5);
+  padding: var(--xh-space-1);
 }
 
 .color-dot {
@@ -167,7 +169,7 @@ function onAlignChange(align: LoginFormAlign) {
 }
 
 .color-dot.is-active {
-  border-color: hsl(var(--background));
+  border-color: var(--xh-bg-surface);
   box-shadow:
     0 0 0 2px currentColor,
     0 2px 6px hsl(0 0% 0% / 0.2);

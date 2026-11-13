@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { TabItem } from '~/types'
 import { useDebounceFn } from '@vueuse/core'
@@ -32,25 +37,32 @@ const favoritesStore = useFavoritesStore()
 const splitViewStore = useSplitViewStore()
 const layoutBridgeStore = useLayoutBridgeStore()
 const { formatShortcut } = usePlatform()
-// 标签总览按钮 title 里的键位提示，键位取自全局快捷键声明。
+// 标签总览按钮 title 里的键位提示，键位取自全局快捷键声明
 const tabOverviewShortcut = formatShortcut(GLOBAL_HOTKEYS.tabOverview.join('+'))
 
 // 隐藏被合并到右侧分屏的标签（视为已并入分屏锚定标签）
 const visibleTabs = computed(() => tabbarStore.tabs.filter(tab => !splitViewStore.isMergedTab(tab.path)))
 const localizedTabs = computed(() => {
   return visibleTabs.value.map((tab) => {
-    const translated = te(tab.title) ? t(tab.title) : tab.title
+    const translated = te(tab.title)
+      ? t(tab.title)
+      : tab.title
     // 分屏锚定标签：视觉合并为「左icon 左标题 | 右icon 右标题」（顺序跟随视觉反转）
     if (splitViewStore.isSplitTab(tab.path)) {
       const right = tabbarStore.tabs.find(item => item.path === splitViewStore.rightPath)
       if (right) {
-        const rightTitle = te(right.title) ? t(right.title) : right.title
+        const rightTitle = te(right.title)
+          ? t(right.title)
+          : right.title
         const rightIcon = right.meta?.icon as string | undefined
         const anchorIcon = tab.meta?.icon as string | undefined
         const rev = splitViewStore.reversed
         return {
           ...tab,
-          meta: { ...tab.meta, icon: rev ? rightIcon : anchorIcon },
+          meta: {
+            ...tab.meta,
+            icon: rev ? rightIcon : anchorIcon,
+          },
           displayTitle: rev ? rightTitle : translated,
           splitRight: {
             title: rev ? translated : rightTitle,
@@ -201,7 +213,9 @@ function handleContextMenuSelect(key: string, tabPath: string) {
       // 仅「新增收藏」时播放飞入动画（取消收藏不播）
       if (!wasFavorited) {
         flyToFavorites(contextTabRect.value, {
-          label: te(target.title) ? t(target.title) : target.title,
+          label: te(target.title)
+            ? t(target.title)
+            : target.title,
         })
       }
       break
@@ -235,7 +249,9 @@ function openActiveTabMenu(e: MouseEvent) {
   const btnRect = (e.currentTarget as HTMLElement | null)?.getBoundingClientRect() ?? null
   contextTabRect.value = btnRect
   contextMenuX.value = btnRect ? btnRect.right : e.clientX
-  contextMenuY.value = btnRect ? btnRect.bottom + 4 : e.clientY
+  contextMenuY.value = btnRect
+    ? btnRect.bottom + 4
+    : e.clientY
   contextMenuVisible.value = true
 }
 
@@ -262,11 +278,14 @@ function handleMiddleClose(path: string) {
 // 流程：@before-enter 设初始态 → @enter 强制 reflow + 设 transition 动到终态
 // 时长与曲线取组件库的语义令牌：入场整段走 slide（减弱动效下 1ms，直接出现）；
 // 离场是「列表移除」，淡出走 exit（减弱动效下仍保留 120ms），位移量取幅度令牌 distance-lg——
-// 减弱动效下它归零，只剩淡出。不能把位移挂在 enter / exit 时长上：这两支在减弱动效下不降到 1ms，标签照样滑。
+// 减弱动效下它归零，只剩淡出。不能把位移挂在 enter / exit 时长上：这两支在减弱动效下不降到 1ms，标签照样滑
 // 下面两个毫秒数只用作兜底定时器的上限
 const TAB_ENTER = 'var(--xh-motion-duration-slide) var(--xh-motion-ease-enter-strong)'
 const TAB_LEAVE = 'var(--xh-motion-duration-exit) var(--xh-motion-ease-exit)'
 const TAB_SHIFT = 'translateX(calc(-1 * var(--xh-motion-distance-lg)))'
+// 离场同时把宽度收到 0，右边的标签跟着平移过去，不在淡出结束时一下跳位；几何走 move，减弱动效下 1ms
+// chrome 风格靠负的右外边距叠放，它也一起收到 0，否则移除那一刻右邻会弹回这段叠放量
+const TAB_COLLAPSE = 'var(--xh-motion-duration-move) var(--xh-motion-ease-continuous)'
 const TAB_ENTER_DURATION = 320
 const TAB_LEAVE_DURATION = 200
 
@@ -275,18 +294,27 @@ function setTabStyle(el: HTMLElement, styles: Partial<CSSStyleDeclaration>) {
 }
 
 function clearTabTransition(el: HTMLElement) {
-  setTabStyle(el, { transition: '', opacity: '', transform: '' })
+  setTabStyle(el, {
+    transition: '',
+    opacity: '',
+    transform: '',
+    width: '',
+    minWidth: '',
+    marginRight: '',
+    overflow: '',
+  })
 }
 
 /**
- * 等这枚标签自己的淡变走完再收尾，超时兜底只收一次。
- * 子元素的过渡结束事件也会冒泡上来，只认本元素的 opacity：减弱动效下位移 1ms 就结束，淡变还在走
+ * 等这枚标签自己列出的几项过渡都走完再收尾，超时兜底只收一次
+ * 子元素的过渡结束也会冒泡，只认本元素：减弱动效下位移与宽度 1ms 就结束，淡变还在走
  */
-function afterOwnFade(el: HTMLElement, timeoutMs: number, finish: () => void) {
+function afterOwnTransitions(el: HTMLElement, properties: string[], timeoutMs: number, finish: () => void) {
   const listening = new AbortController()
   const timer = setTimeout(settle, timeoutMs)
+  const pending = new Set(properties)
   el.addEventListener('transitionend', (event) => {
-    if (event.target === el && event.propertyName === 'opacity') {
+    if (event.target === el && pending.delete(event.propertyName) && pending.size === 0) {
       settle()
     }
   }, { signal: listening.signal })
@@ -314,7 +342,7 @@ function onTabEnter(el: Element, done: () => void) {
     clearTabTransition(htmlEl)
     done()
   }
-  afterOwnFade(htmlEl, TAB_ENTER_DURATION + 40, cleanup)
+  afterOwnTransitions(htmlEl, ['opacity'], TAB_ENTER_DURATION + 40, cleanup)
 }
 
 function onTabBeforeLeave(el: Element) {
@@ -323,13 +351,16 @@ function onTabBeforeLeave(el: Element) {
 
 function onTabLeave(el: Element, done: () => void) {
   const htmlEl = el as HTMLElement
+  setTabStyle(htmlEl, { width: `${htmlEl.getBoundingClientRect().width}px`, minWidth: '0', overflow: 'hidden' })
   void htmlEl.offsetHeight
   setTabStyle(htmlEl, {
-    transition: `opacity ${TAB_LEAVE}, transform ${TAB_LEAVE}`,
+    transition: `opacity ${TAB_LEAVE}, transform ${TAB_LEAVE}, width ${TAB_COLLAPSE}, margin-right ${TAB_COLLAPSE}`,
     opacity: '0',
     transform: TAB_SHIFT,
+    width: '0px',
+    marginRight: '0px',
   })
-  afterOwnFade(htmlEl, TAB_LEAVE_DURATION + 40, done)
+  afterOwnTransitions(htmlEl, ['opacity', 'width'], TAB_LEAVE_DURATION + 40, done)
 }
 
 function onTabEnterCancelled(el: Element) {
@@ -341,7 +372,7 @@ function onTabLeaveCancelled(el: Element) {
 }
 
 // 拖拽结束：按路径提交新顺序。固定标签（pinned）在 TabbarTabItem 中已被禁用拖拽，
-// 此处再以数据校验「固定 / 非固定不互换」，保证最终顺序不破坏约束。
+// 此处再以数据校验「固定 / 非固定不互换」，保证最终顺序不破坏约束
 function onTabSort(move: { from: number, to: number }) {
   const tabs = localizedTabs.value
   if (Boolean(tabs[move.from]?.pinned) !== Boolean(tabs[move.to]?.pinned)) {
@@ -378,9 +409,11 @@ const debouncedCalc = useDebounceFn(() => {
 
 const debouncedEdge = useDebounceFn(updateScrollEdge, 80)
 
-/** 减少动效时改为瞬时滚动。 */
+/** 减少动效时改为瞬时滚动 */
 function scrollBehavior(): ScrollBehavior {
-  return resolveMotionPreference() === 'reduce' ? 'instant' : 'smooth'
+  return resolveMotionPreference() === 'reduce'
+    ? 'instant'
+    : 'smooth'
 }
 
 function scrollDirection(dir: 'left' | 'right', distance = 150) {
@@ -389,7 +422,9 @@ function scrollDirection(dir: 'left' | 'right', distance = 150) {
     return
   vp.scrollBy({
     behavior: scrollBehavior(),
-    left: dir === 'left' ? -(vp.clientWidth - distance) : +(vp.clientWidth - distance),
+    left: dir === 'left'
+      ? -(vp.clientWidth - distance)
+      : +(vp.clientWidth - distance),
   })
 }
 
@@ -402,7 +437,10 @@ async function scrollToActive() {
     return
   requestAnimationFrame(() => {
     const activeEl = vp.querySelector('.is-active') as HTMLElement | null
-    activeEl?.scrollIntoView({ behavior: scrollBehavior(), inline: 'nearest' })
+    activeEl?.scrollIntoView({
+      behavior: scrollBehavior(),
+      inline: 'nearest',
+    })
   })
 }
 
@@ -412,7 +450,11 @@ function handleTabsWheel(e: WheelEvent) {
     return
   if (appStore.tabbarScrollResponse) {
     e.preventDefault()
-    vp.scrollBy({ left: e.deltaY !== 0 ? e.deltaY * 3 : e.deltaX * 3 })
+    vp.scrollBy({
+      left: e.deltaY !== 0
+        ? e.deltaY * 3
+        : e.deltaX * 3,
+    })
   }
 }
 
@@ -482,7 +524,7 @@ watch(() => tabbarStore.tabs.map(tab => tab.path).join('|'), () => {
   <div
     v-if="appStore.tabbarEnabled"
     :style="tabThemeVars"
-    class="tabbar-root flex items-center bg-[var(--tabbar-bg)] px-2"
+    class="tabbar-root flex items-center bg-header px-2"
     :class="appStore.tabbarStyle === 'chrome' ? 'h-10 pt-[4px] pb-0' : 'h-[38px] py-0'"
   >
     <!-- 左侧滚动箭头 -->
@@ -634,7 +676,7 @@ watch(() => tabbarStore.tabs.map(tab => tab.path).join('|'), () => {
 
 <style scoped>
 .tabbar-root {
-  border-bottom: 1px solid hsl(var(--border));
+  border-bottom: 1px solid var(--xh-border-default);
 }
 
 /* 按钮间竖杠分隔线 */
@@ -644,7 +686,7 @@ watch(() => tabbarStore.tabs.map(tab => tab.path).join('|'), () => {
   width: 1px;
   height: 16px;
   margin: 0 2px;
-  background: hsl(var(--border));
+  background: var(--xh-border-default);
   vertical-align: middle;
 }
 

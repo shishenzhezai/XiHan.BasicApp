@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import type { ImpersonationCandidate, ImpersonationTenantOption } from '~/types'
 import {
@@ -40,7 +45,10 @@ const scope = ref<string>(PLATFORM_SCOPE)
 const tenants = ref<ImpersonationTenantOption[]>([])
 const tenantsLoading = ref(false)
 const scopeOptions = computed(() => [
-  { label: t('header.impersonation.scope_platform'), value: PLATFORM_SCOPE },
+  {
+    label: t('header.impersonation.scope_platform'),
+    value: PLATFORM_SCOPE,
+  },
   ...tenants.value.map(tenant => ({ label: tenant.tenantName, value: tenant.tenantId })),
 ])
 /** 当前要检索的租户：平台里取选中的租户，租户里取本租户 */
@@ -48,7 +56,9 @@ const targetTenantId = computed(() => {
   if (!isPlatform.value) {
     return userStore.userInfo?.tenantId ?? undefined
   }
-  return scope.value === PLATFORM_SCOPE ? undefined : scope.value
+  return scope.value === PLATFORM_SCOPE
+    ? undefined
+    : scope.value
 })
 const loading = ref(false)
 const candidates = ref<ImpersonationCandidate[]>([])
@@ -108,7 +118,9 @@ async function start(candidate: ImpersonationCandidate) {
     await authStore.startImpersonation({
       targetUserId: candidate.basicId,
       // 平台选了租户就进该租户；租户里不传，沿用当前租户
-      tenantId: isPlatform.value ? (targetTenantId.value ?? null) : undefined,
+      tenantId: isPlatform.value
+        ? (targetTenantId.value ?? null)
+        : undefined,
       reason: reason.value.trim() || null,
     })
   }
@@ -132,7 +144,9 @@ async function loadTenants() {
 }
 
 function onScopeChange(value: string | number | Array<string | number> | null) {
-  scope.value = value === null || Array.isArray(value) ? PLATFORM_SCOPE : String(value)
+  scope.value = value === null || Array.isArray(value)
+    ? PLATFORM_SCOPE
+    : String(value)
   void loadCandidates()
 }
 
@@ -242,21 +256,21 @@ onBeforeUnmount(() => {
 <style scoped>
 .impersonation-hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--xh-font-size-xs);
   line-height: 1.5;
-  color: hsl(var(--muted-foreground));
+  color: var(--xh-fg-muted);
 }
 
 .impersonation-error {
   margin: 0;
-  font-size: 12px;
-  color: hsl(var(--destructive));
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-danger);
 }
 
 .impersonation-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--xh-space-0_5);
   max-height: 260px;
   overflow-y: auto;
 }
@@ -264,28 +278,28 @@ onBeforeUnmount(() => {
 .impersonation-loading {
   display: flex;
   justify-content: center;
-  padding: 16px 0;
+  padding: var(--xh-space-4) 0;
 }
 
 .impersonation-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 12px;
-  font-size: 12px;
+  gap: var(--xh-space-2);
+  padding: var(--xh-space-1_5) var(--xh-space-3);
+  font-size: var(--xh-font-size-xs);
   line-height: normal;
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
   text-align: left;
   cursor: pointer;
   background: transparent;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--xh-shape-control);
   transition: background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
 }
 
 .impersonation-item:hover:not(:disabled) {
-  background: hsl(var(--accent));
+  background: var(--xh-bg-subtle-hover);
 }
 
 .impersonation-item:disabled {
@@ -294,10 +308,10 @@ onBeforeUnmount(() => {
 }
 
 .impersonation-item-account {
-  color: hsl(var(--muted-foreground));
+  color: var(--xh-fg-muted);
 }
 
 .impersonation-empty {
-  padding: 12px 0;
+  padding: var(--xh-space-3) 0;
 }
 </style>

@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2021-Present XiHanFun and contributors.
+ * Licensed under the MIT License. See LICENSE in the project root for license information.
+ */
+
 import { DEFAULT_LOCALE, FALLBACK_LOCALE, LOCALE_KEY, SUPPORTED_LOCALES } from '~/constants'
 import { LocalStorage } from './storage'
 
@@ -5,13 +10,14 @@ import { LocalStorage } from './storage'
 const TRADITIONAL_CHINESE = /^zh-(?:tw|hk|mo|hant)(?:-|$)/i
 
 /**
- * 按浏览器语言清单（依偏好顺序）比对出一个已上架语言。
- *
- * 逐项依序尝试：完全相符 → 中文分繁简 → 主语言相符，取第一个比对到的。
- * 清单非空但全部不受支持时退回 FALLBACK_LOCALE；清单为空（或拿不到 navigator）回传 null，由调用方决定默认值。
+ * 按浏览器语言清单的偏好顺序比对出一个已上架语言
+ * 逐项试：完全相符 → 中文分繁简 → 主语言相符
+ * 全不支持退回 FALLBACK_LOCALE；清单为空（或拿不到 navigator）返回 null，由调用方定默认值
  */
 export function resolveBrowserLocale(
-  languages: readonly string[] | undefined = typeof navigator === 'undefined' ? undefined : navigator.languages,
+  languages: readonly string[] | undefined = typeof navigator === 'undefined'
+    ? undefined
+    : navigator.languages,
 ): string | null {
   const candidates = (languages ?? []).map(lang => lang.trim()).filter(Boolean)
   if (candidates.length === 0) {
@@ -26,7 +32,9 @@ export function resolveBrowserLocale(
 
     const primary = lang.split('-')[0]!.toLowerCase()
     if (primary === 'zh') {
-      return TRADITIONAL_CHINESE.test(lang) ? 'zh-TW' : 'zh-CN'
+      return TRADITIONAL_CHINESE.test(lang)
+        ? 'zh-TW'
+        : 'zh-CN'
     }
 
     const samePrimary = SUPPORTED_LOCALES.find(locale => locale.split('-')[0]!.toLowerCase() === primary)
@@ -39,10 +47,8 @@ export function resolveBrowserLocale(
 }
 
 /**
- * 初始界面语言：本地存储（用户手动选过）→ 浏览器语言 → DEFAULT_LOCALE。
- *
- * 偵测结果刻意不写回本地存储：用户没选过时，每次载入都重新跟随浏览器；
- * 登录后后端账号偏好会再覆盖一次（见 stores/helpers.ts 的 hydratePreferencesFromBackend）。
+ * 初始界面语言：用户选过的 → 浏览器语言 → DEFAULT_LOCALE
+ * 检测结果不写回本地存储，没选过时每次载入都跟随浏览器；登录后账号偏好再覆盖（见 hydratePreferencesFromBackend）
  */
 export function resolveInitialLocale(): string {
   return LocalStorage.get<string>(LOCALE_KEY) ?? resolveBrowserLocale() ?? DEFAULT_LOCALE

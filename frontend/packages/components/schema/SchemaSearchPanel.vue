@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts" generic="TRow extends object">
 import type { ListFieldSchema } from './types'
 import { computed, ref } from 'vue'
@@ -31,9 +36,16 @@ const expanded = ref(false)
 const { isMobile } = useIsMobile()
 
 // 小屏：常用区清空，所有搜索条件收入高级区（仅保留操作按钮行，点「高级搜索」展开）
-const effectiveCommonFields = computed(() => isMobile.value ? [] : props.commonFields)
+const effectiveCommonFields = computed(() => isMobile.value
+  ? []
+  : props.commonFields)
 const effectiveAdvancedFields = computed(() =>
-  isMobile.value ? [...props.commonFields, ...props.advancedFields] : props.advancedFields,
+  isMobile.value
+    ? [
+        ...props.commonFields,
+        ...props.advancedFields,
+      ]
+    : props.advancedFields,
 )
 
 const hasAdvanced = computed(() => effectiveAdvancedFields.value.length > 0)
@@ -109,7 +121,7 @@ function toggleExpand() {
 <style scoped>
 /* 搜索区作为高级浮层的定位上下文（外层卡片提供容器与内边距） */
 .xh-search {
-  /* 标准搜索项宽与项间横距：区间字段的宽由这两者推出，改一处整排一起对齐。
+  /* 标准搜索项宽与项间横距：区间字段的宽由这两者推出，改一处整排一起对齐
      标准宽至少够一个控件的最小宽：控件的下限随字号走，写死像素时字号一调大，
      控件就撑出条目盒、相邻两列糊在一起 */
   --xh-search-item-w: max(180px, var(--xh-control-min-w));
@@ -122,22 +134,22 @@ function toggleExpand() {
 .xh-search__bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px var(--xh-search-gap-x);
+  gap: var(--xh-space-2_5) var(--xh-search-gap-x);
   align-items: flex-end;
 }
 
-/* 单个搜索项：上下布局（标题在上、控件在下），常用/高级统一宽度。
+/* 单个搜索项：上下布局（标题在上、控件在下），常用/高级统一宽度
    项本身就是字段根，字段族控件由组件库铺满字段宽；小屏项占满整行时控件跟着铺开 */
 .xh-search__item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--xh-space-0_5);
   inline-size: var(--xh-search-item-w);
 }
 
 /* 搜索标题：小字号、常规字重、紧靠控件 */
 .xh-search__label {
-  font-size: 12px;
+  font-size: var(--xh-font-size-xs);
   font-weight: 400;
   line-height: 1.4;
   color: var(--xh-fg-subtle);
@@ -147,28 +159,28 @@ function toggleExpand() {
 .xh-search__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-left: auto;
+  gap: var(--xh-space-2);
+  margin-inline-start: auto;
 }
 
-/* 高级条件区：绝对定位浮层，叠在内容上层，不占文档流（不推动按钮/列表）。
+/* 高级条件区：绝对定位浮层，叠在内容上层，不占文档流（不推动按钮/列表）
    left/right 用负值抵消外层卡片内容内边距（16px），使浮层铺满卡片宽度；
-   自身 padding 再以同样 16px 内缩，让高级字段左边缘与常用字段严格对齐。 */
+   自身 padding 再以同样 16px 内缩，让高级字段左边缘与常用字段严格对齐 */
 .xh-search__advanced {
   position: absolute;
   top: 100%;
-  right: -16px;
-  left: -16px;
+  inset-inline-end: -16px;
+  inset-inline-start: -16px;
   z-index: var(--z-page-overlay);
   display: flex;
   flex-wrap: wrap;
-  gap: 10px var(--xh-search-gap-x);
+  gap: var(--xh-space-2_5) var(--xh-search-gap-x);
   margin-top: 12px;
-  padding: 14px 16px;
+  padding: var(--xh-space-3) var(--xh-space-4);
   border: 1px solid var(--xh-border-default);
   border-radius: var(--xh-shape-surface);
   background: var(--xh-bg-surface);
-  box-shadow: var(--xh-shadow-md);
+  box-shadow: var(--xh-elevation-floating);
   /* 限制浮层高度并内部滚动：字段过多时也不会撑出视口、盖住下方列表 */
   max-height: calc(100vh - 160px);
   overflow-y: auto;
@@ -198,7 +210,7 @@ function toggleExpand() {
 
   /* 按钮组保持紧凑右对齐：margin-left:auto 推到右侧，按钮维持圆形不被拉伸 */
   .xh-search__actions {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   /* 移动端字段纵向堆叠极易过高：浮层最多占 60% 屏高并内部滚动，下方列表仍可见 */

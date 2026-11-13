@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 defineOptions({ name: 'LayoutPreviewSvg' })
 defineProps<{ type: string }>()
@@ -232,6 +237,8 @@ defineProps<{ type: string }>()
 </template>
 
 <style scoped>
+/* 缩略图的各块都从品牌色兑出来：侧栏实心、顶栏与内容块按远近依次变淡；
+   各档都比早先深一截（用户 2026-11-07 定），缩成 130×88 的小图仍分得清侧栏、顶栏与内容 */
 svg {
   width: 100%;
   height: 100%;
@@ -239,41 +246,41 @@ svg {
 }
 
 .svg-bg {
-  fill: hsl(var(--muted) / 0.4);
-  stroke: hsl(var(--border));
+  fill: color-mix(in srgb, var(--xh-bg-muted) 40%, transparent);
+  stroke: var(--xh-border-default);
   stroke-width: 0.5;
 }
 
 .svg-sidebar {
-  fill: hsl(var(--primary) / 0.42);
+  fill: color-mix(in srgb, var(--xh-fg-brand) 60%, transparent);
 }
 
 .svg-sidebar-strong {
-  fill: hsl(var(--primary) / 0.82);
+  fill: var(--xh-fg-brand);
 }
 
 .svg-header {
-  fill: hsl(var(--primary) / 0.18);
+  fill: color-mix(in srgb, var(--xh-fg-brand) 30%, transparent);
 }
 
 .svg-header-strong {
-  fill: hsl(var(--primary) / 0.7);
+  fill: color-mix(in srgb, var(--xh-fg-brand) 90%, transparent);
 }
 
 .svg-sub-header {
-  fill: hsl(var(--primary) / 0.24);
+  fill: color-mix(in srgb, var(--xh-fg-brand) 38%, transparent);
 }
 
 .svg-row {
-  fill: hsl(var(--primary) / 0.15);
+  fill: color-mix(in srgb, var(--xh-fg-brand) 28%, transparent);
 }
 
 .svg-block {
-  fill: hsl(var(--primary) / 0.11);
+  fill: color-mix(in srgb, var(--xh-fg-brand) 20%, transparent);
 }
 
 .svg-block-faint {
-  fill: hsl(var(--primary) / 0.06);
+  fill: color-mix(in srgb, var(--xh-fg-brand) 12%, transparent);
 }
 
 /* 徽标块压在品牌色的侧栏 / 顶栏上，取品牌底上的前景 */
@@ -282,14 +289,14 @@ svg {
 }
 
 .svg-chip {
-  fill: hsl(var(--foreground) / 0.3);
+  fill: color-mix(in srgb, var(--xh-fg-default) 45%, transparent);
 }
 
 .svg-on-dark {
-  fill: hsl(var(--background) / 0.95);
+  fill: color-mix(in srgb, var(--xh-bg-surface) 95%, transparent);
 }
 
 .svg-on-dark-soft {
-  fill: hsl(var(--background) / 0.72);
+  fill: color-mix(in srgb, var(--xh-bg-surface) 72%, transparent);
 }
 </style>

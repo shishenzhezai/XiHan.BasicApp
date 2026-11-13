@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { LegalDocumentKind } from './legal'
 import {
@@ -30,7 +35,9 @@ const { t, locale } = useI18n()
 /** md-editor-v3 的预览实例要求 id 唯一 */
 const editorId = `legal-doc-${useId()}`
 
-const title = computed(() => (props.kind === 'privacy-policy' ? t('page.auth.privacy_policy') : t('page.auth.terms_of_service')))
+const title = computed(() => (props.kind === 'privacy-policy'
+  ? t('page.auth.privacy_policy')
+  : t('page.auth.terms_of_service')))
 
 const content = ref('')
 const status = ref<'loading' | 'ready' | 'failed'>('loading')
@@ -39,7 +46,9 @@ const status = ref<'loading' | 'ready' | 'failed'>('loading')
 let latestRequest = 0
 
 watch(
-  () => (open.value ? [props.kind, locale.value] as const : null),
+  () => (open.value
+    ? [props.kind, locale.value] as const
+    : null),
   async (target) => {
     if (!target) {
       return
@@ -65,14 +74,13 @@ watch(
 
 <template>
   <XhDialogRoot v-model:open="open">
-    <!-- 长文阅读：铺到视口的大部分（组件库最大档只有 48rem），一屏能读更多、少翻几屏。
-         内容会传送到 body 下、带不上本组件的 scoped 标记，宽度只能写在行内 -->
+    <!-- 长文阅读铺到视口的大部分；内容传送到 body 下、带不上 scoped 标记，宽度只能写在行内 -->
     <XhDialogContent style="--xh-dialog-max-w: 85vw">
       <XhDialogHeader>
         <XhDialogTitle>{{ title }}</XhDialogTitle>
       </XhDialogHeader>
       <XhDialogCloseTrigger />
-      <!-- 正文在弹窗里滚动，标题与按钮行留在原位：三段的滚动与内衬由组件库给 -->
+      <!-- 正文在弹窗里滚动，标题与按钮行留在原位 -->
       <XhDialogBody class="legal-dialog__body">
         <div v-if="status === 'loading'" class="legal-dialog__state">
           <XhSpinner size="md" />

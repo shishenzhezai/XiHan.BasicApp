@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import { useIntersectionObserver } from '@vueuse/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -12,13 +17,10 @@ const props = withDefaults(defineProps<{
   size?: number
   /** 预览态：选择器中同时渲染多个，降配以保证流畅 */
   preview?: boolean
-  /** 固定颜色：用前景色（暗色主题亮、亮色主题暗），不跟随主题色 */
-  fixedColor?: boolean
 }>(), {
   name: 'lissajous-drift',
   size: 44,
   preview: false,
-  fixedColor: false,
 })
 
 const config = computed(() => getLoaderConfig(props.name))
@@ -41,7 +43,9 @@ const centerOffset = computed(() => {
   return { dx: 50 - (minX + maxX) / 2, dy: 50 - (minY + maxY) / 2 }
 })
 // 预览态降低粒子数与路径采样（选择器一次渲染 20+ 个）；实际加载态全量还原
-const particleCount = computed(() => props.preview ? Math.min(config.value.particleCount, 44) : config.value.particleCount)
+const particleCount = computed(() => props.preview
+  ? Math.min(config.value.particleCount, 44)
+  : config.value.particleCount)
 const pathSteps = computed(() => props.preview ? 220 : 460)
 const particleList = computed(() => Array.from({ length: particleCount.value }, (_, index) => index))
 
@@ -90,7 +94,9 @@ function frame(now: number) {
 
 function start() {
   cancelAnimationFrame(raf)
-  startTime = typeof performance === 'undefined' ? 0 : performance.now()
+  startTime = typeof performance === 'undefined'
+    ? 0
+    : performance.now()
   raf = requestAnimationFrame(frame)
 }
 
@@ -132,7 +138,6 @@ onBeforeUnmount(stop)
   <svg
     ref="svgEl"
     class="xh-page-loader"
-    :class="{ 'is-fixed-color': fixedColor }"
     :style="{ width: `${size}px`, height: `${size}px` }"
     viewBox="0 0 100 100"
     fill="none"
@@ -159,11 +164,7 @@ onBeforeUnmount(stop)
 
 <style scoped>
 .xh-page-loader {
-  color: hsl(var(--primary));
+  color: var(--xh-fg-brand);
   overflow: visible;
-}
-/* 固定颜色：前景色随主题取明/暗，但不跟随主题色 */
-.xh-page-loader.is-fixed-color {
-  color: hsl(var(--foreground));
 }
 </style>

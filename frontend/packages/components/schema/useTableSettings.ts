@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2021-Present XiHanFun and contributors.
+ * Licensed under the MIT License. See LICENSE in the project root for license information.
+ */
+
 import type { Size } from '@xihan-ui/core'
 import type { Ref } from 'vue'
 import type { ListFieldSchema } from './types'
@@ -44,20 +49,26 @@ export type TableAlign = 'left' | 'center' | 'right'
 /** 表格风格默认值：不打斑马纹、显示竖线 */
 const DEFAULT_STYLE: TableStyle = { striped: false, bordered: true, ruled: true }
 
-/** 旧版存的密度词（small / medium / large），读到时换成尺寸档 */
+/** 旧值里的密度词（small / medium / large），读到时换成尺寸档 */
 const LEGACY_DENSITY: Record<string, TableDensity> = { small: 'sm', medium: 'md', large: 'lg' }
 
-/** 读出持久化的密度：现行尺寸档原样，旧版密度词换算 */
+/** 读出持久化的密度：尺寸档原样，旧的密度词换算 */
 function readDensity(value: string | undefined): TableDensity {
   if (value === 'sm' || value === 'md' || value === 'lg')
     return value
   return (value && LEGACY_DENSITY[value]) || 'md'
 }
 
-/** 读出持久化的风格：旧版按 singleLine 存竖线（true 表示无竖线），换成 ruled */
+/** 读出持久化的风格：旧值按 singleLine 存竖线（true 表示无竖线），换成 ruled */
 function readStyle(value: PersistedTableSettings['style']): TableStyle {
   const { singleLine, ...rest } = value ?? {}
-  return { ...DEFAULT_STYLE, ...(singleLine === undefined ? {} : { ruled: !singleLine }), ...rest }
+  return {
+    ...DEFAULT_STYLE,
+    ...(singleLine === undefined
+      ? {}
+      : { ruled: !singleLine }),
+    ...rest,
+  }
 }
 
 /** 默认排序单条规则（列表打开时的初始排序；列头点击的临时排序会覆盖本次会话） */
@@ -74,9 +85,9 @@ export interface TableDefaultSort {
 interface PersistedTableSettings {
   /** 按顺序的列设置（含每列默认排序方向 sort） */
   columns: Array<{ key: string, visible: boolean, fixed?: 'left' | 'right', width?: number, sort?: 'asc' | 'desc' }>
-  /** 密度；旧版存的是 small / medium / large，由 readDensity 换算 */
+  /** 密度；旧值是 small / medium / large，由 readDensity 换算 */
   density?: string
-  /** 表格风格；旧版存的是 singleLine，由 readStyle 换算 */
+  /** 表格风格；旧值是 singleLine，由 readStyle 换算 */
   style?: Partial<TableStyle> & { singleLine?: boolean }
   /** 表格对齐 */
   align?: TableAlign
@@ -84,20 +95,17 @@ interface PersistedTableSettings {
   selectable?: boolean
   /** 是否显示序号列 */
   showIndex?: boolean
-  /** @deprecated 旧版默认多字段排序，仅用于向后兼容迁移到列内 sort */
+  /** @deprecated 旧的默认多字段排序，只用于迁移到列内 sort */
   defaultSorts?: TableDefaultSort[]
-  /** @deprecated 旧版单字段默认排序，仅用于向后兼容迁移 */
+  /** @deprecated 旧的单字段默认排序，只用于迁移 */
   defaultSort?: TableDefaultSort | null
 }
 
 const STORAGE_PREFIX = 'xh:table-settings:'
 
 /**
- * 表格列设置状态机：显隐 / 排序 / 固定 / 密度，按 pageCode 持久化到 localStorage。
- * 作为用户偏好的子集；后端偏好端点就绪后（S3）可替换存储后端。
- *
- * @param pageCode 页面唯一码（存储维度）
- * @param fields 列字段（schema 的可见字段，提供默认顺序与标题）
+ * 表格列设置状态机：显隐、排序、固定与密度，按 pageCode 持久化
+ * fields 取 schema 的可见字段，提供默认顺序与标题
  */
 export function useTableSettings(
   pageCode: string,
@@ -135,8 +143,10 @@ export function useTableSettings(
   function applyPersisted(persisted: PersistedTableSettings) {
     const defaults = buildDefault()
     const defaultMap = new Map(defaults.map(c => [c.key, c]))
-    // 兼容旧版：默认排序曾独立存储（defaultSorts/defaultSort），迁移为各列内置 sort（按字段名匹配）
-    const legacySorts = persisted.defaultSorts ?? (persisted.defaultSort ? [persisted.defaultSort] : [])
+    // 旧值里默认排序独立存储（defaultSorts/defaultSort），迁移为各列内置 sort（按字段名匹配）
+    const legacySorts = persisted.defaultSorts ?? (persisted.defaultSort
+      ? [persisted.defaultSort]
+      : [])
     const legacySortMap = new Map(legacySorts.map(s => [s.field, s.order]))
     const ordered: ColumnSetting[] = []
     // 先按持久化顺序恢复仍存在的列
@@ -150,8 +160,10 @@ export function useTableSettings(
           fixed: p.fixed,
           width: p.width ?? def.width,
           sortable: def.sortable,
-          // 列内 sort 优先；旧版独立默认排序按字段名迁移；仅可排序列保留
-          sort: def.sortable ? (p.sort ?? legacySortMap.get(p.key)) : undefined,
+          // 列内 sort 优先；旧的独立默认排序按字段名迁移；仅可排序列保留
+          sort: def.sortable
+            ? (p.sort ?? legacySortMap.get(p.key))
+            : undefined,
         })
         defaultMap.delete(p.key)
       }
@@ -183,7 +195,13 @@ export function useTableSettings(
   /** 持久化当前设置（写本地 + 后端；仅由「保存」显式触发，避免每次调整都落库） */
   function save() {
     const data: PersistedTableSettings = {
-      columns: columns.value.map(c => ({ key: c.key, visible: c.visible, fixed: c.fixed, width: c.width, sort: c.sort })),
+      columns: columns.value.map(c => ({
+        key: c.key,
+        visible: c.visible,
+        fixed: c.fixed,
+        width: c.width,
+        sort: c.sort,
+      })),
       density: density.value,
       style: { ...style.value },
       align: align.value,
@@ -235,7 +253,9 @@ export function useTableSettings(
   function setWidth(key: string, width?: number) {
     const target = columns.value.find(c => c.key === key)
     if (target) {
-      target.width = width && width > 0 ? width : undefined
+      target.width = width && width > 0
+        ? width
+        : undefined
     }
   }
 
@@ -255,13 +275,17 @@ export function useTableSettings(
     showIndex.value = value
   }
 
-  /** 循环切换某列的默认排序方向：无 → 升 → 降 → 无（仅可排序列生效；优先级由列顺序决定） */
+  /** 循环切换列的默认排序（无 → 升 → 降），多列时优先级按列顺序 */
   function cycleSort(key: string) {
     const target = columns.value.find(c => c.key === key)
     if (!target?.sortable) {
       return
     }
-    target.sort = target.sort === undefined ? 'asc' : target.sort === 'asc' ? 'desc' : undefined
+    target.sort = target.sort === undefined
+      ? 'asc'
+      : target.sort === 'asc'
+        ? 'desc'
+        : undefined
   }
 
   function move(fromIndex: number, toIndex: number) {

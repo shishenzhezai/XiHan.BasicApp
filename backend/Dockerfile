@@ -1,39 +1,26 @@
-# 构建上下文为 backend/。
-# 直接发布 WebHost 单个工程（不经解决方案）：SolutionName 为空时 props/framework.props
-# 判定 UseXiHanFrameworkSource=false，走 NuGet 包引用。
+# 后端镜像，构建上下文是 backend/（docker compose 的 init / backend 服务已配好）
+# XiHan.Framework 按 props/framework.props 的版本从 NuGet 还原，不需要框架源码
+
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
+COPY . .
+RUN dotnet publish src/XiHan.BasicApp.Host/XiHan.BasicApp.Host.csproj -c Release -o /app/publish
 
-COPY props/ ./props/
-COPY src/ ./src/
-
-ARG BUILD_CONFIGURATION=Release
-RUN dotnet restore src/main/XiHan.BasicApp.WebHost/XiHan.BasicApp.WebHost.csproj
-RUN dotnet publish src/main/XiHan.BasicApp.WebHost/XiHan.BasicApp.WebHost.csproj \
-    -c $BUILD_CONFIGURATION \
-    -o /app/publish \
-    --no-restore
-
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
+COPY --from=build /app/publish .
 
-# HEALTHCHECK 需要 curl；基础镜像未自带
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY --from=build /app/publish ./
-
-# 上传目录与日志目录在运行期写入，挂卷前先建好并交给非 root 运行账号
-RUN mkdir -p wwwroot/uploads logs && chown -R $APP_UID:$APP_UID /app
-
+# 可写的数据都放 /app/data（挂卷）：文件存储、数据保护密钥、框架缺省的文件系统存储
+RUN mkdir -p /app/data/files /app/data/keys /app/data/blobs && chown -R app:app /app/data
+# 监听地址只由 Kestrel 端点决定：清掉基础镜像自带的 ASPNETCORE_HTTP_PORTS=8080，免得启动时报覆盖警告
 ENV ASPNETCORE_ENVIRONMENT=Production \
-    Hosting__Urls=http://0.0.0.0:9708
+    ASPNETCORE_HTTP_PORTS= \
+    Kestrel__Endpoints__Http__Url=http://+:9710 \
+    BasicApp__Files__LocalRootPath=/app/data/files \
+    BasicApp__DataProtection__KeysDirectory=/app/data/keys \
+    XiHan__ObjectStorage__FileSystem__RootPath=/app/data/blobs
 
-EXPOSE 9708
-USER $APP_UID
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:9708/health || exit 1
-
-ENTRYPOINT ["dotnet", "XiHan.BasicApp.WebHost.dll"]
+USER app
+EXPOSE 9710
+VOLUME ["/app/data"]
+ENTRYPOINT ["dotnet", "XiHan.BasicApp.Host.dll"]

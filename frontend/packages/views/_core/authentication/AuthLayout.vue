@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { LoginFormAlign } from './LoginToolbar.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -16,7 +21,7 @@ const route = useRoute()
 const appStore = useAppStore()
 
 const appTitle = computed(
-  () => appStore.brandTitle || import.meta.env.VITE_APP_TITLE || 'XiHan BasicApp',
+  () => appStore.brandTitle || import.meta.env.VITE_APP_TITLE || 'XiHan.BasicApp',
 )
 const appLogo = computed(
   () => appStore.brandLogo || import.meta.env.VITE_APP_LOGO || '/favicon.png',
@@ -28,7 +33,12 @@ const showFooter = computed(
   () => appStore.footerEnable && (appStore.copyrightEnable || appStore.footerShowDevInfo),
 )
 const showEntryTabs = computed(() =>
-  [LOGIN_PATH, CODE_LOGIN_PATH, EMAIL_LOGIN_PATH, QRCODE_LOGIN_PATH].includes(route.path),
+  [
+    LOGIN_PATH,
+    CODE_LOGIN_PATH,
+    EMAIL_LOGIN_PATH,
+    QRCODE_LOGIN_PATH,
+  ].includes(route.path),
 )
 
 /** 登录设置开放的方式：切换器只列这些入口；取到之前为 null */
@@ -69,7 +79,7 @@ const appName = __APP_NAME__
       class="relative z-[1] mx-auto flex min-h-screen w-full max-w-[1420px] items-center px-4 py-20 sm:px-8 sm:py-14"
     >
       <div
-        class="auth-card relative w-full overflow-hidden rounded-[30px] border border-[hsl(var(--border))] shadow-[0_32px_80px_hsl(var(--foreground)/0.12)]"
+        class="app-glass relative w-full overflow-hidden rounded-[30px]"
       >
         <div
           class="grid relative grid-cols-1 w-full"
@@ -130,7 +140,7 @@ const appName = __APP_NAME__
             >
               <!-- 登录四种入口下表单即当前标签的面板，故由切换器接住；其余页面它只透传内容 -->
               <AuthEntrySwitcher :enabled="showEntryTabs" :methods="loginMethods">
-                <!-- 这层裁掉切换过渡的 ±24px 平移。不必再为聚焦环留内衬：组件库的环是 outline 配负 offset，画在控件盒内侧 -->
+                <!-- 这层裁掉切换过渡的 ±24px 平移。不必为聚焦环留内衬：组件库的环画在控件盒内，裁切容器裁不到它 -->
                 <div class="overflow-hidden" :class="showEntryTabs ? 'min-h-[520px]' : ''">
                   <router-view v-slot="{ Component }">
                     <transition name="auth-slide" mode="out-in">
@@ -171,11 +181,9 @@ const appName = __APP_NAME__
             :href="appStore.copyrightSite"
             target="_blank"
             class="hover:underline"
-          >
-            {{ appStore.copyrightName }}
-          </a>
-          <span v-else>{{ appStore.copyrightName }}</span>
-          . All Rights Reserved.
+          >{{ appStore.copyrightName }}</a>
+          <span v-else>{{ appStore.copyrightName }}</span>.
+          All Rights Reserved.
         </span>
         <a
           v-if="appStore.copyrightIcp"
@@ -191,12 +199,6 @@ const appName = __APP_NAME__
 </template>
 
 <style scoped>
-.auth-card {
-  background: hsl(var(--card) / 0.72);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-}
-
 .slogan-tag {
   transition:
     background var(--xh-motion-duration-slide) var(--xh-motion-ease-enter),
@@ -210,19 +212,19 @@ const appName = __APP_NAME__
 }
 
 .auth-blob--1 {
-  left: -8%;
+  inset-inline-start: -8%;
   top: -12%;
   animation: blob-flow-1 16s var(--xh-motion-ease-sweep) infinite;
 }
 
 .auth-blob--2 {
-  right: 10%;
+  inset-inline-end: 10%;
   top: -6%;
   animation: blob-flow-2 20s var(--xh-motion-ease-sweep) infinite;
 }
 
 .auth-blob--3 {
-  left: 20%;
+  inset-inline-start: 20%;
   bottom: -16%;
   animation: blob-flow-3 18s var(--xh-motion-ease-sweep) infinite;
 }

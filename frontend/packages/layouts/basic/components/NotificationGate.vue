@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import type { AppUserInboxDisplayItem } from '~/types'
 import {
@@ -142,8 +147,8 @@ onMounted(async () => {
 
 <style scoped>
 .notif-gate-body {
-  font-size: 14px;
-  color: hsl(var(--foreground) / 85%);
+  font-size: var(--xh-font-size-md);
+  color: color-mix(in srgb, var(--xh-fg-default) 85%, transparent);
 }
 
 .notif-gate-text {

@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import { XhKbd } from '@xihan-ui/vue'
 import { computed } from 'vue'
@@ -5,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { GLOBAL_HOTKEYS } from '~/composables/useGlobalShortcuts'
 import { Icon } from '~/iconify'
 import { useAppStore, useLayoutBridgeStore } from '~/stores'
+import AppIconButton from '../AppIconButton.vue'
 
 /**
  * 顶栏的命令面板入口：只是一颗按钮，面板本身由布局层的 AppGlobalSearch 常驻承载，
@@ -30,7 +36,7 @@ const showShortcut = computed(() => appStore.shortcutEnable && appStore.shortcut
     <!-- 宽屏铺开完整的命令面板入口；收紧时（compact）只留图标钮，把宽度让给横向菜单 -->
     <div v-if="!props.compact" class="hidden sm:block">
       <button type="button" class="search-trigger" @click="layoutBridgeStore.requestOpenGlobalSearch()">
-        <span class="shrink-0 text-[hsl(var(--muted-foreground))]" style="display: inline-flex; font-size: 14px">
+        <span class="shrink-0 text-[hsl(var(--muted-foreground))]" style="display: inline-flex; font-size: var(--xh-glyph-size-text)">
           <Icon icon="lucide:search" />
         </span>
         <span class="search-trigger-text">{{ t('header.search.placeholder') }}</span>
@@ -38,9 +44,9 @@ const showShortcut = computed(() => appStore.shortcutEnable && appStore.shortcut
       </button>
     </div>
     <div :class="props.compact ? undefined : 'sm:hidden'">
-      <button type="button" class="search-trigger-icon" :aria-label="t('header.search.placeholder')" @click="layoutBridgeStore.requestOpenGlobalSearch()">
+      <AppIconButton :tooltip="t('header.search.placeholder')" @click="layoutBridgeStore.requestOpenGlobalSearch()">
         <Icon width="16" height="16" icon="lucide:search" />
-      </button>
+      </AppIconButton>
     </div>
   </div>
 </template>
@@ -49,12 +55,12 @@ const showShortcut = computed(() => appStore.shortcutEnable && appStore.shortcut
 .search-trigger {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--xh-space-1_5);
   height: 32px;
-  padding: 0 10px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 9999px;
-  background: hsl(var(--muted) / 0.4);
+  padding: 0 var(--xh-space-2_5);
+  border: 1px solid var(--xh-border-default);
+  border-radius: var(--xh-shape-pill);
+  background: color-mix(in srgb, var(--xh-bg-muted) 40%, transparent);
   cursor: pointer;
   transition:
     background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
@@ -63,12 +69,12 @@ const showShortcut = computed(() => appStore.shortcutEnable && appStore.shortcut
 }
 
 .search-trigger:hover {
-  background: hsl(var(--muted) / 0.8);
+  background: color-mix(in srgb, var(--xh-bg-muted) 80%, transparent);
 }
 
 .search-trigger-text {
-  font-size: 13px;
-  color: hsl(var(--muted-foreground));
+  font-size: var(--xh-font-size-sm);
+  color: var(--xh-fg-muted);
   white-space: nowrap;
   user-select: none;
 }
@@ -76,24 +82,5 @@ const showShortcut = computed(() => appStore.shortcutEnable && appStore.shortcut
 /* 键帽画在触发按钮里，点它等于点按钮 */
 .search-kbd {
   pointer-events: none;
-}
-
-.search-trigger-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-  color: hsl(var(--foreground));
-  transition: background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  outline: none;
-}
-
-.search-trigger-icon:hover {
-  background: hsl(var(--accent));
 }
 </style>

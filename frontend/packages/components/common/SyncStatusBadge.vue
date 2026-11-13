@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import { XhTooltipArrow, XhTooltipContent, XhTooltipPositioner, XhTooltipRoot, XhTooltipTrigger } from '@xihan-ui/vue'
 import { useI18n } from 'vue-i18n'
@@ -16,8 +21,8 @@ const { t } = useI18n()
 <template>
   <XhTooltipRoot>
     <!--
-      触发器借这个 span：它只是个状态标记，不该是按钮。
-      默认渲染出的 button 会被浮层打开时的初始焦点探测选中，一开面板提示就自动弹出来盖住内容。
+      触发器借这个 span：它只是个状态标记，不该是按钮
+      默认渲染出的 button 会被浮层打开时的初始焦点探测选中，一开面板提示就自动弹出来盖住内容
     -->
     <XhTooltipTrigger as-child>
       <span
@@ -42,12 +47,12 @@ const { t } = useI18n()
 <style scoped>
 .sync-badge {
   display: inline-flex;
-  gap: 3px;
+  gap: var(--xh-space-0_5);
   align-items: center;
   block-size: 18px;
-  padding-inline: 7px;
+  padding-inline: var(--xh-space-1_5);
   border-radius: var(--xh-radius-full);
-  font-size: 11px;
+  font-size: var(--xh-font-size-xs);
   line-height: 1;
   white-space: nowrap;
   vertical-align: middle;

@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts">
 import type { VNodeChild } from 'vue'
 import { XhTagLabel, XhTagRoot } from '@xihan-ui/vue'
@@ -13,13 +18,12 @@ export interface BadgeInfo {
 
 /** 圆点按标签类型着色，没配时按提醒红 */
 function dotStyle(type?: string) {
-  return { background: menuBadgeDotColor(resolveMenuBadgeTone(type, true)) }
+  return {
+    background: menuBadgeDotColor(resolveMenuBadgeTone(type, true)),
+  }
 }
 
-/**
- * 侧边栏菜单 badge 渲染器
- * 用于 buildMenuOptionsFromRoutes 的 badgeLabelRenderer 参数
- */
+/** 侧边栏菜单 badge，作 buildMenuOptionsFromRoutes 的 badgeLabelRenderer */
 export function renderSidebarBadgeLabel(
   text: string,
   badge: BadgeInfo,
@@ -28,7 +32,10 @@ export function renderSidebarBadgeLabel(
     return () =>
       h('span', { class: 'menu-badge-wrapper' }, [
         h('span', { class: 'menu-badge-text' }, text),
-        h('span', { class: 'menu-badge-dot', style: dotStyle(badge.type) }),
+        h('span', {
+          class: 'menu-badge-dot',
+          style: dotStyle(badge.type),
+        }),
       ])
   }
   return () =>
@@ -43,10 +50,7 @@ export function renderSidebarBadgeLabel(
     ])
 }
 
-/**
- * 水平菜单 badge 渲染器
- * 用于 buildMenuOptionsFromRoutes 的 badgeLabelRenderer 参数
- */
+/** 水平菜单 badge，作 buildMenuOptionsFromRoutes 的 badgeLabelRenderer */
 export function renderHorizontalBadgeLabel(
   text: string,
   badge: BadgeInfo,
@@ -55,7 +59,10 @@ export function renderHorizontalBadgeLabel(
     return () =>
       h('span', { class: 'inline-flex items-center gap-1' }, [
         text,
-        h('span', { class: 'menu-badge-dot menu-badge-dot--inline', style: dotStyle(badge.type) }),
+        h('span', {
+          class: 'menu-badge-dot menu-badge-dot--inline',
+          style: dotStyle(badge.type),
+        }),
       ])
   }
   return () =>
@@ -132,18 +139,18 @@ const badgeTone = resolveMenuBadgeTone(props.badge.type)
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
-  margin-left: 6px;
+  margin-inline-start: 6px;
 }
 
 /* 水平菜单里紧跟文字 */
 .menu-badge-dot--inline {
-  margin-left: 2px;
+  margin-inline-start: 2px;
 }
 
 /* 标签就是组件库的 sm 档，这里只管它在条目里的位置 */
 .menu-badge-tag {
   flex-shrink: 0;
-  margin-left: 6px;
+  margin-inline-start: 6px;
 }
 
 /* ---- 折叠 + 显示标题时：竖向堆叠（侧栏菜单在这一档挂 .sidebar-menu--collapsed-titled）---- */
@@ -151,7 +158,7 @@ const badgeTone = resolveMenuBadgeTone(props.badge.type)
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: var(--xh-space-0_5);
 }
 
 .sidebar-menu--collapsed-titled .menu-badge-text {
@@ -162,10 +169,10 @@ const badgeTone = resolveMenuBadgeTone(props.badge.type)
 }
 
 .sidebar-menu--collapsed-titled .menu-badge-dot {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 
 .sidebar-menu--collapsed-titled .menu-badge-tag {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 </style>

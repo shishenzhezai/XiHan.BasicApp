@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { Size } from '@xihan-ui/core'
 import type { CascaderNode } from '@xihan-ui/headless'
@@ -20,8 +25,8 @@ import { computed } from 'vue'
 import { useControlAttrs } from './control-attrs'
 
 /**
- * 逐列下钻的层级选择器。
- * 机器的值是整条路径，这里对外只暴露末级的键——调用点绑的是单个 id。
+ * 逐列下钻的层级选择器
+ * 机器的值是整条路径，这里对外只暴露末级的键——调用点绑的是单个 id
  */
 defineOptions({ name: 'XCascader', inheritAttrs: false })
 
@@ -50,8 +55,14 @@ function toNodes(options: ReadonlyArray<TreeSelectOption>): CascaderNode[] {
   return options.map(option => ({
     value: String(option.value),
     label: option.label,
-    ...(option.disabled ? { disabled: true } : {}),
-    ...(option.children?.length ? { children: toNodes(option.children) } : {}),
+    ...(option.disabled
+      ? { disabled: true }
+      : {}),
+    ...(option.children?.length
+      ? {
+          children: toNodes(option.children),
+        }
+      : {}),
   }))
 }
 
@@ -67,7 +78,9 @@ const pathValue = computed<string[]>(() => {
       const next = [...trail, node.value]
       if (node.value === target)
         return next
-      const hit = node.children?.length ? walk(node.children, next) : null
+      const hit = node.children?.length
+        ? walk(node.children, next)
+        : null
       if (hit)
         return hit
     }
@@ -77,8 +90,12 @@ const pathValue = computed<string[]>(() => {
 })
 
 function onValueChange(details: { value: readonly string[] | readonly (readonly string[])[] }) {
-  const path = (Array.isArray(details.value[0]) ? details.value[0] : details.value) as readonly string[]
-  value.value = path.length ? path[path.length - 1]! : null
+  const path = (Array.isArray(details.value[0])
+    ? details.value[0]
+    : details.value) as readonly string[]
+  value.value = path.length
+    ? path[path.length - 1]!
+    : null
 }
 </script>
 

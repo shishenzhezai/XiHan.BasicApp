@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import type { LayoutBreadcrumbItem } from '../../contracts'
 import type { useAppStore } from '~/stores'
@@ -23,7 +28,10 @@ const allCrumbs = computed(() => {
   const result: Array<{ key: string, isHome?: boolean, index?: number }> = []
   if (props.appStore.breadcrumbShowHome)
     result.push({ key: 'home', isHome: true })
-  props.breadcrumbs.forEach((_, i) => result.push({ key: String(i), index: i }))
+  props.breadcrumbs.forEach((_, i) => result.push({
+    key: String(i),
+    index: i,
+  }))
   return result
 })
 
@@ -39,7 +47,9 @@ const shouldShowBreadcrumb = computed(() => {
 function resolveIcon(icon: string) {
   if (!icon)
     return icon
-  return icon.includes(':') ? icon : `lucide:${icon}`
+  return icon.includes(':')
+    ? icon
+    : `lucide:${icon}`
 }
 
 function isLast(isHome: boolean, index?: number): boolean {
@@ -49,18 +59,28 @@ function isLast(isHome: boolean, index?: number): boolean {
 }
 
 /**
- * 过渡列表的直接子项：每级一条，级间一个分隔符，key 各自写明。
+ * 过渡列表的直接子项：每级一条，级间一个分隔符，key 各自写明
  * 不能一级一个模板同出条目与分隔符：模板子项上不许写 key，Vue 便拿模板 key 拼序号，
  * 而带 v-if 的分隔符被编译器补上 key 0，与条目的序号 0 拼成同一个 key
  */
 const crumbEntries = computed(() => props.breadcrumbs.flatMap((item, index) => {
-  const entry = { kind: 'item' as const, key: item.path, item, index }
-  return isLast(false, index) ? [entry] : [entry, { ...entry, kind: 'separator' as const, key: `${item.path}#separator` }]
+  const entry = {
+    kind: 'item' as const,
+    key: item.path,
+    item,
+    index,
+  }
+  return isLast(false, index)
+    ? [entry]
+    : [
+        entry,
+        { ...entry, kind: 'separator' as const, key: `${item.path}#separator` },
+      ]
 }))
 </script>
 
 <template>
-  <!-- 分隔符在组件库里是独立部件，摆在两项之间；旧版靠每项的 #separator 插槽给，语义相同 -->
+  <!-- 分隔符在组件库里是独立部件，摆在两项之间 -->
   <XhBreadcrumbRoot
     v-if="shouldShowBreadcrumb"
     class="flex min-w-0 items-center"
@@ -69,7 +89,7 @@ const crumbEntries = computed(() => props.breadcrumbs.flatMap((item, index) => {
     <!-- 顶栏只有一行：皮肤缺省 flex-wrap 会在顶栏挤压时把路径折成两行，这里改为不换行，
          各项按比例压缩并在文字上出省略号（根与列表都要 min-w-0 才压得动） -->
     <XhBreadcrumbList class="flex min-w-0 flex-nowrap items-center">
-      <!-- 路由层级一变，新出现的那几级从行尾一侧滑入；退场的当场摘掉，不和新的并排挤一帧。
+      <!-- 路由层级一变，新出现的那几级从行尾一侧滑入；退场的当场摘掉，不和新的并排挤一帧
            TransitionGroup 不渲包裹元素，各级与分隔符仍是列表的直接子项，key 见 crumbEntries -->
       <TransitionGroup name="crumb">
         <!-- 可去的层级是真链接：link 部件 as-child 借 RouterLink 渲出带 href 的 <a>，跳转交给路由，
@@ -156,10 +176,10 @@ const crumbEntries = computed(() => props.breadcrumbs.flatMap((item, index) => {
 .crumb-item {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 14px;
+  gap: var(--xh-space-1);
+  padding: var(--xh-space-0_5) var(--xh-space-2);
+  border-radius: var(--xh-shape-inset);
+  font-size: var(--xh-font-size-md);
   line-height: 20px;
   white-space: nowrap;
   transition:
@@ -167,12 +187,14 @@ const crumbEntries = computed(() => props.breadcrumbs.flatMap((item, index) => {
     background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
 }
 
+/* 各级都取 medium（与侧栏、标签栏同一档；Windows 的中文字体没有这一档会落到常规，semibold 又太重），当前页靠字色分辨 */
 .crumb-item--link {
+  font-weight: var(--xh-font-weight-medium);
   cursor: pointer;
 }
 
 .crumb-item--active {
-  font-weight: 500;
+  font-weight: var(--xh-font-weight-medium);
   cursor: default;
   pointer-events: none;
 }
@@ -214,5 +236,10 @@ const crumbEntries = computed(() => props.breadcrumbs.flatMap((item, index) => {
 /* 退场的当场让出位置：不留一帧和新的一级并排，也不推挤别的条目 */
 .crumb-leave-active {
   display: none;
+}
+
+/* 留下的层级位置变了（前面有一级被换掉）就平移过去；Vue 的位移补偿写在 transform 上 */
+.crumb-move {
+  transition: transform var(--xh-motion-duration-move) var(--xh-motion-ease-continuous);
 }
 </style>

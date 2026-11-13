@@ -1,16 +1,20 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import type { UiDensity } from '~/constants'
 import type { useAppStore } from '~/stores'
 import { XhRadioGroupItem, XhRadioGroupItemDescription, XhRadioGroupItemText, XhRadioGroupRoot, XhSwitch } from '@xihan-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { XColorPicker, XInput, XNumberInput, XSegmented, XSlider } from '~/components'
+import { XHelpTip as PrefTip, XColorPicker, XInput, XNumberInput, XSegmented, XSlider } from '~/components'
 import { LOADER_CURVES } from '~/components/common/math-curve-loaders'
 import PageLoader from '~/components/common/PageLoader.vue'
-import { ALL_THEME_COLORS, CHART_PALETTES, DEFAULT_THEME_COLOR, THEME_COLOR_GROUPS, UI_DENSITY_COMFORTABLE, UI_DENSITY_COMPACT } from '~/constants'
+import { ALL_THEME_COLORS, CHART_PALETTES, DEFAULT_THEME_COLOR, THEME_COLOR_PRESETS, UI_DENSITY_COMFORTABLE, UI_DENSITY_COMPACT } from '~/constants'
 import { useTheme } from '~/hooks'
 import { Icon } from '~/iconify'
-import PrefTip from './PrefTip.vue'
 
 defineOptions({ name: 'PreferenceAppearanceTab' })
 
@@ -51,14 +55,17 @@ const themeModes = [
   { value: 'auto', labelKey: 'preference.appearance.mode.auto', icon: 'lucide:monitor' },
 ] as const
 
-const themeColorGroups = THEME_COLOR_GROUPS
+const themeColorPresets = THEME_COLOR_PRESETS
 const allPresetColors = ALL_THEME_COLORS
 
-const localizedModes = computed(() => themeModes.map(m => ({ ...m, label: t(m.labelKey) })))
+const localizedModes = computed(() => themeModes.map(m => ({
+  ...m,
+  label: t(m.labelKey),
+})))
 
 /**
- * 模式切换：change 事件不带坐标，取被点中的模式卡片矩形中心作为扩散起点，
- * 否则 useTheme 会回退到视口中心，动画看起来「从上方扩散」而非从点击处。
+ * 切换明暗模式，以被点中卡片的中心为扩散起点
+ * change 事件不带坐标，不给起点 useTheme 会从视口中心扩散
  */
 function handleModeChange(value: 'light' | 'dark' | 'auto', event: Event) {
   const card = (event.currentTarget as HTMLElement | null)
@@ -77,8 +84,14 @@ function handleModeChange(value: 'light' | 'dark' | 'auto', event: Event) {
 
 // 界面密度：两档对应 XiHan.UI 的 data-density，控件 28/32/36 与 24/28/32
 const densityOptions = computed<Array<{ value: UiDensity, label: string }>>(() => [
-  { value: UI_DENSITY_COMFORTABLE, label: t('preference.appearance.density.comfortable') },
-  { value: UI_DENSITY_COMPACT, label: t('preference.appearance.density.compact') },
+  {
+    value: UI_DENSITY_COMFORTABLE,
+    label: t('preference.appearance.density.comfortable'),
+  },
+  {
+    value: UI_DENSITY_COMPACT,
+    label: t('preference.appearance.density.compact'),
+  },
 ])
 
 // 图表配色：四套方案对应组件库的 data-xh-chart-palette。卡片里的色点取八个分类色槽，色点容器写上
@@ -105,18 +118,54 @@ function onChartPaletteChange(value: string | null) {
 }
 
 const transitionItems = computed(() => [
-  { value: 'scale-up', label: t('preference.general.animation.scale_up') },
-  { value: 'scale-down', label: t('preference.general.animation.scale_down') },
-  { value: 'slide-left', label: t('preference.general.animation.slide_left') },
-  { value: 'slide-right', label: t('preference.general.animation.slide_right') },
-  { value: 'slide-up', label: t('preference.general.animation.slide_up') },
-  { value: 'slide-down', label: t('preference.general.animation.slide_down') },
-  { value: 'skew-slide', label: t('preference.general.animation.skew_slide') },
-  { value: 'fade', label: t('preference.general.animation.fade') },
-  { value: 'zoom-fade', label: t('preference.general.animation.zoom_fade') },
-  { value: 'blur-fade', label: t('preference.general.animation.blur_fade') },
-  { value: 'rotate-fade', label: t('preference.general.animation.rotate_fade') },
-  { value: 'flip-fade', label: t('preference.general.animation.flip_fade') },
+  {
+    value: 'scale-up',
+    label: t('preference.general.animation.scale_up'),
+  },
+  {
+    value: 'scale-down',
+    label: t('preference.general.animation.scale_down'),
+  },
+  {
+    value: 'slide-left',
+    label: t('preference.general.animation.slide_left'),
+  },
+  {
+    value: 'slide-right',
+    label: t('preference.general.animation.slide_right'),
+  },
+  {
+    value: 'slide-up',
+    label: t('preference.general.animation.slide_up'),
+  },
+  {
+    value: 'slide-down',
+    label: t('preference.general.animation.slide_down'),
+  },
+  {
+    value: 'skew-slide',
+    label: t('preference.general.animation.skew_slide'),
+  },
+  {
+    value: 'fade',
+    label: t('preference.general.animation.fade'),
+  },
+  {
+    value: 'zoom-fade',
+    label: t('preference.general.animation.zoom_fade'),
+  },
+  {
+    value: 'blur-fade',
+    label: t('preference.general.animation.blur_fade'),
+  },
+  {
+    value: 'rotate-fade',
+    label: t('preference.general.animation.rotate_fade'),
+  },
+  {
+    value: 'flip-fade',
+    label: t('preference.general.animation.flip_fade'),
+  },
 ])
 
 /**
@@ -184,63 +233,49 @@ const loaderItems = computed(() =>
       <div class="section-title">
         {{ t('preference.appearance.color.title') }}
       </div>
-      <div class="space-y-1.5">
-        <!-- 默认或自定义 -->
-        <div class="color-group-row">
-          <span class="color-group-label">
-            {{ t('preference.appearance.color.default_or_custom') }}
-          </span>
-          <div class="w-full color-group-swatches">
-            <div class="color-item">
-              <button
-                type="button"
-                class="theme-color-card"
-                :class="{ 'is-active': appStore.themeColor === DEFAULT_THEME_COLOR }"
-                :title="t('preference.appearance.color.default')"
-                @click="appStore.setThemeColor(DEFAULT_THEME_COLOR)"
-              >
-                <div class="theme-color-dot" :style="{ backgroundColor: DEFAULT_THEME_COLOR }" />
-              </button>
-              <span class="theme-color-label">{{ t('preference.appearance.color.default') }}</span>
-            </div>
-            <div class="color-item">
-              <div
-                class="theme-color-card custom-color-card"
-                :class="{ 'is-active': !allPresetColors.includes(appStore.themeColor) }"
-              >
-                <div class="theme-color-dot custom-dot">
-                  <Icon icon="lucide:pipette" />
-                </div>
-                <!-- 透明取色器整张铺在卡片上，点卡片任意处都打开取色面板 -->
-                <div class="custom-color-overlay">
-                  <XColorPicker
-                    :value="appStore.themeColor"
-                    @update:value="(value) => appStore.setThemeColor(value)"
-                  />
-                </div>
-              </div>
-              <span class="theme-color-label">{{ t('preference.appearance.color.custom') }}</span>
-            </div>
-          </div>
+      <!-- 默认色、预设色与自定义排成一张 3 列网格，不分色系 -->
+      <div class="theme-color-grid">
+        <div class="color-item">
+          <button
+            type="button"
+            class="theme-color-card"
+            :class="{ 'is-active': appStore.themeColor === DEFAULT_THEME_COLOR }"
+            :title="t('preference.appearance.color.default')"
+            @click="appStore.setThemeColor(DEFAULT_THEME_COLOR)"
+          >
+            <div class="theme-color-dot" :style="{ backgroundColor: DEFAULT_THEME_COLOR }" />
+          </button>
+          <span class="theme-color-label">{{ t('preference.appearance.color.default') }}</span>
         </div>
-
-        <!-- 每行一个色系 + 三个色块 -->
-        <div v-for="group in themeColorGroups" :key="group.familyKey" class="color-group-row">
-          <span class="color-group-label">{{ t(group.familyKey) }}</span>
-          <div class="w-full color-group-swatches">
-            <div v-for="item in group.items" :key="item.color" class="color-item">
-              <button
-                type="button"
-                class="theme-color-card"
-                :class="{ 'is-active': appStore.themeColor === item.color }"
-                :title="t(item.nameKey)"
-                @click="appStore.setThemeColor(item.color)"
-              >
-                <div class="theme-color-dot" :style="{ backgroundColor: item.color }" />
-              </button>
-              <span class="theme-color-label">{{ t(item.nameKey) }}</span>
+        <div v-for="item in themeColorPresets" :key="item.color" class="color-item">
+          <button
+            type="button"
+            class="theme-color-card"
+            :class="{ 'is-active': appStore.themeColor === item.color }"
+            :title="t(item.nameKey)"
+            @click="appStore.setThemeColor(item.color)"
+          >
+            <div class="theme-color-dot" :style="{ backgroundColor: item.color }" />
+          </button>
+          <span class="theme-color-label">{{ t(item.nameKey) }}</span>
+        </div>
+        <div class="color-item">
+          <div
+            class="theme-color-card custom-color-card"
+            :class="{ 'is-active': !allPresetColors.includes(appStore.themeColor) }"
+          >
+            <div class="theme-color-dot custom-dot">
+              <Icon icon="lucide:pipette" />
+            </div>
+            <!-- 透明取色器整张铺在卡片上，点卡片任意处都打开取色面板 -->
+            <div class="custom-color-overlay">
+              <XColorPicker
+                :value="appStore.themeColor"
+                @update:value="(value) => appStore.setThemeColor(value)"
+              />
             </div>
           </div>
+          <span class="theme-color-label">{{ t('preference.appearance.color.custom') }}</span>
         </div>
       </div>
       <div class="pref-row mt-2">
@@ -379,21 +414,10 @@ const loaderItems = computed(() =>
           @click="appStore.transitionLoading && (appStore.loadingName = item.value)"
         >
           <div class="transition-preview">
-            <PageLoader v-if="loaderPreviewsReady" :name="item.value" :size="40" preview :fixed-color="appStore.loadingFixedColor" />
+            <PageLoader v-if="loaderPreviewsReady" :name="item.value" :size="40" preview />
           </div>
           <span class="item-label" :title="item.label">{{ item.label }}</span>
         </div>
-      </div>
-      <div class="pref-row">
-        <div class="flex gap-1 items-center">
-          <span>{{ t('preference.general.animation.loading_fixed_color') }}</span>
-          <PrefTip :content="t('preference.general.animation.loading_fixed_color_tip')" />
-        </div>
-        <XhSwitch
-          v-model:checked="appStore.loadingFixedColor"
-          :disabled="!appStore.transitionLoading"
-          :aria-label="t('preference.general.animation.loading_fixed_color')"
-        />
       </div>
       <div class="pref-row">
         <div class="flex gap-1 items-center">
@@ -565,7 +589,7 @@ const loaderItems = computed(() =>
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: var(--xh-space-1);
   cursor: pointer;
 }
 
@@ -574,61 +598,50 @@ const loaderItems = computed(() =>
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 6px;
+  padding: var(--xh-space-2_5) var(--xh-space-1_5);
   width: 100%;
-  border: 1.5px solid hsl(var(--border));
-  border-radius: var(--radius);
-  background: hsl(var(--card));
-  color: hsl(var(--muted-foreground));
-  transition: all var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
+  border: 1.5px solid var(--xh-border-default);
+  border-radius: var(--xh-shape-control);
+  background: var(--xh-bg-surface);
+  color: var(--xh-fg-muted);
+  transition:
+    background-color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
+    color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
+    border-color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
+    box-shadow var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
 }
 
 .mode-item:hover .theme-mode-card {
-  border-color: hsl(var(--primary) / 0.5);
-  color: hsl(var(--foreground));
-  background: hsl(var(--accent));
+  border-color: color-mix(in srgb, var(--xh-fg-brand) 50%, transparent);
+  color: var(--xh-fg-default);
+  background: var(--xh-bg-subtle-hover);
 }
 
 .theme-mode-card.is-active {
-  border-color: hsl(var(--primary));
-  color: hsl(var(--primary));
-  background: hsl(var(--primary) / 0.08);
-  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.2);
+  border-color: var(--xh-fg-brand);
+  color: var(--xh-fg-brand);
+  background: color-mix(in srgb, var(--xh-fg-brand) 8%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--xh-fg-brand) 20%, transparent);
 }
 
 /* 模式文字标签 */
 .mode-label {
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
   text-align: center;
   line-height: 1.2;
   transition: color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
 }
 
 .mode-item:hover .mode-label {
-  color: hsl(var(--foreground));
-}
-
-/* 色系分组行 */
-.color-group-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* 色系名标签 */
-.color-group-label {
-  font-size: 11px;
-  font-weight: 700;
-  color: hsl(var(--muted-foreground));
-  line-height: 1;
+  color: var(--xh-fg-default);
 }
 
 /* 一行三个色块 */
-.color-group-swatches {
+.theme-color-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: var(--xh-space-1_5);
 }
 
 /* 每个色块 + 标签的包裹层 */
@@ -636,7 +649,7 @@ const loaderItems = computed(() =>
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--xh-space-1);
 }
 
 /* 内置主题颜色卡片 */
@@ -648,20 +661,37 @@ const loaderItems = computed(() =>
   width: 100%;
   min-height: 42px;
   overflow: hidden;
-  border: 1.5px solid hsl(var(--border));
-  border-radius: var(--radius-card);
-  background: hsl(var(--card));
+  border: 1.5px solid var(--xh-border-default);
+  border-radius: var(--xh-shape-surface);
+  background: var(--xh-bg-surface);
   cursor: pointer;
-  transition: all var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
+  transition:
+    border-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
+    box-shadow var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
+    outline-offset var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
 }
 
 .theme-color-card:hover {
-  border-color: hsl(var(--primary) / 0.55);
+  border-color: color-mix(in srgb, var(--xh-fg-brand) 55%, transparent);
 }
 
 .theme-color-card.is-active {
-  border-color: hsl(var(--primary));
-  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.22);
+  border-color: var(--xh-fg-brand);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--xh-fg-brand) 22%, transparent);
+}
+
+/* 键盘聚焦给与组件库同一道环：2px 画在卡片盒内。自定义卡片上的取色器是透明铺满的一层，
+   它自己的环看不见，环改画在卡片上 */
+.theme-color-card:focus-visible,
+.custom-color-card:has(:focus-visible) {
+  outline: var(--xh-ring-width) solid var(--xh-ring-focus);
+  outline-offset: var(--xh-ring-offset);
+}
+
+/* 色块铺满卡片、颜色就是候选的主题色，环压在上面可能同色：与组件库的实心面同一套，环内侧衬一道底色间隔线
+   线画在色块上（卡片自己的投影被色块盖住），从卡片描边以内铺一个环宽，露在环内侧的那一截就是间隔线 */
+.theme-color-card:focus-visible .theme-color-dot:not(.custom-dot) {
+  box-shadow: inset 0 0 0 var(--xh-ring-width) var(--xh-ring-gap);
 }
 
 /* 色块充满整个卡片 */
@@ -701,13 +731,13 @@ const loaderItems = computed(() =>
   display: flex;
   align-items: center;
   justify-content: center;
-  background: hsl(var(--muted));
-  color: hsl(var(--muted-foreground));
+  background: var(--xh-bg-muted);
+  color: var(--xh-fg-muted);
 }
 
 .theme-color-label {
-  font-size: 10px;
-  color: hsl(var(--muted-foreground));
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
   line-height: 1;
   white-space: nowrap;
 }
@@ -737,26 +767,29 @@ const loaderItems = computed(() =>
 
 /* 圆角按钮 */
 .radius-btn {
-  padding: 6px 4px;
-  border: 1.5px solid hsl(var(--border));
-  border-radius: var(--radius);
-  background: hsl(var(--card));
-  color: hsl(var(--muted-foreground));
-  font-size: 12px;
+  padding: var(--xh-space-1_5) var(--xh-space-1);
+  border: 1.5px solid var(--xh-border-default);
+  border-radius: var(--xh-shape-control);
+  background: var(--xh-bg-surface);
+  color: var(--xh-fg-muted);
+  font-size: var(--xh-font-size-xs);
   cursor: pointer;
-  transition: all var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
+  transition:
+    background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
+    color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
+    border-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   text-align: center;
 }
 
 .radius-btn:hover {
-  border-color: hsl(var(--primary) / 0.5);
-  color: hsl(var(--foreground));
+  border-color: color-mix(in srgb, var(--xh-fg-brand) 50%, transparent);
+  color: var(--xh-fg-default);
 }
 
 .radius-btn.is-active {
-  border-color: hsl(var(--primary));
-  background: hsl(var(--primary) / 0.1);
-  color: hsl(var(--primary));
+  border-color: var(--xh-fg-brand);
+  background: color-mix(in srgb, var(--xh-fg-brand) 10%, transparent);
+  color: var(--xh-fg-brand);
   font-weight: 600;
 }
 
@@ -781,7 +814,7 @@ const loaderItems = computed(() =>
   display: grid;
   /* minmax(0,1fr) 允许列收缩，避免长标签（如加载动画英文名）撑破栅格导致横向溢出 */
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--xh-space-2);
   margin-top: 4px;
 }
 
@@ -789,16 +822,16 @@ const loaderItems = computed(() =>
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: var(--xh-space-1);
   cursor: pointer;
 }
 
 .transition-preview {
   width: 100%;
   aspect-ratio: 4 / 3;
-  border-radius: var(--radius);
-  border: 2px solid hsl(var(--border));
-  background: hsl(var(--muted));
+  border-radius: var(--xh-shape-control);
+  border: 2px solid var(--xh-border-default);
+  background: var(--xh-bg-muted);
   /* clip-path 只在视觉上裁，元素照样算进祖先的可滚动区：预览块滑到 115% 时看不见，
      却把抽屉撑出一条横向滚动条。overflow: clip 才真正把它移出滚动区，
      clip-margin 与 clip-path 的 -7px 外扩对齐，观感不变 */
@@ -813,13 +846,13 @@ const loaderItems = computed(() =>
 }
 
 .transition-item.is-active .transition-preview {
-  border-color: hsl(var(--primary));
+  border-color: var(--xh-fg-brand);
 }
 
 .item-label {
-  font-size: 11px;
+  font-size: var(--xh-font-size-xs);
   line-height: 1.3;
-  color: hsl(var(--muted-foreground));
+  color: var(--xh-fg-muted);
   text-align: center;
   /* 长名换行并最多 2 行截断，保证卡片宽度统一、不溢出 */
   display: -webkit-box;
@@ -830,15 +863,15 @@ const loaderItems = computed(() =>
 }
 
 .transition-item.is-active .item-label {
-  color: hsl(var(--primary));
+  color: var(--xh-fg-brand);
   font-weight: 500;
 }
 
 .preview-block {
   position: absolute;
   inset: 5px;
-  border-radius: calc(var(--radius) - 1px);
-  background: hsl(var(--primary) / 0.72);
+  border-radius: var(--xh-shape-inset);
+  background: color-mix(in srgb, var(--xh-fg-brand) 72%, transparent);
 }
 
 /* 下面是过渡选项的预览循环：一次循环里含进场、停留、退场三段，时长按预览节奏写，

@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { UserSessionItem } from '~/types'
 import { XhButton, XhEmptyStateDescription, XhEmptyStateIndicator, XhEmptyStateRoot, XhEmptyStateTitle, XhFlex, XhPopconfirmCancelTrigger, XhPopconfirmConfirmTrigger, XhPopconfirmContent, XhPopconfirmPositioner, XhPopconfirmRoot, XhPopconfirmTitle, XhPopconfirmTrigger, XhSpinner, XhTagLabel, XhTagRoot } from '@xihan-ui/vue'
@@ -5,6 +10,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dialog, toast } from '~/composables'
 import { Icon } from '~/iconify'
+import { ApiError } from '~/request'
 import { useAppContext } from '~/stores'
 import { formatDate } from '~/utils'
 
@@ -17,6 +23,13 @@ const sessionsLoading = ref(false)
 const sessions = ref<UserSessionItem[]>([])
 const sessionsLoaded = ref(false)
 
+/** 服务端错误取本地化后的 detail（不带错误码前缀），其余取 message */
+function messageOf(error: unknown): string | undefined {
+  return error instanceof ApiError
+    ? error.detail
+    : (error as Error | undefined)?.message
+}
+
 async function loadSessions() {
   sessionsLoading.value = true
   try {
@@ -24,7 +37,7 @@ async function loadSessions() {
     sessionsLoaded.value = true
   }
   catch (e: unknown) {
-    toast.danger((e as Error)?.message || t('component.profile.devices.err_load_failed'))
+    toast.danger(messageOf(e) || t('component.profile.devices.err_load_failed'))
   }
   finally {
     sessionsLoading.value = false
@@ -38,7 +51,7 @@ async function handleRevokeSession(sid: string) {
     await loadSessions()
   }
   catch (e: unknown) {
-    toast.danger((e as Error)?.message || t('component.profile.devices.err_operation_failed'))
+    toast.danger(messageOf(e) || t('component.profile.devices.err_operation_failed'))
   }
 }
 
@@ -62,7 +75,7 @@ function handleRevokeOthers() {
         await loadSessions()
       }
       catch (e: unknown) {
-        toast.danger((e as Error)?.message || t('component.profile.devices.err_operation_failed'))
+        toast.danger(messageOf(e) || t('component.profile.devices.err_operation_failed'))
       }
     },
   })
@@ -148,9 +161,11 @@ onMounted(loadSessions)
                 </XhTagLabel>
               </XhTagRoot>
               <XhPopconfirmRoot v-else @confirm="handleRevokeSession(s.sessionId)">
-                <!-- 触发器本身就是那颗按钮：浮层触发器渲染成 button，不能再往里套一颗 -->
-                <XhPopconfirmTrigger class="xh-linklike-trigger xh-linklike-trigger--danger">
-                  {{ t('component.profile.devices.btn_kick') }}
+                <!-- 触发器合到按钮上（as-child），不往触发器渲染出的 button 里再套一颗 -->
+                <XhPopconfirmTrigger as-child>
+                  <XhButton variant="link" tone="danger" size="sm" class="xh-link-button">
+                    {{ t('component.profile.devices.btn_kick') }}
+                  </XhButton>
                 </XhPopconfirmTrigger>
                 <XhPopconfirmPositioner>
                   <XhPopconfirmContent>

@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { AppTenantSwitcherItem } from '~/types'
 import { XhButton, XhButtonIndicator, XhButtonLabel, XhEmptyStateDescription, XhEmptyStateIndicator, XhEmptyStateRoot, XhEmptyStateTitle, XhSpinner, XhTagLabel, XhTagRoot } from '@xihan-ui/vue'
@@ -5,12 +10,10 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { XUserAvatar } from '~/components'
 import { toast } from '~/composables'
-import { MEMBER_TYPE_OPTIONS } from '~/constants'
-import { useEnumOptions } from '~/hooks'
 import { Icon } from '~/iconify'
+import { ApiError } from '~/request'
 import { useAppContext, useAuthStore } from '~/stores'
-import { TenantMemberType } from '~/types/enums'
-import { formatDate, getOptionLabel } from '~/utils'
+import { formatDate } from '~/utils'
 
 defineOptions({ name: 'ProfileTabTenants' })
 
@@ -18,16 +21,34 @@ const { apis } = useAppContext()
 const authStore = useAuthStore()
 const { t } = useI18n()
 
-// 成员类型走后端枚举元数据（本地化、切语言响应式重取），未加载/未部署时回退静态 MEMBER_TYPE_OPTIONS
-const memberTypeOptions = useEnumOptions('TenantMemberType', MEMBER_TYPE_OPTIONS)
-function memberTypeLabel(value: AppTenantSwitcherItem['memberType']) {
-  return getOptionLabel(memberTypeOptions.value, value)
+/**
+ * 身份标签：所有者、注册地、运维支持、普通成员
+ * 所有者由 isOwner 给出、先于注册地；注册地没有成员类型，其余只有 Member / Support
+ * 后端没有枚举元数据，同控制中心用本地文案，键静态写出供 i18n 门禁核对
+ */
+function memberTypeLabel(tenant: AppTenantSwitcherItem) {
+  if (tenant.isOwner) {
+    return t('component.profile.tenants.member_type.owner')
+  }
+  if (tenant.isHome) {
+    return t('component.profile.tenants.home_tenant')
+  }
+  return tenant.memberType === 'Support'
+    ? t('component.profile.tenants.member_type.support')
+    : t('component.profile.tenants.member_type.member')
 }
 
 const loading = ref(false)
 const loaded = ref(false)
 const switching = ref(false)
 const tenants = ref<AppTenantSwitcherItem[]>([])
+
+/** 服务端错误取本地化后的 detail（不带错误码前缀），其余取 message */
+function messageOf(error: unknown): string | undefined {
+  return error instanceof ApiError
+    ? error.detail
+    : (error as Error | undefined)?.message
+}
 
 async function loadTenants() {
   loading.value = true
@@ -36,35 +57,38 @@ async function loadTenants() {
     loaded.value = true
   }
   catch (e: unknown) {
-    toast.danger((e as Error)?.message || t('component.profile.tenants.err_load_failed'))
+    toast.danger(messageOf(e) || t('component.profile.tenants.err_load_failed'))
   }
   finally {
     loading.value = false
   }
 }
 
-/** 切换租户：服务端在目标租户续接会话，本地按新上下文整页重建 */
+/** 切换租户，同控制中心：服务端续接会话后整页重建 */
 async function switchTo(tenantId: string) {
   if (switching.value) {
     return
   }
   switching.value = true
   try {
-    await authStore.switchContext(tenantId)
+    await authStore.switchTenant(tenantId)
   }
   catch (e: unknown) {
-    toast.danger((e as Error)?.message || t('component.profile.tenants.err_switch_failed'))
+    toast.danger(messageOf(e) || t('component.profile.tenants.err_switch_failed'))
     switching.value = false
   }
 }
 
-/** 成员类型 → 标签语气（所有者/管理员高亮） */
-function memberTagType(type: TenantMemberType) {
-  if (type === TenantMemberType.Owner) {
+/** 身份 → 标签语气（所有者、注册地、运维支持各自高亮，与控制中心一致） */
+function memberTagType(tenant: AppTenantSwitcherItem) {
+  if (tenant.isOwner) {
     return 'warning'
   }
-  if (type === TenantMemberType.Admin || type === TenantMemberType.PlatformAdmin) {
+  if (tenant.isHome) {
     return 'brand'
+  }
+  if (tenant.memberType === 'Support') {
+    return 'info'
   }
   return 'neutral'
 }
@@ -106,14 +130,13 @@ onMounted(loadTenants)
             </XhEmptyStateRoot>
             <div
               v-for="tenant in tenants"
-              :key="tenant.membershipId"
+              :key="tenant.tenantId"
               class="pf-list-item"
               :class="{ 'pf-list-item--active': tenant.isCurrent }"
             >
               <div class="pf-list-icon pf-tenant-logo" :class="{ 'pf-list-icon--active': tenant.isCurrent }">
                 <XUserAvatar
-                  :avatar="tenant.logo"
-                  :name="tenant.tenantShortName || tenant.tenantName"
+                  :name="tenant.tenantName"
                   :size="32"
                   :round="false"
                 />
@@ -121,7 +144,6 @@ onMounted(loadTenants)
               <div class="pf-list-body">
                 <div class="pf-list-title">
                   {{ tenant.tenantName }}
-                  <span v-if="tenant.tenantShortName" class="pf-tenant-short">{{ tenant.tenantShortName }}</span>
                   <XhTagRoot v-if="tenant.isCurrent" variant="subtle" tone="success" size="sm">
                     <XhTagLabel>
                       {{ t('component.profile.tenants.tag_current') }}
@@ -129,22 +151,14 @@ onMounted(loadTenants)
                   </XhTagRoot>
                 </div>
                 <div class="pf-list-desc">
-                  {{ memberTypeLabel(tenant.memberType) }}
-                  <template v-if="tenant.joinedTime">
-                    · {{ t('component.profile.tenants.joined_at', { time: formatDate(tenant.joinedTime, 'YYYY-MM-DD') }) }}
-                  </template>
-                  <template v-if="tenant.membershipExpirationTime">
-                    · {{ t('component.profile.tenants.valid_until', { time: formatDate(tenant.membershipExpirationTime, 'YYYY-MM-DD') }) }}
-                  </template>
-                  <template v-else-if="tenant.domain">
-                    · {{ tenant.domain }}
-                  </template>
+                  {{ memberTypeLabel(tenant) }}
+                  · {{ t('component.profile.tenants.joined_at', { time: formatDate(tenant.joinedTime, 'YYYY-MM-DD') }) }}
                 </div>
               </div>
               <div class="pf-tenant-actions">
-                <XhTagRoot variant="subtle" :tone="memberTagType(tenant.memberType)" size="sm">
+                <XhTagRoot variant="subtle" :tone="memberTagType(tenant)" size="sm">
                   <XhTagLabel>
-                    {{ memberTypeLabel(tenant.memberType) }}
+                    {{ memberTypeLabel(tenant) }}
                   </XhTagLabel>
                 </XhTagRoot>
                 <XhButton
@@ -152,7 +166,7 @@ onMounted(loadTenants)
                   size="sm"
                   variant="subtle"
                   :loading="switching"
-                  @click="switchTo(String(tenant.tenantId))"
+                  @click="switchTo(tenant.tenantId)"
                 >
                   <XhButtonIndicator />
                   <XhButtonLabel>{{ t('component.profile.tenants.btn_switch') }}</XhButtonLabel>
@@ -171,20 +185,14 @@ onMounted(loadTenants)
 <style scoped>
 .pf-tenant-logo {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--xh-font-size-sm);
   font-weight: 600;
-}
-
-.pf-tenant-short {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--text-secondary);
 }
 
 .pf-tenant-actions {
   display: flex;
   flex-shrink: 0;
-  gap: 8px;
+  gap: var(--xh-space-2);
   align-items: center;
 }
 </style>

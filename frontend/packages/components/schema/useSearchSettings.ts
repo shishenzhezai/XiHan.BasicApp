@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2021-Present XiHanFun and contributors.
+ * Licensed under the MIT License. See LICENSE in the project root for license information.
+ */
+
 import type { Ref } from 'vue'
 import type { ListFieldSchema } from './types'
 import { computed, onScopeDispose, ref, watch } from 'vue'
@@ -29,12 +34,8 @@ interface PersistedSearchSettings {
 const STORAGE_PREFIX = 'xh:search-settings:'
 
 /**
- * 搜索字段设置状态机：固定（常用/高级）与拖拽排序，按 pageCode 持久化。
- * 字段池来自 schema 中所有 searchable 或 advancedSearch 的字段；
- * 默认：searchable=true 的字段固定到常用区，仅 advancedSearch 的收入高级区。
- *
- * @param pageCode 页面唯一码（存储维度）
- * @param fields 搜索字段池（已按权限过滤）
+ * 搜索字段设置状态机：固定（常用/高级）与拖拽排序，按 pageCode 持久化
+ * fields 是 schema 里 searchable 或 advancedSearch 的字段，须已按权限过滤
  */
 export function useSearchSettings(
   pageCode: string,
@@ -75,7 +76,12 @@ export function useSearchSettings(
       const def = defaultMap.get(p.key)
       if (def) {
         // visible 旧数据缺省视为 true（向后兼容）
-        ordered.push({ key: p.key, title: def.title, pinned: p.pinned, visible: p.visible ?? true })
+        ordered.push({
+          key: p.key,
+          title: def.title,
+          pinned: p.pinned,
+          visible: p.visible ?? true,
+        })
         defaultMap.delete(p.key)
       }
     }

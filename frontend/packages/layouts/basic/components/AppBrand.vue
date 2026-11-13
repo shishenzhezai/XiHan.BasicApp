@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 defineOptions({ name: 'AppBrand' })
 
@@ -31,17 +36,28 @@ interface AppBrandProps {
           :style="{ width: `${props.logoSize}px`, height: `${props.logoSize}px` }"
         >
       </span>
-      <span
-        v-if="!props.collapsed"
-        class="app-brand-title min-w-0 flex-1 truncate"
-      >
-        {{ props.appTitle }}
-      </span>
+      <!-- 展开时随侧栏变宽淡入；收起即撤，不等淡出 -->
+      <Transition name="app-brand-title">
+        <span
+          v-if="!props.collapsed"
+          class="app-brand-title min-w-0 flex-1 truncate"
+        >
+          {{ props.appTitle }}
+        </span>
+      </Transition>
     </div>
   </div>
 </template>
 
 <style scoped>
+.app-brand-title-enter-active {
+  transition: opacity var(--xh-motion-duration-move) var(--xh-motion-ease-enter);
+}
+
+.app-brand-title-enter-from {
+  opacity: 0;
+}
+
 .app-brand-logo-wrap {
   display: inline-flex;
   height: 32px;
@@ -49,7 +65,7 @@ interface AppBrandProps {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--xh-shape-control);
 }
 
 .app-brand-logo {
@@ -59,11 +75,11 @@ interface AppBrandProps {
 }
 
 .app-brand-title {
-  font-size: 16px;
+  font-size: var(--xh-font-size-lg);
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.2;
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
   max-width: 100%;
 }
 </style>

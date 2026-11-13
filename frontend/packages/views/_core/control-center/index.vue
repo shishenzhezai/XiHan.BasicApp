@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { AppTenantSwitcherItem } from '~/types'
 import { XhButton, XhButtonIndicator, XhButtonLabel, XhEmptyStateAction, XhEmptyStateDescription, XhEmptyStateIndicator, XhEmptyStateRoot, XhEmptyStateTitle, XhSpinner, XhTagLabel, XhTagRoot } from '@xihan-ui/vue'
@@ -5,12 +10,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { XUserAvatar } from '~/components'
 import { toast } from '~/composables'
-import { MEMBER_TYPE_OPTIONS } from '~/constants'
-import { useEnumOptions } from '~/hooks'
 import { Icon } from '~/iconify'
 import { useAppContext, useAppStore, useAuthStore, useUserStore } from '~/stores'
-import { TenantMemberType } from '~/types/enums'
-import { getOptionLabel } from '~/utils'
 
 defineOptions({ name: 'ControlCenter' })
 
@@ -20,12 +21,6 @@ const appStore = useAppStore()
 const authStore = useAuthStore()
 const userStore = useUserStore()
 
-// 成员类型走后端枚举元数据（本地化、切语言响应式重取），未加载/未部署时回退静态 MEMBER_TYPE_OPTIONS
-const memberTypeOptions = useEnumOptions('TenantMemberType', MEMBER_TYPE_OPTIONS)
-function memberTypeLabel(value: AppTenantSwitcherItem['memberType']) {
-  return getOptionLabel(memberTypeOptions.value, value)
-}
-
 const loading = ref(false)
 const loaded = ref(false)
 const switching = ref(false)
@@ -33,12 +28,13 @@ const tenants = ref<AppTenantSwitcherItem[]>([])
 
 /** 是否可进入平台（平台账号），决定是否展示平台分组 */
 const canAccessPlatform = computed(() => userStore.userInfo?.canAccessPlatform ?? false)
-/** 平台是否为当前上下文（用户信息每次整页加载都会重取，切换上下文会整页重载） */
+/** 平台是否为当前上下文（切换上下文会整页重建，会话里的租户就是当前） */
 const platformIsCurrent = computed(() => userStore.userInfo?.isPlatform ?? false)
 const displayName = computed(() => userStore.nickname || userStore.username)
 const avatar = computed(() => userStore.avatar)
-const brandTitle = computed(() => appStore.brandTitle)
-const brandLogo = computed(() => appStore.brandLogo)
+// 与侧栏品牌同一套回退：偏好里的品牌 → 构建期 VITE_APP_TITLE / VITE_APP_LOGO → 缺省
+const brandTitle = computed(() => appStore.brandTitle || import.meta.env.VITE_APP_TITLE || 'XiHan.BasicApp')
+const brandLogo = computed(() => appStore.brandLogo || import.meta.env.VITE_APP_LOGO || '/favicon.png')
 
 async function loadTenants() {
   loading.value = true
@@ -54,14 +50,14 @@ async function loadTenants() {
   }
 }
 
-/** 进入租户：服务端在目标租户续接会话，本地按新上下文整页重建（允许再次进入当前租户以刷新） */
+/** 进入租户：后端在目标租户续接会话后整页重建；可再进当前租户以刷新 */
 async function enterTenant(tenant: AppTenantSwitcherItem) {
   if (switching.value) {
     return
   }
   switching.value = true
   try {
-    await authStore.switchContext(String(tenant.tenantId))
+    await authStore.switchTenant(tenant.tenantId)
   }
   catch (e: unknown) {
     toast.danger((e as Error)?.message || t('page.control_center.switch_failed'))
@@ -76,7 +72,7 @@ async function enterPlatform() {
   }
   switching.value = true
   try {
-    await authStore.switchContext(null)
+    await authStore.switchTenant(null)
   }
   catch (e: unknown) {
     toast.danger((e as Error)?.message || t('page.control_center.switch_failed'))
@@ -88,14 +84,32 @@ async function handleLogout() {
   await authStore.logout()
 }
 
-function memberTagType(type: TenantMemberType) {
-  if (type === TenantMemberType.Owner) {
+/**
+ * 身份标签：所有者、注册地、运维支持、普通成员
+ * 所有者看租户的 AdminUserId，先于注册地判定；文案键静态写出供 i18n 门禁核对，同个人中心「我的租户」
+ */
+function membershipLabel(tenant: AppTenantSwitcherItem): string {
+  if (tenant.isOwner) {
+    return t('page.control_center.member_type.owner')
+  }
+  if (tenant.isHome) {
+    return t('page.control_center.home_tenant')
+  }
+  return tenant.memberType === 'Support'
+    ? t('page.control_center.member_type.support')
+    : t('page.control_center.member_type.member')
+}
+
+function membershipTone(tenant: AppTenantSwitcherItem) {
+  if (tenant.isOwner) {
     return 'warning'
   }
-  if (type === TenantMemberType.Admin || type === TenantMemberType.PlatformAdmin) {
+  if (tenant.isHome) {
     return 'brand'
   }
-  return 'neutral'
+  return tenant.memberType === 'Support'
+    ? 'info'
+    : 'neutral'
 }
 
 onMounted(loadTenants)
@@ -121,14 +135,14 @@ onMounted(loadTenants)
         <div class="cc-header">
           <XUserAvatar :avatar="avatar" :name="displayName" :size="64" class="cc-avatar" />
           <h1 class="cc-title">
-            {{ t('page.control_center.welcome') }}，{{ displayName }}
+            {{ t('page.control_center.welcome', { name: displayName }) }}
           </h1>
           <p class="cc-subtitle">
             {{ t('page.control_center.subtitle') }}
           </p>
         </div>
 
-        <section class="cc-card">
+        <section class="cc-card app-glass">
           <div class="cc-card__head">
             <div class="cc-card__title">
               <Icon icon="lucide:layout-grid" width="16" />
@@ -178,7 +192,7 @@ onMounted(loadTenants)
               </div>
             </template>
 
-            <!-- 我的租户分组 -->
+            <!-- 我的租户分组：注册地租户 + 成员租户 -->
             <div class="cc-group-label" :class="{ 'cc-group-label--spaced': canAccessPlatform }">
               {{ t('page.control_center.my_tenants') }}
             </div>
@@ -195,7 +209,7 @@ onMounted(loadTenants)
             <div v-else class="cc-tenant-grid">
               <button
                 v-for="tenant in tenants"
-                :key="tenant.membershipId"
+                :key="tenant.tenantId"
                 type="button"
                 class="cc-tenant"
                 :class="{ 'cc-tenant--current': tenant.isCurrent }"
@@ -203,12 +217,7 @@ onMounted(loadTenants)
                 @click="enterTenant(tenant)"
               >
                 <div class="cc-tenant__logo">
-                  <XUserAvatar
-                    :avatar="tenant.logo"
-                    :name="tenant.tenantShortName || tenant.tenantName"
-                    :size="40"
-                    :round="false"
-                  />
+                  <XUserAvatar :name="tenant.tenantName" :size="40" :round="false" />
                 </div>
                 <div class="cc-tenant__body">
                   <div class="cc-tenant__name">
@@ -220,12 +229,12 @@ onMounted(loadTenants)
                     </XhTagRoot>
                   </div>
                   <div class="cc-tenant__meta">
-                    <XhTagRoot variant="subtle" :tone="memberTagType(tenant.memberType)" size="sm">
+                    <XhTagRoot variant="subtle" :tone="membershipTone(tenant)" size="sm">
                       <XhTagLabel>
-                        {{ memberTypeLabel(tenant.memberType) }}
+                        {{ membershipLabel(tenant) }}
                       </XhTagLabel>
                     </XhTagRoot>
-                    <span class="cc-tenant__code">{{ tenant.tenantCode }}</span>
+                    <span class="cc-tenant__code">{{ tenant.tenantId }}</span>
                   </div>
                 </div>
                 <Icon v-if="!tenant.isCurrent" icon="lucide:arrow-right" width="16" class="cc-tenant__arrow" />
@@ -244,22 +253,23 @@ onMounted(loadTenants)
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
   background:
-    radial-gradient(1200px 500px at 80% -10%, hsl(var(--primary) / 10%), transparent 60%),
-    radial-gradient(900px 420px at -10% 110%, hsl(var(--primary) / 6%), transparent 55%), hsl(var(--background));
+    radial-gradient(1200px 500px at 80% -10%, color-mix(in srgb, var(--xh-fg-brand) 10%, transparent), transparent 60%),
+    radial-gradient(900px 420px at -10% 110%, color-mix(in srgb, var(--xh-fg-brand) 6%, transparent), transparent 55%),
+    var(--xh-bg-surface);
 }
 
 .cc-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 28px;
+  padding: var(--xh-space-3) var(--xh-space-7);
 }
 
 .cc-brand {
   display: flex;
-  gap: 10px;
+  gap: var(--xh-space-2_5);
   align-items: center;
 }
 
@@ -268,19 +278,19 @@ onMounted(loadTenants)
   width: 32px;
   height: 32px;
   flex-shrink: 0;
-  border-radius: 6px;
+  border-radius: var(--xh-shape-control);
   object-fit: cover;
 }
 
 .cc-brand__title {
-  font-size: 16px;
+  font-size: var(--xh-font-size-lg);
   font-weight: 600;
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
 }
 
 .cc-user {
   display: flex;
-  gap: 10px;
+  gap: var(--xh-space-2_5);
   align-items: center;
 }
 
@@ -288,7 +298,7 @@ onMounted(loadTenants)
   display: flex;
   flex: 1;
   justify-content: center;
-  padding: 32px 24px 64px;
+  padding: var(--xh-space-8) var(--xh-space-6) calc(var(--xh-space-8) * 2);
 }
 
 .cc-container {
@@ -303,31 +313,27 @@ onMounted(loadTenants)
 
 .cc-avatar {
   margin-bottom: 12px;
-  box-shadow: 0 4px 16px hsl(var(--primary) / 18%);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--xh-fg-brand) 18%, transparent);
 }
 
 .cc-title {
   margin: 0 0 6px;
-  font-size: 26px;
+  font-size: var(--xh-font-size-2xl);
   font-weight: 700;
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
 }
 
 .cc-subtitle {
   margin: 0;
-  font-size: 14px;
-  color: hsl(var(--muted-foreground));
+  font-size: var(--xh-font-size-md);
+  color: var(--xh-fg-muted);
 }
 
 .cc-card {
-  padding: 20px;
+  padding: var(--xh-space-5);
   margin-bottom: 16px;
-  color: hsl(var(--card-foreground));
-  background: hsl(var(--card) / 88%);
-  backdrop-filter: blur(8px);
-  border: 1px solid hsl(var(--border));
-  border-radius: 16px;
-  box-shadow: 0 8px 28px hsl(var(--foreground) / 5%);
+  color: var(--xh-fg-default);
+  border-radius: calc(var(--xh-shape-control) * 2);
 }
 
 .cc-card__head {
@@ -339,18 +345,18 @@ onMounted(loadTenants)
 
 .cc-card__title {
   display: flex;
-  gap: 8px;
+  gap: var(--xh-space-2);
   align-items: center;
-  font-size: 15px;
+  font-size: var(--xh-font-size-md);
   font-weight: 600;
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
 }
 
 .cc-group-label {
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--xh-font-size-xs);
   font-weight: 600;
-  color: hsl(var(--muted-foreground));
+  color: var(--xh-fg-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -360,28 +366,28 @@ onMounted(loadTenants)
 }
 
 .cc-tenant__logo--platform {
-  color: hsl(var(--primary));
-  background: hsl(var(--primary) / 12%);
+  color: var(--xh-fg-brand);
+  background: color-mix(in srgb, var(--xh-fg-brand) 12%, transparent);
 }
 
 .cc-tenant-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 10px;
+  gap: var(--xh-space-2_5);
 }
 
 .cc-tenant {
   display: flex;
-  gap: 12px;
+  gap: var(--xh-space-3);
   align-items: center;
   width: 100%;
-  padding: 14px;
-  color: hsl(var(--foreground));
+  padding: var(--xh-space-3);
+  color: var(--xh-fg-default);
   text-align: left;
   cursor: pointer;
   background: transparent;
-  border: 1px solid hsl(var(--border));
-  border-radius: 12px;
+  border: 1px solid var(--xh-border-default);
+  border-radius: var(--xh-shape-sheet);
   transition:
     border-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
     background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
@@ -389,8 +395,8 @@ onMounted(loadTenants)
 }
 
 .cc-tenant:hover:not(:disabled) {
-  background: hsl(var(--accent));
-  border-color: hsl(var(--primary));
+  background: var(--xh-bg-subtle-hover);
+  border-color: var(--xh-fg-brand);
   transform: translateY(-1px);
 }
 
@@ -400,7 +406,7 @@ onMounted(loadTenants)
 }
 
 .cc-tenant--current {
-  border-color: hsl(var(--success));
+  border-color: var(--xh-fg-success);
 }
 
 .cc-tenant__logo {
@@ -411,11 +417,11 @@ onMounted(loadTenants)
   width: 40px;
   height: 40px;
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--xh-font-size-md);
   font-weight: 600;
-  color: hsl(var(--primary));
-  background: hsl(var(--primary) / 12%);
-  border-radius: 10px;
+  color: var(--xh-fg-brand);
+  background: color-mix(in srgb, var(--xh-fg-brand) 12%, transparent);
+  border-radius: var(--xh-shape-sheet);
 }
 
 .cc-tenant__body {
@@ -425,63 +431,63 @@ onMounted(loadTenants)
 
 .cc-tenant__name {
   display: flex;
-  gap: 8px;
+  gap: var(--xh-space-2);
   align-items: center;
-  font-size: 14px;
+  font-size: var(--xh-font-size-md);
   font-weight: 600;
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
 }
 
 .cc-tenant__meta {
   display: flex;
-  gap: 8px;
+  gap: var(--xh-space-2);
   align-items: center;
   margin-top: 4px;
 }
 
 .cc-tenant__code {
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
 }
 
 .cc-tenant__arrow {
   flex-shrink: 0;
-  color: hsl(var(--muted-foreground));
+  color: var(--xh-fg-muted);
 }
 
 .cc-empty {
-  padding: 24px 0;
+  padding: var(--xh-space-6) 0;
 }
 
 .cc-empty__hint {
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
 }
 
-/* 小屏适配：收紧间距，平台管理卡片纵向堆叠、按钮整行 */
+/* 小屏适配：收紧间距 */
 @media (max-width: 480px) {
   .cc-topbar {
-    padding: 10px 16px;
+    padding: var(--xh-space-2_5) var(--xh-space-4);
   }
 
   .cc-brand__title {
-    font-size: 14px;
+    font-size: var(--xh-font-size-md);
   }
 
   .cc-main {
-    padding: 20px 16px 48px;
+    padding: var(--xh-space-5) var(--xh-space-4) calc(var(--xh-space-6) * 2);
   }
 
   .cc-title {
-    font-size: 20px;
+    font-size: var(--xh-font-size-xl);
   }
 
   .cc-subtitle {
-    font-size: 13px;
+    font-size: var(--xh-font-size-sm);
   }
 
   .cc-card {
-    padding: 16px;
+    padding: var(--xh-space-4);
   }
 }
 </style>

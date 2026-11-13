@@ -31,16 +31,9 @@ bld/
 [Oo]bj/
 [Ll]og/
 [Ll]ogs/
-# Allow frontend business API module named "log".
-!frontend/src/api/modules/log/
-!frontend/src/api/modules/log/**
-!next-frontend/src/api/modules/log/
-!next-frontend/src/api/modules/log/**
-# Allow frontend business views directory named "log".
-!frontend/src/views/log/
-!frontend/src/views/log/**
-!next-frontend/src/views/log/
-!next-frontend/src/views/log/**
+# 前端页面在 src/modules/<包>/views 下，放行名为 log 的视图目录
+!frontend/src/modules/*/views/**/log/
+!frontend/src/modules/*/views/**/log/**
 
 # Visual Studio 2015/2017 cache/options directory
 .vs/
@@ -216,8 +209,6 @@ PublishScripts/
 # keep frontend workspace packages trackable
 !frontend/packages/
 !frontend/packages/**
-!next-frontend/packages/
-!next-frontend/packages/**
 # Uncomment if necessary however generally it will be regenerated when needed
 #!**/[Pp]ackages/repositories.config
 # NuGet v3's project.json files produces more ignorable files
@@ -417,6 +408,9 @@ FodyWeavers.xsd
 
 #wwwroot
 wwwroot/
+
+# 6.0 宿主本地存储的文件（BasicApp:Files:LocalRootPath 缺省 App_Data/files）
+App_Data/
 
 appsettings.Production.json
 

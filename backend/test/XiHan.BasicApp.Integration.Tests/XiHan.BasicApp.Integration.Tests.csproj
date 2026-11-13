@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>XiHan.BasicApp.Integration.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/XiHan.BasicApp.Host/XiHan.BasicApp.Host.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <XiHanFrameworkReference Include="XiHan.Framework.Testing" />
+    <XiHanFrameworkReference Include="XiHan.Framework.Protocols.Grpc" />
+    <XiHanFrameworkReference Include="XiHan.Framework.Persistence.SqlSugar" />
+    <XiHanFrameworkReference Include="XiHan.Framework.MultiTenancy.Database" />
+    <XiHanFrameworkReference Include="XiHan.Framework.Security.Database" />
+    <XiHanFrameworkReference Include="XiHan.Framework.Security.Jwt" />
+    <XiHanFrameworkReference Include="XiHan.Framework.MultiTenancy.Conformance" />
+    <XiHanFrameworkReference Include="XiHan.Framework.Security.Conformance" />
+    <XiHanFrameworkReference Include="XiHan.Framework.Auditing.Conformance" />
+    <XiHanFrameworkReference Include="XiHan.Framework.Workflow.Conformance" />
+    <XiHanFrameworkReference Include="XiHan.Framework.AI.Conformance" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Grpc.Net.Client" />
+    <!-- 知识库用例的向量库：缺省内存连接器，设了 XIHAN_TEST_QDRANT 另跑真实 Qdrant -->
+    <PackageReference Include="CommunityToolkit.VectorData.InMemory" />
+  </ItemGroup>
+</Project>

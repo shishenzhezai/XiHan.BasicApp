@@ -1,13 +1,18 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import type { AppMenuOption } from '~/types'
 import { VNodeRender } from '~/components'
 
 /**
- * 顶栏菜单浮层里的一层条目。
+ * 顶栏菜单浮层里的一层条目
  *
  * 组件库的 menu / menubar 都只有两级，而路由菜单可以更深；导航菜单的 panel 插槽是自由内容，
- * 于是把整棵子树自己铺在面板里——本组件按 name 自引用逐层往下。
- * 条目一律渲染成按钮而非链接：导航走路由，不能让浏览器整页跳走。
+ * 于是把整棵子树自己铺在面板里——本组件按 name 自引用逐层往下
+ * 条目一律渲染成按钮而非链接：导航走路由，不能让浏览器整页跳走
  */
 defineOptions({ name: 'HeaderTopMenuPanel' })
 
@@ -60,35 +65,38 @@ const emit = defineEmits<{ select: [key: string] }>()
 }
 
 .top-menu-panel--nested {
-  padding-inline-start: 12px;
+  padding-inline-start: var(--xh-space-3);
 }
 
 .top-menu-panel__item {
   display: flex;
-  gap: 8px;
+  gap: var(--xh-space-2);
   align-items: center;
   inline-size: 100%;
   min-block-size: 32px;
-  padding-inline: 10px;
+  padding-inline: var(--xh-space-2_5);
   border: 0;
   border-radius: var(--xh-shape-control);
   background: transparent;
-  color: hsl(var(--foreground) / 85%);
+  color: color-mix(in srgb, var(--xh-fg-default) 85%, transparent);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--xh-font-size-sm);
   text-align: start;
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
+    color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
 }
 
 .top-menu-panel__item:hover:not(:disabled) {
-  background: hsl(var(--accent));
-  color: hsl(var(--foreground));
+  background: var(--xh-bg-subtle-hover);
+  color: var(--xh-fg-default);
 }
 
 .top-menu-panel__item--active {
-  background: hsl(var(--primary) / 15%);
-  color: hsl(var(--primary));
+  background: color-mix(in srgb, var(--xh-fg-brand) 15%, transparent);
+  color: var(--xh-fg-brand);
 }
 
 .top-menu-panel__item:disabled {

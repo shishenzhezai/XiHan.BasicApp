@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2021-Present XiHanFun and contributors.
+ * Licensed under the MIT License. See LICENSE in the project root for license information.
+ */
+
 export { actionConfirmText, deleteConfirmText, statusConfirmText } from './confirm-text'
 export { formatFieldText, renderFieldCell } from './renderer'
 export { default as SchemaActionPanel } from './SchemaActionPanel.vue'
@@ -16,10 +21,6 @@ export {
   toImportFields,
   toSearchFields,
 } from './selectors'
-export { resolveStatusTagTone } from './status-tag'
-
-export type { SchemaTagTone } from './status-tag'
-
 export type {
   ActionSchema,
   ListFieldSchema,
@@ -33,7 +34,6 @@ export type {
   SchemaResource,
   SchemaSelectOption,
   SchemaSortRule,
-  ViewSchema,
 } from './types'
 
 export { useSchemaDictionaries } from './useSchemaDictionaries'

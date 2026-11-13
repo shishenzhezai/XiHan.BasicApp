@@ -1,8 +1,14 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
-import { XhEmptyStateDescription, XhEmptyStateIndicator, XhEmptyStateRoot, XhEmptyStateTitle, XhSortableItem, XhSortableLiveRegion, XhSortableRoot } from '@xihan-ui/vue'
+import { XhButton, XhEmptyStateDescription, XhEmptyStateIndicator, XhEmptyStateRoot, XhEmptyStateTitle, XhSortableItem, XhSortableLiveRegion, XhSortableRoot } from '@xihan-ui/vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import XIconButton from '~/components/common/XIconButton.vue'
 import { ensurePinyin, getPinyinIndex, usePinyinReady } from '~/composables/usePinyin'
 import { usePageScrollLock } from '~/composables/useScrollLock'
 import { Icon } from '~/iconify'
@@ -23,21 +29,25 @@ const keyword = ref('')
 const activeIndex = ref(0)
 const inputRef = ref<HTMLInputElement | null>(null)
 const gridHostRef = ref<{ $el?: HTMLElement } | null>(null)
-/** 网格的根节点。ref 落在组件上得到的是实例，键盘导航要的是它渲染出的那个元素。 */
+/** 网格的根节点。ref 落在组件上得到的是实例，键盘导航要的是它渲染出的那个元素 */
 const gridRef = computed<HTMLElement | null>(() => gridHostRef.value?.$el ?? null)
 
 // 总览铺满视口期间背后的内容不该还能滚
 usePageScrollLock(visible)
 
 function tr(title: string): string {
-  return te(title) ? t(title) : title
+  return te(title)
+    ? t(title)
+    : title
 }
 
 function resolveIcon(icon?: string): string {
   if (!icon) {
     return 'lucide:file'
   }
-  return icon.includes(':') ? icon : `lucide:${icon}`
+  return icon.includes(':')
+    ? icon
+    : `lucide:${icon}`
 }
 
 interface OverviewCard {
@@ -60,7 +70,9 @@ const cards = computed<OverviewCard[]>(() =>
       let splitWith: string | undefined
       if (splitViewStore.isSplitTab(tab.path)) {
         const right = tabbarStore.tabs.find(item => item.path === splitViewStore.rightPath)
-        splitWith = right ? tr(right.title) : undefined
+        splitWith = right
+          ? tr(right.title)
+          : undefined
       }
       return {
         key: tab.path,
@@ -166,7 +178,9 @@ function columnsCount(): number {
   if (!grid) {
     return 1
   }
-  const items = [...grid.querySelectorAll<HTMLElement>('[data-overview-card]')]
+  const items = [
+    ...grid.querySelectorAll<HTMLElement>('[data-overview-card]'),
+  ]
   if (items.length <= 1) {
     return 1
   }
@@ -249,9 +263,7 @@ function onKeydown(e: KeyboardEvent): void {
                 @keydown="onKeydown"
               >
             </div>
-            <button type="button" class="tab-ov__close-btn" :aria-label="t('tabbar.close')" @click="close">
-              <Icon icon="lucide:x" width="17" height="17" />
-            </button>
+            <XIconButton icon="lucide:x" :label="t('tabbar.close')" class="tab-ov__close-btn" @click="close" />
           </div>
 
           <!-- 卡片网格 -->
@@ -288,15 +300,12 @@ function onKeydown(e: KeyboardEvent): void {
               <span v-if="card.pinned" class="tab-ov-card__pin">
                 <Icon icon="lucide:pin" width="11" height="11" />
               </span>
-              <button
-                v-if="card.closable"
-                type="button"
-                class="tab-ov-card__close"
-                :aria-label="t('tabbar.close')"
-                @click="(e) => closeTab(card, e)"
-              >
-                <Icon icon="lucide:x" width="13" height="13" />
-              </button>
+              <!-- 悬停或聚焦卡片才露出：显隐与定位落在外层，不在组件库按钮的根上写过渡 -->
+              <span v-if="card.closable" class="tab-ov-card__close">
+                <XhButton variant="ghost" size="sm" icon-only class="x-icon-btn tab-ov-card__close-btn" :aria-label="t('tabbar.close')" @click="(e: MouseEvent) => closeTab(card, e)">
+                  <Icon icon="lucide:x" />
+                </XhButton>
+              </span>
             </XhSortableItem>
 
             <XhEmptyStateRoot v-if="!filteredCards.length" class="tab-ov__empty">
@@ -330,34 +339,37 @@ function onKeydown(e: KeyboardEvent): void {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 8vh 24px 24px;
+  padding: 0 var(--xh-space-6) var(--xh-space-6);
   /* 遮罩与组件库对话框同一层（自带 alpha，深浅两态都是暗的）；落在遮罩上的字、钮与键帽一律取「暗色衬底上的前景」，
      半透明的那几块按它兑透明 */
   --tab-ov-ink: var(--xh-fg-on-media-chrome);
 
   background: var(--xh-bg-overlay);
-  backdrop-filter: blur(8px);
+  /* 压暗层自带底色，只取统一的玻璃模糊（ui.css 的 --app-glass-backdrop） */
+  -webkit-backdrop-filter: var(--app-glass-backdrop);
+  backdrop-filter: var(--app-glass-backdrop);
   overflow-y: auto;
 }
 
 .tab-ov__panel {
   width: min(96vw, 1080px);
+  margin-block-start: 8vh;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--xh-space-4);
 }
 
 .tab-ov__head {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--xh-space-3);
 }
 
 .tab-ov__title {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 17px;
+  gap: var(--xh-space-2);
+  font-size: var(--xh-font-size-lg);
   font-weight: 600;
   color: var(--tab-ov-ink);
   text-shadow: 0 1px 8px var(--xh-bg-media-chrome);
@@ -366,10 +378,10 @@ function onKeydown(e: KeyboardEvent): void {
 
 .tab-ov__count {
   min-width: 22px;
-  padding: 1px 7px;
-  border-radius: 9999px;
+  padding: var(--xh-space-0_5) var(--xh-space-1_5);
+  border-radius: var(--xh-shape-pill);
   background: color-mix(in oklab, var(--tab-ov-ink) 18%, transparent);
-  font-size: 12px;
+  font-size: var(--xh-font-size-xs);
   font-weight: 600;
   text-align: center;
 }
@@ -377,14 +389,14 @@ function onKeydown(e: KeyboardEvent): void {
 .tab-ov__search {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--xh-space-2);
   flex: 1;
   max-width: 360px;
   height: 36px;
-  padding: 0 12px;
-  border-radius: 9999px;
-  background: hsl(var(--background) / 0.92);
-  border: 1px solid hsl(var(--border));
+  padding: 0 var(--xh-space-3);
+  border-radius: var(--xh-shape-pill);
+  background: color-mix(in srgb, var(--xh-bg-surface) 92%, transparent);
+  border: 1px solid var(--xh-border-default);
 }
 
 .tab-ov__input {
@@ -394,33 +406,14 @@ function onKeydown(e: KeyboardEvent): void {
   border: none;
   outline: none;
   background: transparent;
-  color: hsl(var(--foreground));
-  font-size: 14px;
-}
-
-.tab-ov__close-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  margin-left: auto;
-  border: none;
-  border-radius: 9999px;
-  background: color-mix(in oklab, var(--tab-ov-ink) 14%, transparent);
-  color: var(--tab-ov-ink);
-  cursor: pointer;
-  transition: background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-}
-
-.tab-ov__close-btn:hover {
-  background: color-mix(in oklab, var(--tab-ov-ink) 26%, transparent);
+  color: var(--xh-fg-default);
+  font-size: var(--xh-font-size-md);
 }
 
 .tab-ov__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 14px;
+  gap: var(--xh-space-3);
 }
 
 /* 卡片 */
@@ -428,11 +421,11 @@ function onKeydown(e: KeyboardEvent): void {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 16px 14px 12px;
-  border-radius: 14px;
-  background: hsl(var(--card));
-  border: 1.5px solid hsl(var(--border));
+  gap: var(--xh-space-1_5);
+  padding: var(--xh-space-4) var(--xh-space-3) var(--xh-space-3);
+  border-radius: calc(var(--xh-shape-control) * 2);
+  background: var(--xh-bg-surface);
+  border: 1.5px solid var(--xh-border-default);
   cursor: pointer;
   user-select: none;
   transition:
@@ -445,13 +438,13 @@ function onKeydown(e: KeyboardEvent): void {
 .tab-ov-card:hover,
 .tab-ov-card.is-focused {
   transform: translateY(-3px);
-  border-color: hsl(var(--primary) / 55%);
-  box-shadow: 0 10px 28px hsl(var(--foreground) / 14%);
+  border-color: color-mix(in srgb, var(--xh-fg-brand) 55%, transparent);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--xh-fg-default) 14%, transparent);
 }
 
 .tab-ov-card.is-active {
-  border-color: hsl(var(--primary));
-  box-shadow: 0 0 0 2px hsl(var(--primary) / 25%);
+  border-color: var(--xh-fg-brand);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--xh-fg-brand) 25%, transparent);
 }
 
 .tab-ov-card__icon {
@@ -460,23 +453,23 @@ function onKeydown(e: KeyboardEvent): void {
   justify-content: center;
   width: 42px;
   height: 42px;
-  border-radius: 11px;
-  background: hsl(var(--primary) / 0.1);
-  color: hsl(var(--primary));
+  border-radius: var(--xh-shape-sheet);
+  background: color-mix(in srgb, var(--xh-fg-brand) 10%, transparent);
+  color: var(--xh-fg-brand);
 }
 
 .tab-ov-card__title {
-  font-size: 14px;
+  font-size: var(--xh-font-size-md);
   font-weight: 600;
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .tab-ov-card__path {
-  font-size: 11px;
-  color: hsl(var(--muted-foreground));
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -485,39 +478,14 @@ function onKeydown(e: KeyboardEvent): void {
 .tab-ov-card__pin {
   position: absolute;
   top: 10px;
-  right: 12px;
-  color: hsl(var(--muted-foreground));
-}
-
-.tab-ov-card__close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: none;
-  border-radius: 9999px;
-  background: transparent;
-  color: hsl(var(--muted-foreground));
-  cursor: pointer;
-  opacity: 0;
-  transition:
-    opacity var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
-    background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
-    color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
+  inset-inline-end: 12px;
+  color: var(--xh-fg-muted);
 }
 
 .tab-ov-card:hover .tab-ov-card__close,
-.tab-ov-card.is-focused .tab-ov-card__close {
+.tab-ov-card.is-focused .tab-ov-card__close,
+.tab-ov-card__close:focus-within {
   opacity: 1;
-}
-
-.tab-ov-card__close:hover {
-  background: hsl(var(--destructive) / 12%);
-  color: hsl(var(--destructive));
 }
 
 /* 拖拽中 */
@@ -530,7 +498,7 @@ function onKeydown(e: KeyboardEvent): void {
 /* 空态整行占满网格；文字与图标改亮色，落在暗色遮罩上保持可读 */
 .tab-ov__empty {
   grid-column: 1 / -1;
-  padding: 24px 0;
+  padding: var(--xh-space-6) 0;
 
   --xh-empty-state-title-fg: var(--tab-ov-ink);
   --xh-empty-state-description-fg: color-mix(in oklab, var(--tab-ov-ink) 70%, transparent);
@@ -539,19 +507,19 @@ function onKeydown(e: KeyboardEvent): void {
 
 .tab-ov__footer {
   display: flex;
-  gap: 18px;
+  gap: var(--xh-space-4);
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--xh-font-size-xs);
   color: color-mix(in oklab, var(--tab-ov-ink) 65%, transparent);
 }
 
 .tab-ov__footer kbd {
-  padding: 1px 5px;
-  margin-right: 3px;
-  border-radius: 4px;
+  padding: var(--xh-space-0_5) var(--xh-space-1);
+  margin-inline-end: 3px;
+  border-radius: var(--xh-shape-inset);
   background: color-mix(in oklab, var(--tab-ov-ink) 16%, transparent);
-  font-family: ui-monospace, monospace;
-  font-size: 11px;
+  font-family: var(--xh-font-family-mono);
+  font-size: var(--xh-font-size-xs);
 }
 
 /* 进出场 */
@@ -573,5 +541,26 @@ function onKeydown(e: KeyboardEvent): void {
     opacity: 0;
     transform: translateY(14px) scale(0.94);
   }
+}
+
+/* 总览右上角的关闭钮：组件库纯图标钮，推到这一行末尾 */
+.tab-ov__close-btn {
+  margin-inline-start: auto;
+}
+
+/* 卡片角上的关闭：外层定位、悬停露出 */
+.tab-ov-card__close {
+  position: absolute;
+  inset-block-start: var(--xh-space-2);
+  inset-inline-end: var(--xh-space-2);
+  display: inline-flex;
+  opacity: 0;
+  transition: opacity var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
+}
+
+/* 组件库纯图标钮压小一档：盒取 lg 字形档、字形取 xs 档，经按钮的公开槽给 */
+.tab-ov-card__close-btn {
+  --xh-button-h: var(--xh-glyph-size-lg);
+  --xh-button-icon-size: var(--xh-glyph-size-xs);
 }
 </style>

@@ -1,9 +1,12 @@
+/*
+ * Copyright (c) 2021-Present XiHanFun and contributors.
+ * Licensed under the MIT License. See LICENSE in the project root for license information.
+ */
+
 /**
- * 注册页的法律文书：隐私政策与服务条款，每种语言一份 Markdown，放在 `legal/<语言>/<文书>.md`。
- *
- * 正文按语言懒加载，点开哪份才取哪份，不把七种语言的全文打进登录页的包里。
- * 部署方要改成自己的主体、联系方式或条款，直接改对应语言的 .md；新增语言时两份文书都要补齐，
- * 缺了哪一份由单测报出来，运行时取不到就如实报错，不拿别的语言顶替。
+ * 注册页的法律文书：每种界面语言一份 Markdown，放在 `legal/<语言>/<文书>.md`
+ * 正文按语言懒加载，点开哪份才取哪份；部署方改主体、联系方式或条款时直接改对应语言的 .md
+ * 缺了哪份由单测报出来，运行时取不到就如实报错，不拿别的语言顶替
  */
 
 export type LegalDocumentKind = 'privacy-policy' | 'terms-of-service'
@@ -16,7 +19,7 @@ function documentPath(kind: LegalDocumentKind, locale: string) {
   return `./${locale}/${kind}.md`
 }
 
-/** 已经备好的文书，供单测核对每种语言是否齐全 */
+/** 这种语言是否备好了这份文书 */
 export function hasLegalDocument(kind: LegalDocumentKind, locale: string) {
   return documentPath(kind, locale) in loaders
 }

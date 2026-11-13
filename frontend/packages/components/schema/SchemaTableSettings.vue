@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import type { ColumnSetting, TableAlign, TableDensity, TableStyle } from './useTableSettings'
 import { XhButton, XhCheckbox, XhPopoverContent, XhPopoverPositioner, XhPopoverRoot, XhPopoverTitle, XhPopoverTrigger, XhSeparator, XhSortableItem, XhSortableItemDragTrigger, XhSortableLiveRegion, XhSortableRoot, XhToggleGroupItem, XhToggleGroupRoot } from '@xihan-ui/vue'
@@ -44,21 +49,48 @@ const { t } = useI18n()
 const appStore = useAppStore()
 
 const densityOptions = computed<Array<{ label: string, value: TableDensity }>>(() => [
-  { label: t('component.schema_table_settings.density_small'), value: 'sm' },
-  { label: t('component.schema_table_settings.density_medium'), value: 'md' },
-  { label: t('component.schema_table_settings.density_large'), value: 'lg' },
+  {
+    label: t('component.schema_table_settings.density_small'),
+    value: 'sm',
+  },
+  {
+    label: t('component.schema_table_settings.density_medium'),
+    value: 'md',
+  },
+  {
+    label: t('component.schema_table_settings.density_large'),
+    value: 'lg',
+  },
 ])
 
 const alignOptions = computed<Array<{ label: string, value: TableAlign }>>(() => [
-  { label: t('component.schema_table_settings.align_left'), value: 'left' },
-  { label: t('component.schema_table_settings.align_center'), value: 'center' },
-  { label: t('component.schema_table_settings.align_right'), value: 'right' },
+  {
+    label: t('component.schema_table_settings.align_left'),
+    value: 'left',
+  },
+  {
+    label: t('component.schema_table_settings.align_center'),
+    value: 'center',
+  },
+  {
+    label: t('component.schema_table_settings.align_right'),
+    value: 'right',
+  },
 ])
 
 const styleOptions = computed<Array<{ label: string, key: keyof TableStyle }>>(() => [
-  { label: t('component.schema_table_settings.striped'), key: 'striped' },
-  { label: t('component.schema_table_settings.bordered'), key: 'bordered' },
-  { label: t('component.schema_table_settings.ruled'), key: 'ruled' },
+  {
+    label: t('component.schema_table_settings.striped'),
+    key: 'striped',
+  },
+  {
+    label: t('component.schema_table_settings.bordered'),
+    key: 'bordered',
+  },
+  {
+    label: t('component.schema_table_settings.ruled'),
+    key: 'ruled',
+  },
 ])
 
 /** 风格是一组可同时开的开关：选中集合即开着的那几项 */
@@ -79,7 +111,11 @@ function onAlignChange(value: string | string[] | null) {
 }
 
 function onStyleChange(value: string | string[] | null) {
-  const next = new Set(Array.isArray(value) ? value : value == null ? [] : [value])
+  const next = new Set(Array.isArray(value)
+    ? value
+    : value == null
+      ? []
+      : [value])
   for (const opt of styleOptions.value) {
     const shown = next.has(opt.key)
     if (shown !== props.tableStyle[opt.key])
@@ -91,19 +127,27 @@ function onStyleChange(value: string | string[] | null) {
 const FEATURE_SELECTABLE = 'selectable'
 const FEATURE_INDEX = 'index'
 const featureValue = computed(() => [
-  ...(props.selectable ? [FEATURE_SELECTABLE] : []),
-  ...(props.showIndex ? [FEATURE_INDEX] : []),
+  ...(props.selectable
+    ? [FEATURE_SELECTABLE]
+    : []),
+  ...(props.showIndex
+    ? [FEATURE_INDEX]
+    : []),
 ])
 
 function onFeatureChange(value: string | string[] | null) {
-  const next = new Set(Array.isArray(value) ? value : value == null ? [] : [value])
+  const next = new Set(Array.isArray(value)
+    ? value
+    : value == null
+      ? []
+      : [value])
   if (next.has(FEATURE_SELECTABLE) !== props.selectable)
     emit('setSelectable', next.has(FEATURE_SELECTABLE))
   if (next.has(FEATURE_INDEX) !== props.showIndex)
     emit('setShowIndex', next.has(FEATURE_INDEX))
 }
 
-/** 排序图标（无 → 升 → 降，与「固定」同款单图标循环切换；优先级由列在列表中的顺序决定） */
+/** 排序态的图标，与「固定」同款单图标循环切换 */
 function sortIcon(sort?: 'asc' | 'desc'): string {
   if (sort === 'asc') {
     return 'lucide:arrow-up-narrow-wide'
@@ -381,8 +425,8 @@ function onSort(details: { from: number, to: number }) {
 
 /* 表头 */
 .xh-set-head {
-  padding: 2px 6px 6px;
-  font-size: 12px;
+  padding: var(--xh-space-0_5) var(--xh-space-1_5) var(--xh-space-1_5);
+  font-size: var(--xh-font-size-xs);
   color: var(--xh-fg-subtle);
   border-bottom: 1px solid rgb(var(--primary) / 0.08);
 }
@@ -437,21 +481,22 @@ function onSort(details: { from: number, to: number }) {
 
 /* 统一设置弹窗行样式（与搜索设置一致） */
 .xh-set-row {
-  padding: 4px 6px;
-  border-radius: 6px;
+  padding: var(--xh-space-1) var(--xh-space-1_5);
+  border-radius: var(--xh-shape-control);
+  transition: background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
 }
 
-/* 列名钉死 14px，与搜索设置行标题字号一致；超长列名单行省略（不换行、不撑高），完整名见悬停 title。
+/* 列名钉死 14px，与搜索设置行标题字号一致；超长列名单行省略（不换行、不撑高），完整名见悬停 title
    选本组件自己的类名——复选框没写默认插槽时只渲染一颗裸 button，没有 text 那个部件 */
 .xh-set-row__name {
-  font-size: 14px;
+  font-size: var(--xh-font-size-md);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .xh-set-row:hover {
-  background: rgb(var(--primary) / 0.06);
+  background: color-mix(in srgb, var(--xh-fg-brand) 6%, transparent);
 }
 
 .xh-set-drag-handle:active {

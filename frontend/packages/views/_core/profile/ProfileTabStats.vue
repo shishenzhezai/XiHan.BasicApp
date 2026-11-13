@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { UserActivity } from '~/types'
 import { XhHeatmapRoot, XhSpinner } from '@xihan-ui/vue'
@@ -5,6 +10,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from '~/composables'
 import { Icon } from '~/iconify'
+import { ApiError } from '~/request'
 import { useAppContext } from '~/stores'
 import { formatDate } from '~/utils'
 /** 热力图逐日数据点：组件库按 ISO 日期串铺网格，缺的日子自动算 0 */
@@ -18,13 +24,20 @@ const { t, locale } = useI18n()
 const loading = ref(false)
 const activity = ref<UserActivity | null>(null)
 
+/** 服务端错误取本地化后的 detail（不带错误码前缀），其余取 message */
+function messageOf(error: unknown): string | undefined {
+  return error instanceof ApiError
+    ? error.detail
+    : (error as Error | undefined)?.message
+}
+
 async function loadActivity() {
   loading.value = true
   try {
     activity.value = await apis.getActivityApi()
   }
   catch (e: unknown) {
-    toast.danger((e as Error)?.message || t('component.profile.stats.err_load_failed'))
+    toast.danger(messageOf(e) || t('component.profile.stats.err_load_failed'))
   }
   finally {
     loading.value = false
@@ -52,10 +65,35 @@ function formatOnline(seconds: number): string {
 const statCards = computed(() => {
   const m = activity.value?.thisMonth
   return [
-    { key: 'login', label: t('component.profile.stats.card_login'), icon: 'lucide:log-in', value: m?.loginCount ?? 0, tone: 'brand' },
-    { key: 'access', label: t('component.profile.stats.card_access'), icon: 'lucide:eye', value: m?.accessCount ?? 0, tone: 'sky' },
-    { key: 'operation', label: t('component.profile.stats.card_operation'), icon: 'lucide:mouse-pointer-click', value: m?.operationCount ?? 0, tone: 'brand' },
-    { key: 'online', label: t('component.profile.stats.card_online'), icon: 'lucide:clock', value: formatOnline(m?.onlineTime ?? 0), tone: 'amber', isText: true },
+    {
+      key: 'login',
+      label: t('component.profile.stats.card_login'),
+      icon: 'lucide:log-in',
+      value: m?.loginCount ?? 0,
+      tone: 'brand',
+    },
+    {
+      key: 'access',
+      label: t('component.profile.stats.card_access'),
+      icon: 'lucide:eye',
+      value: m?.accessCount ?? 0,
+      tone: 'sky',
+    },
+    {
+      key: 'operation',
+      label: t('component.profile.stats.card_operation'),
+      icon: 'lucide:mouse-pointer-click',
+      value: m?.operationCount ?? 0,
+      tone: 'brand',
+    },
+    {
+      key: 'online',
+      label: t('component.profile.stats.card_online'),
+      icon: 'lucide:clock',
+      value: formatOnline(m?.onlineTime ?? 0),
+      tone: 'amber',
+      isText: true,
+    },
   ]
 })
 
@@ -63,8 +101,16 @@ const statCards = computed(() => {
 const periodSummary = computed(() => {
   const a = activity.value
   return [
-    { key: 'today', label: t('component.profile.stats.period_today'), period: a?.today },
-    { key: 'week', label: t('component.profile.stats.period_week'), period: a?.thisWeek },
+    {
+      key: 'today',
+      label: t('component.profile.stats.period_today'),
+      period: a?.today,
+    },
+    {
+      key: 'week',
+      label: t('component.profile.stats.period_week'),
+      period: a?.thisWeek,
+    },
   ]
 })
 
@@ -94,7 +140,10 @@ const heatRange = computed(() => {
   const start = new Date(end)
   start.setFullYear(start.getFullYear() - 1)
   start.setDate(start.getDate() + 1)
-  return { start: dateKey(start), end: dateKey(end) }
+  return {
+    start: dateKey(start),
+    end: dateKey(end),
+  }
 })
 
 const heatmapData = computed<HeatmapPoint[]>(() =>
@@ -102,18 +151,25 @@ const heatmapData = computed<HeatmapPoint[]>(() =>
 )
 
 /**
- * 五档的下界，严格升序。用分位而不是固定阈值，稀疏数据也能拉开层次。
- * 首档钉在 1：只要当天有操作就得着色，否则会和「这天没干活」画成同一格。
+ * 五档的下界，严格升序。用分位而不是固定阈值，稀疏数据也能拉开层次
+ * 首档钉在 1：只要当天有操作就得着色，否则会和「这天没干活」画成同一格
  * 分位常会重合（如几乎每天都是 1 次）：组件库遇到重复下界会剔掉一档并报 chart.invalid-range，
- * 故逐档至少比上一档大 1，档数始终是五档。
+ * 故逐档至少比上一档大 1，档数始终是五档
  */
 const heatThresholds = computed(() => {
-  const positives = [...countByDate.value.values()].filter(v => v > 0).sort((a, b) => a - b)
+  const positives = [
+    ...countByDate.value.values(),
+  ].filter(v => v > 0).sort((a, b) => a - b)
   if (positives.length === 0) {
     return [1, 2, 3, 4]
   }
   const at = (ratio: number) => positives[Math.min(positives.length - 1, Math.floor(positives.length * ratio))] ?? 1
-  const bounds = [1, at(0.25) + 1, at(0.5) + 1, at(0.75) + 1]
+  const bounds = [
+    1,
+    at(0.25) + 1,
+    at(0.5) + 1,
+    at(0.75) + 1,
+  ]
   for (let i = 1; i < bounds.length; i++) {
     bounds[i] = Math.max(bounds[i]!, bounds[i - 1]! + 1)
   }
@@ -121,7 +177,7 @@ const heatThresholds = computed(() => {
 })
 
 /**
- * 一格的读数。悬停详情条与该格的可及名字共用这一句，两处才不会各说各的。
+ * 一格的读数。悬停详情条与该格的可及名字共用这一句，两处才不会各说各的
  */
 function heatReadout(details: { date: string, count: number } | null): string {
   return details
@@ -131,7 +187,7 @@ function heatReadout(details: { date: string, count: number } | null): string {
 
 /**
  * 热力图的文案。库的缺省是英文网格名 + 硬编码中文图例两端，两个方向都会串味，
- * 六条里除矩阵形态那条外全部给出（这里是日历形态）。
+ * 六条里除矩阵形态那条外全部给出（这里是日历形态）
  */
 const heatTranslations = computed(() => ({
   gridLabel: t('component.profile.stats.heat_grid_label'),
@@ -149,9 +205,27 @@ const heatTotalOps = computed(() => trend.value.reduce((sum, t) => sum + t.opera
 const recentTimes = computed(() => {
   const a = activity.value
   return [
-    { key: 'login', label: t('component.profile.stats.last_login'), value: a?.lastLoginTime ? formatDate(a.lastLoginTime) : '—' },
-    { key: 'access', label: t('component.profile.stats.last_access'), value: a?.lastAccessTime ? formatDate(a.lastAccessTime) : '—' },
-    { key: 'operation', label: t('component.profile.stats.last_operation'), value: a?.lastOperationTime ? formatDate(a.lastOperationTime) : '—' },
+    {
+      key: 'login',
+      label: t('component.profile.stats.last_login'),
+      value: a?.lastLoginTime
+        ? formatDate(a.lastLoginTime)
+        : '—',
+    },
+    {
+      key: 'access',
+      label: t('component.profile.stats.last_access'),
+      value: a?.lastAccessTime
+        ? formatDate(a.lastAccessTime)
+        : '—',
+    },
+    {
+      key: 'operation',
+      label: t('component.profile.stats.last_operation'),
+      value: a?.lastOperationTime
+        ? formatDate(a.lastOperationTime)
+        : '—',
+    },
   ]
 })
 </script>
@@ -290,16 +364,16 @@ const recentTimes = computed(() => {
 .pf-stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
+  gap: var(--xh-space-2_5);
 }
 
 .pf-stat-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid hsl(var(--border) / 70%);
-  border-radius: var(--radius);
+  gap: var(--xh-space-3);
+  padding: var(--xh-space-3) var(--xh-space-3);
+  border: 1px solid color-mix(in srgb, var(--xh-border-default) 70%, transparent);
+  border-radius: var(--xh-shape-control);
   background: transparent;
 }
 
@@ -310,9 +384,9 @@ const recentTimes = computed(() => {
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 9px;
-  background: hsl(var(--primary) / 10%);
-  color: hsl(var(--primary));
+  border-radius: var(--xh-shape-sheet);
+  background: color-mix(in srgb, var(--xh-fg-brand) 10%, transparent);
+  color: var(--xh-fg-brand);
 }
 
 .pf-stat-card__body {
@@ -320,16 +394,16 @@ const recentTimes = computed(() => {
 }
 
 .pf-stat-card__value {
-  font-size: 18px;
+  font-size: var(--xh-font-size-lg);
   font-weight: 700;
   line-height: 1.2;
-  color: var(--text-primary);
+  color: var(--xh-fg-default);
   font-variant-numeric: tabular-nums;
 }
 
 .pf-stat-card__label {
-  font-size: 12.5px;
-  color: var(--text-secondary);
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
   margin-top: 2px;
 }
 
@@ -337,33 +411,33 @@ const recentTimes = computed(() => {
 .pf-heat {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--xh-space-3);
 }
 
 .pf-heat__foot {
-  font-size: 12.5px;
-  color: var(--text-secondary);
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
 }
 
 /* 活跃概要（今日 / 本周 / 最近活动，按宽度自适应列数） */
 .pf-summary-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
+  gap: var(--xh-space-3);
 }
 
 /* 周期概要 */
 .pf-period {
-  padding: 12px 14px;
-  border: 1px solid hsl(var(--border) / 70%);
-  border-radius: var(--radius-sm, 8px);
+  padding: var(--xh-space-3) var(--xh-space-3);
+  border: 1px solid color-mix(in srgb, var(--xh-border-default) 70%, transparent);
+  border-radius: var(--xh-shape-inset);
   background: transparent;
 }
 
 .pf-period__title {
-  font-size: 12.5px;
+  font-size: var(--xh-font-size-xs);
   font-weight: 600;
-  color: hsl(var(--primary));
+  color: var(--xh-fg-brand);
   margin-bottom: 6px;
 }
 
@@ -371,21 +445,21 @@ const recentTimes = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  font-size: 12.5px;
-  color: var(--text-secondary);
-  padding: 3px 0;
+  gap: var(--xh-space-3);
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
+  padding: var(--xh-space-0_5) 0;
 }
 
 .pf-period__row b {
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--xh-fg-default);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .pf-period__row b {
-  color: var(--text-primary);
+  color: var(--xh-fg-default);
   font-weight: 600;
 }
 

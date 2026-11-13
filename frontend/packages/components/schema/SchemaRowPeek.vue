@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts" generic="TRow extends object">
 import type { ListFieldSchema } from './types'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -25,13 +30,22 @@ const entries = computed(() => {
     return []
   }
   return props.fields
-    .map(field => ({ key: field.key, label: field.title, value: formatFieldText(field, row) }))
+    .map(field => ({
+      key: field.key,
+      label: field.title,
+      value: formatFieldText(field, row),
+    }))
     .filter(item => item.value !== '-')
 })
 
 // 定位：光标右下偏移 16px；超出视口时左翻/上收，并留 12px 安全边距
 watch(
-  [() => props.visible, () => props.x, () => props.y, () => props.row],
+  [
+    () => props.visible,
+    () => props.x,
+    () => props.y,
+    () => props.row,
+  ],
   async ([visible]) => {
     if (!visible) {
       return
@@ -82,31 +96,31 @@ watch(
   width: 400px;
   max-width: 90vw;
   max-height: 64vh;
-  padding: 14px 16px;
+  padding: var(--xh-space-3) var(--xh-space-4);
   overflow: hidden;
-  border-radius: var(--radius-card, 10px);
-  background: hsl(var(--popover));
-  border: 1px solid hsl(var(--border));
-  box-shadow: 0 16px 48px hsl(var(--foreground) / 18%);
+  border-radius: var(--xh-shape-surface);
+  background: var(--xh-bg-surface-raised);
+  border: 1px solid var(--xh-border-default);
+  box-shadow: var(--xh-elevation-floating);
   pointer-events: none;
 }
 
 .row-peek__grid {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 7px 14px;
+  gap: var(--xh-space-1_5) var(--xh-space-3);
   align-items: baseline;
 }
 
 .row-peek__label {
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
   white-space: nowrap;
 }
 
 .row-peek__value {
-  font-size: 13px;
-  color: hsl(var(--foreground));
+  font-size: var(--xh-font-size-sm);
+  color: var(--xh-fg-default);
   word-break: break-all;
   line-height: 1.45;
 }

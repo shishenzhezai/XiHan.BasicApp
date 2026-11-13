@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import type { HeaderToolbarPropsContract } from '../../contracts'
 import type { NotificationItem } from '~/stores'
@@ -10,7 +15,7 @@ import TimezoneSwitcher from '~/components/common/TimezoneSwitcher.vue'
 import { Icon } from '~/iconify'
 import { useShellExtensions } from '~/stores'
 import { useWidgetPlacement } from '../../composables'
-import XihanIconButton from '../XihanIconButton.vue'
+import AppIconButton from '../AppIconButton.vue'
 import HeaderSearchTrigger from './HeaderSearchTrigger.vue'
 import NotificationPopover from './NotificationPopover.vue'
 
@@ -41,13 +46,14 @@ const emit = defineEmits<{
 const shellHeaderItems = computed(() => useShellExtensions().flatMap(extension => extension.headerToolbarItems ?? []))
 
 const { t } = useI18n()
-// 命令面板、语言、时区、主题、全屏按各自的位置落到顶栏或悬浮组（AppFloatToolbar），只有落到顶栏的在这里画。
+// 命令面板、语言、时区、主题、全屏按各自的位置落到顶栏或悬浮组（AppFloatToolbar），只有落到顶栏的在这里画
 // 小屏（< 768）顶栏放不下，除隐藏的以外一律回落悬浮组，右上角的账号入口不被挤掉；用户名文字另由断点收起
 const placement = useWidgetPlacement()
 </script>
 
 <template>
-  <div class="flex h-full min-w-0 shrink-0 items-center">
+  <!-- 末端留出内衬：最右的账号入口不贴着视口右缘 -->
+  <div class="flex h-full min-w-0 shrink-0 items-center pe-2">
     <!-- 命令面板入口（面板本身由布局层常驻） -->
     <HeaderSearchTrigger v-if="placement.search.value === 'header'" class="mr-1" :compact="props.searchCompact" />
 
@@ -57,9 +63,9 @@ const placement = useWidgetPlacement()
       variant="dropdown"
       apply
     >
-      <XihanIconButton class="mr-1" :tooltip="t('header.toolbar.switch_language')">
+      <AppIconButton class="mr-1" :tooltip="t('header.toolbar.switch_language')">
         <Icon icon="lucide:languages" width="16" height="16" />
-      </XihanIconButton>
+      </AppIconButton>
     </LocaleSwitcher>
 
     <!-- 时区切换 -->
@@ -68,13 +74,13 @@ const placement = useWidgetPlacement()
       variant="dropdown"
       apply
     >
-      <XihanIconButton class="mr-1" :tooltip="t('header.toolbar.switch_timezone')">
+      <AppIconButton class="mr-1" :tooltip="t('header.toolbar.switch_timezone')">
         <Icon icon="lucide:clock-3" width="16" height="16" />
-      </XihanIconButton>
+      </AppIconButton>
     </TimezoneSwitcher>
 
     <!-- 主题切换 -->
-    <XihanIconButton
+    <AppIconButton
       v-if="placement.theme.value === 'header'"
       class="mr-1"
       :tooltip="props.isDark ? t('header.toolbar.theme_to_light') : t('header.toolbar.theme_to_dark')"
@@ -91,10 +97,10 @@ const placement = useWidgetPlacement()
           />
         </Transition>
       </span>
-    </XihanIconButton>
+    </AppIconButton>
 
     <!-- 全屏 -->
-    <XihanIconButton
+    <AppIconButton
       v-if="placement.fullscreen.value === 'header'"
       class="mr-1"
       :tooltip="props.isFullscreen ? t('header.toolbar.fullscreen_exit') : t('header.toolbar.fullscreen_enter')"
@@ -110,10 +116,10 @@ const placement = useWidgetPlacement()
           />
         </Transition>
       </span>
-    </XihanIconButton>
+    </AppIconButton>
 
     <!-- 偏好设置 -->
-    <XihanIconButton
+    <AppIconButton
       v-if="props.showPreferencesInHeader !== false"
       class="mr-1"
       :tooltip="t('header.toolbar.preferences')"
@@ -121,7 +127,7 @@ const placement = useWidgetPlacement()
       @click="emit('preferencesOpen')"
     >
       <Icon icon="lucide:settings-2" width="16" height="16" />
-    </XihanIconButton>
+    </AppIconButton>
 
     <!-- 分割线 -->
     <div class="mx-1 h-4 w-px bg-border" />
@@ -146,21 +152,22 @@ const placement = useWidgetPlacement()
     />
 
     <!-- 当前上下文：平台或租户名，点击进控制中心切换。皮肤与其它顶栏图标钮同一套，只是带上文字 -->
-    <XihanIconButton
+    <AppIconButton
       v-if="props.contextLabel"
-      class="xihan-icon-btn--labeled mr-1"
+      labeled
+      class="mr-1"
       :tooltip="t('header.context.switch', { name: props.contextLabel })"
       @click="emit('userAction', 'control-center')"
     >
       <Icon :icon="props.contextIsPlatform ? 'lucide:shield-check' : 'lucide:building-2'" width="16" height="16" class="shrink-0" />
       <span class="hidden max-w-32 truncate text-sm text-foreground md:block">{{ props.contextLabel }}</span>
       <Icon icon="lucide:chevron-down" width="13" height="13" class="shrink-0 text-muted-foreground" />
-    </XihanIconButton>
+    </AppIconButton>
 
-    <!-- 用户菜单：与上下文切换同一颗带文字的顶栏钮，圆角、悬停、按压与焦点环一致。
+    <!-- 用户菜单：与上下文切换同一颗带文字的顶栏钮，圆角、悬停、按压与焦点环一致
          窄屏只剩头像，名字经 tooltip 进 aria-label：菜单触发钮任何宽度下都有名字 -->
     <XDropdown :options="props.userOptions" @select="(key: string) => emit('userAction', key)">
-      <XihanIconButton class="xihan-icon-btn--labeled ml-1" :tooltip="props.userStore.nickname || props.userStore.username">
+      <AppIconButton labeled class="ml-1" :tooltip="props.userStore.nickname || props.userStore.username">
         <XUserAvatar
           :size="24"
           :avatar="props.userStore.avatar"
@@ -170,7 +177,7 @@ const placement = useWidgetPlacement()
           {{ props.userStore.nickname || props.userStore.username }}
         </span>
         <Icon icon="lucide:chevron-down" width="13" height="13" class="shrink-0 text-muted-foreground" />
-      </XihanIconButton>
+      </AppIconButton>
     </XDropdown>
   </div>
 </template>

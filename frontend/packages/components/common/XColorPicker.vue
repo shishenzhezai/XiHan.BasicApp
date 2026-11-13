@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import type { Size } from '@xihan-ui/core'
 import {
@@ -15,10 +20,10 @@ import {
 } from '@xihan-ui/vue'
 
 /**
- * 取色器：值为 hex 串。
+ * 取色器：值为 hex 串
  *
- * 部件摆一遍才是一个完整取色面板，收在这里；预设色板由调用方给。
- * 色相滑块与色板都是内嵌的子组件，挂载点不写子节点即自动铺开。
+ * 部件摆一遍才是一个完整取色面板，收在这里；预设色板由调用方给
+ * 色相滑块与色板都是内嵌的子组件，挂载点不写子节点即自动铺开
  */
 defineOptions({ name: 'XColorPicker' })
 

@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import type { Placement, Size } from '@xihan-ui/core'
 import type { MenuNode } from '@xihan-ui/headless'
@@ -20,15 +25,14 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLocale } from '~/hooks'
 import { useAppStore } from '~/stores'
-import LocaleFlag from './LocaleFlag.vue'
 
 /**
- * 语言切换组件（统一封装：选项 + 国旗 + 切换逻辑）。
- * - variant=select：行内下拉框（偏好设置、个人中心）。
- * - variant=dropdown：触发器 + 菜单（顶栏、登录页），触发器经默认插槽传入。
- * - apply=true：直接切换并同步应用语言（appStore.locale）；否则受控，仅 emit（如个人中心的资料字段）。
+ * 语言切换组件（统一封装：选项 + 国旗 + 切换逻辑）
+ * - variant=select：行内下拉框（偏好设置、个人中心）
+ * - variant=dropdown：触发器 + 菜单（顶栏、登录页），触发器经默认插槽传入
+ * - apply=true：直接切换并同步应用语言（appStore.locale）；否则受控，仅 emit（如个人中心的资料字段）
  *
- * 选项里要带国旗，所以这里不走 XSelect，直接摆部件：条目与选中态各自出一面旗。
+ * 选项里要带国旗，所以这里不走 XSelect，直接摆部件：条目与选中态各自出一面旗
  */
 defineOptions({ name: 'LocaleSwitcher' })
 
@@ -60,21 +64,29 @@ const appStore = useAppStore()
 const { setLocale } = useLocale()
 const { t } = useI18n()
 
-// 已上架语言。新增语言时此处、LocaleFlag 的国旗、locales/xihan-ui 的 xhLocales（组件库有该语言包时）三处需同步
+// 已上架语言。新增语言时此处与 locales/xihan-ui 的 xhLocales（组件库有该语言包时）两处需同步
 const LOCALES = [
   { value: 'zh-CN', labelKey: 'header.locale.zh_cn' },
   { value: 'zh-TW', labelKey: 'header.locale.zh_tw' },
   { value: 'en-US', labelKey: 'header.locale.en_us' },
   { value: 'ja-JP', labelKey: 'header.locale.ja_jp' },
   { value: 'ko-KR', labelKey: 'header.locale.ko_kr' },
-  { value: 'hi-IN', labelKey: 'header.locale.hi_in' },
   { value: 'de-DE', labelKey: 'header.locale.de_de' },
+  { value: 'es-ES', labelKey: 'header.locale.es_es' },
+  { value: 'fr-FR', labelKey: 'header.locale.fr_fr' },
+  { value: 'pt-BR', labelKey: 'header.locale.pt_br' },
+  { value: 'ru-RU', labelKey: 'header.locale.ru_ru' },
 ] as const
 
 /** 当前选中：apply 取应用语言，否则取受控值（兜底应用语言） */
-const current = computed(() => (props.apply ? appStore.locale : (props.value ?? appStore.locale)))
+const current = computed(() => (props.apply
+  ? appStore.locale
+  : (props.value ?? appStore.locale)))
 
-const options = computed<MenuNode[]>(() => LOCALES.map(l => ({ value: l.value, label: t(l.labelKey) })))
+const options = computed<MenuNode[]>(() => LOCALES.map(l => ({
+  value: l.value,
+  label: t(l.labelKey),
+})))
 
 /** 选中值：组件库的选中值恒为数组，单选也是长度 1 */
 const selected = computed(() => [current.value])
@@ -82,7 +94,11 @@ const selected = computed(() => [current.value])
 const selectStyle = computed(() =>
   props.selectWidth == null
     ? undefined
-    : { inlineSize: typeof props.selectWidth === 'number' ? `${props.selectWidth}px` : props.selectWidth })
+    : {
+        inlineSize: typeof props.selectWidth === 'number'
+          ? `${props.selectWidth}px`
+          : props.selectWidth,
+      })
 
 function choose(key: string) {
   if (props.apply)
@@ -109,12 +125,9 @@ function choose(key: string) {
     </XhSelectLabel>
     <XhSelectControl>
       <XhSelectTrigger>
-        <!-- 选中态自绘：旗 + 文案，填进值文本部件，触发器 aria-labelledby 才指得到它 -->
+        <!-- 选中的语言名填进值文本部件，触发器 aria-labelledby 才指得到它 -->
         <XhSelectValueText>
-          <span class="locale-item">
-            <LocaleFlag :locale="current" :size="16" />
-            <span>{{ options.find(o => o.value === current)?.label }}</span>
-          </span>
+          {{ options.find(o => o.value === current)?.label }}
         </XhSelectValueText>
         <XhSelectIndicator />
       </XhSelectTrigger>
@@ -124,10 +137,7 @@ function choose(key: string) {
         <XhSelectList>
           <XhSelectItem v-for="node in options" :key="node.value" :value="node.value">
             <XhSelectItemText>
-              <span class="locale-item">
-                <LocaleFlag :locale="node.value" />
-                <span>{{ node.label }}</span>
-              </span>
+              {{ node.label }}
             </XhSelectItemText>
             <XhSelectItemIndicator />
           </XhSelectItem>
@@ -147,21 +157,14 @@ function choose(key: string) {
       <slot />
     </template>
     <template #item="node">
-      <span class="locale-item" :class="{ 'locale-item--active': node.value === current }">
-        <LocaleFlag :locale="node.value" />
-        <span>{{ node.label }}</span>
+      <span :class="{ 'locale-item--active': node.value === current }">
+        {{ node.label }}
       </span>
     </template>
   </XhMenuRoot>
 </template>
 
 <style scoped>
-.locale-item {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-}
-
 /* 当前项高亮：主色 + 加粗 */
 .locale-item--active {
   color: var(--xh-fg-brand);

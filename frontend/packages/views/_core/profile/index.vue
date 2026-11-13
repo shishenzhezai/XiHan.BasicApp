@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { Component } from 'vue'
 import type { UserProfile } from '~/types'
@@ -9,6 +14,7 @@ import { XUserAvatar } from '~/components'
 import { toast } from '~/composables'
 import { PROFILE_ACTIVE_TAB_KEY } from '~/constants'
 import { Icon } from '~/iconify'
+import { ApiError } from '~/request'
 import { useAppContext, useUserStore } from '~/stores'
 import { SessionStorage } from '~/utils'
 import ProfileTabBinding from './ProfileTabBinding.vue'
@@ -49,36 +55,76 @@ const navGroups = computed<ProfileNavGroup[]>(() => [
   {
     title: null,
     items: [
-      { key: 'profile', label: t('component.profile.nav.tab_profile'), icon: 'lucide:contact' },
+      {
+        key: 'profile',
+        label: t('component.profile.nav.tab_profile'),
+        icon: 'lucide:contact',
+      },
     ],
   },
   {
     title: t('component.profile.nav.group_access_security'),
     items: [
-      { key: 'security', label: t('component.profile.nav.tab_security'), icon: 'lucide:shield-check' },
-      { key: 'binding', label: t('component.profile.nav.tab_binding'), icon: 'lucide:link' },
-      { key: 'devices', label: t('component.profile.nav.tab_devices'), icon: 'lucide:monitor-smartphone' },
-      { key: 'loginLogs', label: t('component.profile.nav.tab_login_logs'), icon: 'lucide:file-clock' },
+      {
+        key: 'security',
+        label: t('component.profile.nav.tab_security'),
+        icon: 'lucide:shield-check',
+      },
+      {
+        key: 'binding',
+        label: t('component.profile.nav.tab_binding'),
+        icon: 'lucide:link',
+      },
+      {
+        key: 'devices',
+        label: t('component.profile.nav.tab_devices'),
+        icon: 'lucide:monitor-smartphone',
+      },
+      {
+        key: 'loginLogs',
+        label: t('component.profile.nav.tab_login_logs'),
+        icon: 'lucide:file-clock',
+      },
     ],
   },
   {
     title: t('component.profile.nav.group_preferences'),
     items: [
-      { key: 'notifications', label: t('component.profile.nav.tab_notifications'), icon: 'lucide:bell-ring' },
+      {
+        key: 'notifications',
+        label: t('component.profile.nav.tab_notifications'),
+        icon: 'lucide:bell-ring',
+      },
     ],
   },
   {
     title: t('component.profile.nav.group_tenants_data'),
     items: [
-      { key: 'tenants', label: t('component.profile.nav.tab_tenants'), icon: 'lucide:building-2' },
-      { key: 'stats', label: t('component.profile.nav.tab_stats'), icon: 'lucide:bar-chart-3' },
+      {
+        key: 'tenants',
+        label: t('component.profile.nav.tab_tenants'),
+        icon: 'lucide:building-2',
+      },
+      {
+        key: 'stats',
+        label: t('component.profile.nav.tab_stats'),
+        icon: 'lucide:bar-chart-3',
+      },
     ],
   },
   {
     title: t('component.profile.nav.group_developer'),
     items: [
-      { key: 'developer', label: t('component.profile.nav.tab_developer'), icon: 'lucide:code-2' },
-      { key: 'oauth', label: t('component.profile.nav.tab_oauth'), icon: 'lucide:blocks' },
+      {
+        key: 'developer',
+        label: t('component.profile.nav.tab_developer'),
+        icon: 'lucide:code-2',
+      },
+      {
+        key: 'oauth',
+        label: t('component.profile.nav.tab_oauth'),
+        icon: 'lucide:blocks',
+      },
     ],
   },
 ])
@@ -96,11 +142,13 @@ const tabComponents: Record<string, Component> = {
   oauth: markRaw(ProfileTabOAuth),
 }
 
-// 初始选中页签：URL ?tab=（深链兼容）> 会话记忆 > 默认「个人资料」。
+// 初始选中页签：URL ?tab=（深链兼容）> 会话记忆 > 默认「个人资料」
 // 注意：个人中心是「一个页面」，子页签切换只改内部状态，不再写入路由 query，
-// 否则带不同 ?tab= 的 fullPath 会被标签栏识别为新标签，导致每点一次就多开一个标签。
+// 否则带不同 ?tab= 的 fullPath 会被标签栏识别为新标签，导致每点一次就多开一个标签
 activeTab.value = (() => {
-  const queryTab = typeof route.query.tab === 'string' ? route.query.tab : ''
+  const queryTab = typeof route.query.tab === 'string'
+    ? route.query.tab
+    : ''
   if (queryTab && queryTab in tabComponents) {
     return queryTab
   }
@@ -124,13 +172,20 @@ function selectTab(key: string) {
   SessionStorage.set(PROFILE_ACTIVE_TAB_KEY, key)
 }
 
+/** 服务端错误取本地化后的 detail（不带错误码前缀），其余取 message */
+function messageOf(error: unknown): string | undefined {
+  return error instanceof ApiError
+    ? error.detail
+    : (error as Error | undefined)?.message
+}
+
 async function loadProfile() {
   profileLoading.value = true
   try {
     profile.value = await apis.getProfileApi()
   }
   catch (error: unknown) {
-    toast.danger(error instanceof Error && error.message ? error.message : t('component.profile.msg_load_profile_failed'))
+    toast.danger(messageOf(error) || t('component.profile.msg_load_profile_failed'))
   }
   finally {
     profileLoading.value = false
@@ -209,15 +264,15 @@ onMounted(loadProfile)
 <style scoped>
 .pc {
   min-height: 100%;
-  padding: 24px 20px;
+  padding: var(--xh-space-6) var(--xh-space-5);
   /* GitHub 式纯净背景：亮色为白、暗色随主题，不再用灰色底 */
-  background: var(--bg-surface);
+  background: var(--xh-bg-surface);
 }
 
 /* GitHub 式居中容器：侧边栏 + 内容整体限宽水平居中 */
 .pc__container {
   display: flex;
-  gap: 24px;
+  gap: var(--xh-space-6);
   align-items: flex-start;
   width: 100%;
   max-width: 1336px;
@@ -232,14 +287,14 @@ onMounted(loadProfile)
   width: 232px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--xh-space-3);
 }
 
 .pc__identity {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 2px 4px;
+  gap: var(--xh-space-2_5);
+  padding: var(--xh-space-0_5) var(--xh-space-1);
   min-width: 0;
 }
 
@@ -248,17 +303,17 @@ onMounted(loadProfile)
 }
 
 .pc__identity-name {
-  font-size: 14px;
+  font-size: var(--xh-font-size-md);
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--xh-fg-default);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .pc__identity-sub {
-  font-size: 12px;
-  color: var(--text-secondary);
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -272,45 +327,45 @@ onMounted(loadProfile)
 .pc__nav-group {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--xh-space-1);
 }
 
 .pc__nav-group + .pc__nav-group {
   margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid hsl(var(--border) / 70%);
+  padding-top: var(--xh-space-2_5);
+  border-top: 1px solid color-mix(in srgb, var(--xh-border-default) 70%, transparent);
 }
 
 .pc__nav-group-title {
-  padding: 2px 10px 6px;
-  font-size: 12px;
+  padding: var(--xh-space-0_5) var(--xh-space-2_5) var(--xh-space-1_5);
+  font-size: var(--xh-font-size-xs);
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--xh-fg-muted);
 }
 
 .pc__nav-item {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--xh-space-2);
   width: 100%;
-  padding: 7px 10px;
+  padding: var(--xh-space-1_5) var(--xh-space-2_5);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--xh-shape-control);
   background: transparent;
-  color: var(--text-primary);
-  font-size: 13.5px;
+  color: var(--xh-fg-default);
+  font-size: var(--xh-font-size-sm);
   text-align: left;
   cursor: pointer;
   transition: background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
 }
 
 .pc__nav-item:hover {
-  background: hsl(var(--accent));
+  background: var(--xh-bg-subtle-hover);
 }
 
 .pc__nav-item.is-active {
-  background: hsl(var(--accent));
+  background: var(--xh-bg-subtle-hover);
   font-weight: 600;
 }
 
@@ -318,22 +373,22 @@ onMounted(loadProfile)
 .pc__nav-item.is-active::before {
   content: '';
   position: absolute;
-  left: -8px;
+  inset-inline-start: -8px;
   top: 50%;
   transform: translateY(-50%);
   width: 3px;
   height: 60%;
-  border-radius: 2px;
-  background: hsl(var(--primary));
+  border-radius: var(--xh-shape-inset);
+  background: var(--xh-bg-brand);
 }
 
 .pc__nav-icon {
   flex-shrink: 0;
-  color: var(--text-secondary);
+  color: var(--xh-fg-muted);
 }
 
 .pc__nav-item.is-active .pc__nav-icon {
-  color: hsl(var(--primary));
+  color: var(--xh-fg-brand);
 }
 
 .pc__nav-label {
@@ -352,33 +407,33 @@ onMounted(loadProfile)
 /* ===== 窄屏：导航横向滑动条 ===== */
 @media (max-width: 900px) {
   .pc {
-    padding: 12px;
+    padding: var(--xh-space-3);
   }
 
   .pc__container {
     flex-direction: column;
     /* 纵向布局时横轴改为拉伸：flex-start 会让内容按固有宽度靠左，右侧留白 */
     align-items: stretch;
-    gap: 12px;
+    gap: var(--xh-space-3);
   }
 
   .pc__sidebar {
     position: static;
     width: 100%;
-    gap: 10px;
+    gap: var(--xh-space-2_5);
   }
 
   .pc__nav {
     flex-direction: row;
-    gap: 6px;
+    gap: var(--xh-space-1_5);
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    padding-bottom: 4px;
+    padding-bottom: var(--xh-space-1);
   }
 
   .pc__nav-group {
     flex-direction: row;
-    gap: 6px;
+    gap: var(--xh-space-1_5);
   }
 
   .pc__nav-group + .pc__nav-group {
@@ -394,12 +449,12 @@ onMounted(loadProfile)
   .pc__nav-item {
     flex: 0 0 auto;
     width: auto;
-    padding: 7px 12px;
-    background: hsl(var(--accent) / 72%);
+    padding: var(--xh-space-1_5) var(--xh-space-3);
+    background: color-mix(in srgb, var(--xh-bg-subtle-hover) 72%, transparent);
   }
 
   .pc__nav-item.is-active {
-    color: hsl(var(--primary));
+    color: var(--xh-fg-brand);
   }
 
   .pc__nav-item.is-active::before {

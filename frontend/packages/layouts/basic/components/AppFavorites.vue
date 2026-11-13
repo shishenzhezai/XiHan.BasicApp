@@ -1,5 +1,10 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
-import { XhEmptyStateDescription, XhEmptyStateIndicator, XhEmptyStateRoot, XhEmptyStateTitle, XhPopoverContent, XhPopoverPositioner, XhPopoverRoot, XhPopoverTitle, XhPopoverTrigger, XhSeparator, XhSortableItem, XhSortableLiveRegion, XhSortableRoot } from '@xihan-ui/vue'
+import { XhButton, XhEmptyStateDescription, XhEmptyStateIndicator, XhEmptyStateRoot, XhEmptyStateTitle, XhPopoverContent, XhPopoverPositioner, XhPopoverRoot, XhPopoverTitle, XhPopoverTrigger, XhSeparator, XhSortableItem, XhSortableLiveRegion, XhSortableRoot } from '@xihan-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -7,6 +12,7 @@ import SyncStatusBadge from '~/components/common/SyncStatusBadge.vue'
 import { Icon } from '~/iconify'
 import { useAppStore, useFavoritesStore } from '~/stores'
 import { registerFavoritesAnchor, useFavoritesPulse } from '../composables/use-favorites-fly'
+import AppIconButton from './AppIconButton.vue'
 
 defineOptions({ name: 'AppFavorites' })
 
@@ -22,14 +28,18 @@ const pulsing = ref(false)
 
 /** 标题可能是 i18n key（如 'menu.workspace'），渲染时翻译；非 key 原样展示 */
 function display(title: string): string {
-  return te(title) ? t(title) : title
+  return te(title)
+    ? t(title)
+    : title
 }
 
 function resolveIcon(icon?: string): string {
   if (!icon) {
     return 'lucide:bookmark'
   }
-  return icon.includes(':') ? icon : `lucide:${icon}`
+  return icon.includes(':')
+    ? icon
+    : `lucide:${icon}`
 }
 
 const items = computed(() => favoritesStore.favorites)
@@ -83,25 +93,26 @@ onBeforeUnmount(() => {
 
 <template>
   <XhPopoverRoot v-model:open="showPanel" placement="bottom-start">
-    <!-- 浮层触发器渲染成 button，不能再往里套一颗；星标钮的样式直接落在它身上。
+    <!-- 触发器合到顶栏图标钮上（as-child），不往触发器渲染出的 button 里再套一颗
          anchorRef 仍留在外层 span 上——它是灵动岛的落位参照，不能跟着浮层开合动 -->
     <span ref="anchorRef" class="mr-1 inline-flex">
-      <XhPopoverTrigger
-        class="xihan-icon-btn fav-btn"
-        :class="{ 'xihan-icon-btn--active': showPanel, 'fav-btn--pulse': pulsing }"
-        :title="t('header.favorites.title')"
-        :aria-label="t('header.favorites.title')"
-      >
-        <!-- 数字、99+、「零则收起」与贴角定位都归组件库算。
-             开着收藏夹同步时等后端那份回来再出数：本地那份可能是别的设备改动之前的旧值 -->
-        <XhBadge
-          size="sm"
-          tone="brand"
-          :count="favoritesStore.ready ? favoritesStore.count : 0"
-          :label="t('header.favorites.count_label', { n: favoritesStore.count })"
+      <XhPopoverTrigger as-child>
+        <AppIconButton
+          :active="showPanel"
+          :class="{ 'fav-btn--pulse': pulsing }"
+          :tooltip="t('header.favorites.title')"
         >
-          <Icon icon="lucide:star" width="16" height="16" />
-        </XhBadge>
+          <!-- 数字、99+、「零则收起」与贴角定位都归组件库算
+             开着收藏夹同步时等后端那份回来再出数：本地那份可能是别的设备改动之前的旧值 -->
+          <XhBadge
+            size="sm"
+            tone="brand"
+            :count="favoritesStore.ready ? favoritesStore.count : 0"
+            :label="t('header.favorites.count_label', { n: favoritesStore.count })"
+          >
+            <Icon icon="lucide:star" width="16" height="16" />
+          </XhBadge>
+        </AppIconButton>
       </XhPopoverTrigger>
     </span>
 
@@ -153,15 +164,17 @@ onBeforeUnmount(() => {
             >
               <Icon :icon="resolveIcon(item.icon)" width="14" height="14" class="shrink-0 opacity-70" />
               <span class="fav-chip__label">{{ display(item.title) }}</span>
-              <button
-                type="button"
-                class="fav-chip__close"
+              <XhButton
+                variant="ghost"
+                size="sm"
+                icon-only
+                class="x-icon-btn fav-chip__close"
                 :aria-label="t('header.favorites.remove')"
-                @click="(e) => handleRemove(item.path, e)"
+                @click="(e: MouseEvent) => handleRemove(item.path, e)"
                 @keydown.enter.stop
               >
-                <Icon icon="lucide:x" width="12" height="12" />
-              </button>
+                <Icon icon="lucide:x" />
+              </XhButton>
             </XhSortableItem>
             <XhSortableLiveRegion />
           </XhSortableRoot>
@@ -194,7 +207,7 @@ onBeforeUnmount(() => {
 
   35% {
     transform: scale(1.32);
-    color: hsl(var(--primary));
+    color: var(--xh-fg-brand);
   }
 
   60% {
@@ -217,7 +230,7 @@ onBeforeUnmount(() => {
   flex: 1;
   flex-direction: column;
   justify-content: center;
-  padding: 24px 0;
+  padding: var(--xh-space-6) 0;
 }
 
 /* 页脚（分割线 + 提示语）：钉在弹层底部 */
@@ -234,13 +247,13 @@ onBeforeUnmount(() => {
 .fav-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--xh-space-1_5);
   max-width: 100%;
-  padding: 4px 6px 4px 10px;
-  border-radius: 9999px;
-  background: hsl(var(--muted));
-  color: hsl(var(--foreground) / 85%);
-  font-size: 13px;
+  padding: var(--xh-space-1) var(--xh-space-1_5) var(--xh-space-1) var(--xh-space-2_5);
+  border-radius: var(--xh-shape-pill);
+  background: var(--xh-bg-muted);
+  color: color-mix(in srgb, var(--xh-fg-default) 85%, transparent);
+  font-size: var(--xh-font-size-sm);
   line-height: 20px;
   cursor: pointer;
   user-select: none;
@@ -251,14 +264,14 @@ onBeforeUnmount(() => {
 }
 
 .fav-chip:hover {
-  background: color-mix(in srgb, hsl(var(--primary)) 14%, hsl(var(--muted)));
-  color: hsl(var(--foreground));
+  background: color-mix(in srgb, var(--xh-bg-brand) 14%, var(--xh-bg-muted));
+  color: var(--xh-fg-default);
 }
 
 .fav-chip--current {
-  background: color-mix(in srgb, hsl(var(--primary)) 18%, hsl(var(--background)));
-  color: hsl(var(--primary));
-  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 30%);
+  background: color-mix(in srgb, var(--xh-bg-brand) 18%, var(--xh-bg-surface));
+  color: var(--xh-fg-brand);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xh-fg-brand) 30%, transparent);
 }
 
 .fav-chip__label {
@@ -268,33 +281,17 @@ onBeforeUnmount(() => {
   max-width: 140px;
 }
 
-.fav-chip__close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  border: 0;
-  padding: 0;
-  border-radius: 9999px;
-  background: transparent;
-  color: currentcolor;
-  opacity: 0.55;
-  cursor: pointer;
-  transition:
-    background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
-    opacity var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-}
-
-.fav-chip__close:hover {
-  opacity: 1;
-  background: hsl(var(--primary) / 20%);
-}
-
 /* 拖拽中的药丸（sortable 在被拖那一项上写 data-dragging） */
 .fav-chip[data-dragging] {
   opacity: 0.5;
-  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 40%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xh-fg-brand) 40%, transparent);
   cursor: grabbing;
+}
+
+/* 标签上的移除钮：组件库纯图标钮压成 sm 字形档的小圆，前景随标签字色 */
+.fav-chip__close {
+  --xh-button-h: var(--xh-glyph-size-sm);
+  --xh-button-icon-size: var(--xh-glyph-size-xs);
+  --xh-button-fg: currentcolor;
 }
 </style>

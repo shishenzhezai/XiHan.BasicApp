@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { FormRules } from '@xihan-ui/headless'
 
@@ -9,6 +14,7 @@ import { XInput, XTooltip } from '~/components'
 import { prompt, toast } from '~/composables'
 import { LOGIN_PATH } from '~/constants'
 import { Icon } from '~/iconify'
+import { ApiError } from '~/request'
 import { useAccessStore, useAppContext, useUserStore } from '~/stores'
 import { copyToClipboard, formatDate } from '~/utils'
 import CodeCountdown from '../shared/CodeCountdown.vue'
@@ -18,6 +24,13 @@ const emit = defineEmits<{ updated: [] }>()
 
 const { t } = useI18n()
 const { apis } = useAppContext()
+
+/** 服务端错误取本地化后的 detail（不带错误码前缀），其余取 message */
+function messageOf(error: unknown): string | undefined {
+  return error instanceof ApiError
+    ? error.detail
+    : (error as Error | undefined)?.message
+}
 
 // ==================== 2FA flags 常量（与后端 [Flags] 枚举对应） ====================
 
@@ -34,18 +47,35 @@ const pwdForm = ref({
   confirmPassword: '',
 })
 // 校验时机由表单的 validate-on 统一定；确认密码挂 deps，先填它、再改新密码时跟着重验
-const pwdRules = computed<FormRules>(() => ({
-  oldPassword: [{ required: true, message: t('component.profile.security.rule_old_password_required') }],
+const pwdRules = computed<FormRules<typeof pwdForm.value>>(() => ({
+  oldPassword: [
+    {
+      required: true,
+      message: t('component.profile.security.rule_old_password_required'),
+    },
+  ],
   newPassword: [
-    { required: true, message: t('component.profile.security.rule_new_password_required') },
-    { min: 6, max: 32, message: t('component.profile.security.rule_password_length') },
+    {
+      required: true,
+      message: t('component.profile.security.rule_new_password_required'),
+    },
+    {
+      min: 6,
+      max: 32,
+      message: t('component.profile.security.rule_password_length'),
+    },
   ],
   confirmPassword: [
-    { required: true, message: t('component.profile.security.rule_confirm_password_required') },
+    {
+      required: true,
+      message: t('component.profile.security.rule_confirm_password_required'),
+    },
     {
       deps: ['newPassword'],
       validator: (value, values) =>
-        value === values.newPassword ? null : t('component.profile.security.rule_password_mismatch'),
+        value === values.newPassword
+          ? null
+          : t('component.profile.security.rule_password_mismatch'),
     },
   ],
 }))
@@ -67,7 +97,7 @@ async function onSubmit() {
     emit('updated')
   }
   catch (e: unknown) {
-    toast.danger((e as Error)?.message || t('component.profile.security.err_password_change_failed'))
+    toast.danger(messageOf(e) || t('component.profile.security.err_password_change_failed'))
   }
   finally {
     pwdSaving.value = false
@@ -132,7 +162,7 @@ async function startTotpSetup() {
     tfTotpSetup.value = await apis.setup2FAApi()
   }
   catch (e: unknown) {
-    toast.danger((e as Error)?.message || t('component.profile.security.err_init_failed'))
+    toast.danger(messageOf(e) || t('component.profile.security.err_init_failed'))
     tfTotpSettingUp.value = false
   }
   finally {
@@ -155,7 +185,7 @@ async function confirmEnableTotp() {
     emit('updated')
   }
   catch (e: unknown) {
-    toast.danger((e as Error)?.message || t('component.profile.security.err_enable_failed'))
+    toast.danger(messageOf(e) || t('component.profile.security.err_enable_failed'))
   }
   finally {
     tfLoading.value = false
@@ -174,11 +204,13 @@ async function sendSetupCode(method: number) {
   tfLoading.value = true
   try {
     const res = await apis.send2FASetupCodeApi(method)
-    toast.success(method === TF_EMAIL ? t('component.profile.security.msg_code_sent_email') : t('component.profile.security.msg_code_sent_phone'))
+    toast.success(method === TF_EMAIL
+      ? t('component.profile.security.msg_code_sent_email')
+      : t('component.profile.security.msg_code_sent_phone'))
     tfResendSeconds.value = Math.min(res.expiresInSeconds, 60)
   }
   catch (e: unknown) {
-    toast.danger((e as Error)?.message || t('component.profile.security.err_code_send_failed'))
+    toast.danger(messageOf(e) || t('component.profile.security.err_code_send_failed'))
   }
   finally {
     tfLoading.value = false
@@ -214,7 +246,7 @@ async function confirmEnableEmail() {
     emit('updated')
   }
   catch (e: unknown) {
-    toast.danger((e as Error)?.message || t('component.profile.security.err_enable_failed'))
+    toast.danger(messageOf(e) || t('component.profile.security.err_enable_failed'))
   }
   finally {
     tfLoading.value = false
@@ -236,7 +268,7 @@ async function confirmEnablePhone() {
     emit('updated')
   }
   catch (e: unknown) {
-    toast.danger((e as Error)?.message || t('component.profile.security.err_enable_failed'))
+    toast.danger(messageOf(e) || t('component.profile.security.err_enable_failed'))
   }
   finally {
     tfLoading.value = false
@@ -274,7 +306,7 @@ async function sendDisableCode(method: number) {
     tfResendSeconds.value = Math.min(res.expiresInSeconds, 60)
   }
   catch (e: unknown) {
-    toast.danger((e as Error)?.message || t('component.profile.security.err_code_send_failed'))
+    toast.danger(messageOf(e) || t('component.profile.security.err_code_send_failed'))
   }
   finally {
     tfLoading.value = false
@@ -296,7 +328,7 @@ async function confirmDisable() {
     emit('updated')
   }
   catch (e: unknown) {
-    toast.danger((e as Error)?.message || t('component.profile.security.err_disable_failed'))
+    toast.danger(messageOf(e) || t('component.profile.security.err_disable_failed'))
   }
   finally {
     tfLoading.value = false
@@ -351,7 +383,7 @@ function handleDeactivateAccount() {
         }, 1500)
       }
       catch (e: unknown) {
-        toast.danger((e as Error)?.message || t('component.profile.security.err_deactivate_failed'))
+        toast.danger(messageOf(e) || t('component.profile.security.err_deactivate_failed'))
         return false
       }
       finally {
@@ -389,7 +421,7 @@ function handleDeleteAccount() {
         }, 1500)
       }
       catch (e: unknown) {
-        toast.danger((e as Error)?.message || t('component.profile.security.err_delete_failed'))
+        toast.danger(messageOf(e) || t('component.profile.security.err_delete_failed'))
         return false
       }
       finally {
@@ -870,7 +902,7 @@ function handleDeleteAccount() {
           </div>
           <div class="pf-info-card">
             <span class="pf-info-card__label">{{ t('component.profile.security.label_failed_logins') }}</span>
-            <span class="pf-info-card__value" :style="(profile?.failedLoginAttempts ?? 0) > 0 ? 'color:var(--color-warning)' : ''">
+            <span class="pf-info-card__value" :style="(profile?.failedLoginAttempts ?? 0) > 0 ? 'color:var(--xh-color-warning-500)' : ''">
               {{ t('component.profile.security.failed_logins_count', { count: profile?.failedLoginAttempts ?? 0 }) }}
             </span>
           </div>
@@ -890,7 +922,7 @@ function handleDeleteAccount() {
       </div>
     </section>
 
-    <!-- 账号管理 -->
+    <!-- 账号管理：停用与注销账号 -->
     <section class="pf-section">
       <div class="pf-section__head">
         <div class="pf-section__heading">
@@ -926,7 +958,7 @@ function handleDeleteAccount() {
               <Icon icon="lucide:trash-2" width="16" />
             </div>
             <div class="pf-list-body">
-              <div class="pf-list-title" style="color: var(--color-error)">
+              <div class="pf-list-title" style="color: var(--xh-fg-danger)">
                 {{ t('component.profile.security.delete_title') }}
               </div>
               <div class="pf-list-desc">
@@ -948,11 +980,11 @@ function handleDeleteAccount() {
 <style scoped>
 /* 两步验证：每种方式独立描边盒（GitHub 式，无底色） */
 .pf-2fa-method {
-  gap: 14px;
-  padding: 16px;
+  gap: var(--xh-space-3);
+  padding: var(--xh-space-4);
   margin-bottom: 10px;
-  border: 1px solid hsl(var(--border) / 70%);
-  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--xh-border-default) 70%, transparent);
+  border-radius: var(--xh-shape-control);
   background: transparent;
   transition:
     background var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
@@ -966,30 +998,30 @@ function handleDeleteAccount() {
   width: 38px;
   height: 38px;
   flex-shrink: 0;
-  border-radius: 10px;
-  background: hsl(var(--muted));
-  color: var(--text-secondary);
+  border-radius: var(--xh-shape-sheet);
+  background: var(--xh-bg-muted);
+  color: var(--xh-fg-muted);
   transition:
     background var(--xh-motion-duration-enter) var(--xh-motion-ease-enter),
     color var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
 }
 
 .pf-2fa-method.is-on {
-  border-color: hsl(var(--primary) / 45%);
-  background: hsl(var(--primary) / 4%);
+  border-color: color-mix(in srgb, var(--xh-fg-brand) 45%, transparent);
+  background: color-mix(in srgb, var(--xh-fg-brand) 4%, transparent);
 }
 
 .pf-2fa-method.is-on .pf-2fa-icon {
-  background: hsl(var(--primary) / 14%);
-  color: hsl(var(--primary));
+  background: color-mix(in srgb, var(--xh-fg-brand) 14%, transparent);
+  color: var(--xh-fg-brand);
 }
 
 /* 覆盖 .pf-setting-row 的底边线与首尾 padding 特例 */
 .pf-2fa-method,
 .pf-2fa-method:first-child,
 .pf-2fa-method:last-child {
-  padding-top: 16px;
-  padding-bottom: 16px;
+  padding-top: var(--xh-space-4);
+  padding-bottom: var(--xh-space-4);
 }
 
 .pf-2fa-method:last-child {
@@ -997,7 +1029,7 @@ function handleDeleteAccount() {
 }
 
 .pf-2fa-method:hover {
-  background: hsl(var(--muted) / 42%);
+  background: color-mix(in srgb, var(--xh-bg-muted) 42%, transparent);
 }
 
 /* 修改密码 */
@@ -1020,7 +1052,7 @@ function handleDeleteAccount() {
 
 .pf-2fa-setup {
   display: flex;
-  gap: 16px;
+  gap: var(--xh-space-4);
   align-items: flex-start;
 }
 
@@ -1028,12 +1060,12 @@ function handleDeleteAccount() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 16px;
-  border-radius: 8px;
+  gap: var(--xh-space-1_5);
+  padding: var(--xh-space-4);
+  border-radius: var(--xh-shape-control);
   /* 二维码功能性白底，非主题色 */
   background: #fff;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--xh-border-default);
   flex-shrink: 0;
   width: fit-content;
 }
@@ -1046,25 +1078,25 @@ function handleDeleteAccount() {
 .pf-secret-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--xh-space-1_5);
   margin-top: 6px;
 }
 
 .pf-secret {
   flex: 1;
   word-break: break-all;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: hsl(var(--muted));
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
+  padding: var(--xh-space-1_5) var(--xh-space-2_5);
+  border-radius: var(--xh-shape-control);
+  background: var(--xh-bg-muted);
+  font-family: var(--xh-font-family-mono);
+  font-size: var(--xh-font-size-xs);
 }
 
 .pf-otp-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--xh-space-2);
 }
 
 @media (max-width: 900px) {
@@ -1073,7 +1105,7 @@ function handleDeleteAccount() {
   }
 
   .pf-pwd {
-    gap: 18px;
+    gap: var(--xh-space-4);
   }
 }
 </style>

@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { LoginAuditResult, LoginLogItem } from '~/types'
 import { XhButton, XhSpinner, XhTagLabel, XhTagRoot } from '@xihan-ui/vue'
@@ -5,10 +10,10 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SchemaPagination } from '~/components'
 import { toast } from '~/composables'
-import { useEnumOptions } from '~/hooks'
 import { Icon } from '~/iconify'
+import { ApiError } from '~/request'
 import { useAppContext } from '~/stores'
-import { formatDate, getOptionLabel } from '~/utils'
+import { formatDate } from '~/utils'
 
 defineOptions({ name: 'ProfileTabLoginLogs' })
 
@@ -23,11 +28,33 @@ const total = ref(0)
 const page = ref(1)
 const loading = ref(false)
 
-/** 登录结果随认证审计事件增长（模仿登录等），标签取后端 LoginResult 枚举元数据，前端只管配色与图标 */
-const loginResultOptions = useEnumOptions('LoginResult')
+/**
+ * 登录结果随认证审计事件增长（模仿登录、角色激活等）：后端没有枚举元数据，
+ * 标签用本地文案（键静态写出以便 i18n 门禁核对），前端只管配色与图标
+ */
+const RESULT_LABELS: Record<LoginAuditResult, () => string> = {
+  AccountDisabled: () => t('component.profile.login_logs.results.account_disabled'),
+  AccountLocked: () => t('component.profile.login_logs.results.account_locked'),
+  Failed: () => t('component.profile.login_logs.results.failed'),
+  ImpersonationEnded: () => t('component.profile.login_logs.results.impersonation_ended'),
+  ImpersonationStarted: () => t('component.profile.login_logs.results.impersonation_started'),
+  InvalidCredentials: () => t('component.profile.login_logs.results.invalid_credentials'),
+  Logout: () => t('component.profile.login_logs.results.logout'),
+  MfaBound: () => t('component.profile.login_logs.results.mfa_bound'),
+  MfaUnbound: () => t('component.profile.login_logs.results.mfa_unbound'),
+  PasswordChanged: () => t('component.profile.login_logs.results.password_changed'),
+  PasswordReset: () => t('component.profile.login_logs.results.password_reset'),
+  RequiresTwoFactor: () => t('component.profile.login_logs.results.requires_two_factor'),
+  RolesActivated: () => t('component.profile.login_logs.results.roles_activated'),
+  SessionRevoked: () => t('component.profile.login_logs.results.session_revoked'),
+  Success: () => t('component.profile.login_logs.results.success'),
+  TenantSwitched: () => t('component.profile.login_logs.results.tenant_switched'),
+  TokenRefreshed: () => t('component.profile.login_logs.results.token_refreshed'),
+  TwoFactorFailed: () => t('component.profile.login_logs.results.two_factor_failed'),
+}
 
 function resultLabel(result: LoginAuditResult) {
-  return getOptionLabel(loginResultOptions.value, result, t('component.profile.login_logs.result_unknown', { result }))
+  return RESULT_LABELS[result]()
 }
 
 type TagType = 'neutral' | 'danger' | 'info' | 'success' | 'warning'
@@ -68,6 +95,13 @@ function isDanger(result: LoginAuditResult) {
   return ERROR_RESULTS.includes(result) || result === 'AccountLocked' || result === 'AccountDisabled'
 }
 
+/** 服务端错误取本地化后的 detail（不带错误码前缀），其余取 message */
+function messageOf(error: unknown): string | undefined {
+  return error instanceof ApiError
+    ? error.detail
+    : (error as Error | undefined)?.message
+}
+
 async function loadLogs(nextPage = 1) {
   loading.value = true
   try {
@@ -79,7 +113,7 @@ async function loadLogs(nextPage = 1) {
   catch (e: unknown) {
     logs.value = []
     total.value = 0
-    toast.danger((e as Error)?.message || t('component.profile.login_logs.err_load_failed'))
+    toast.danger(messageOf(e) || t('component.profile.login_logs.err_load_failed'))
   }
   finally {
     loading.value = false
@@ -170,24 +204,24 @@ onMounted(() => loadLogs())
 .pf-log-grid {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--xh-space-2);
 }
 
 /* 紧凑两行条目：左图标 + 中间（状态/消息 + 设备信息）+ 右侧时间 */
 .pf-log-row {
-  padding: 9px 14px;
+  padding: var(--xh-space-2) var(--xh-space-3);
 }
 
 .pf-log-message {
-  color: var(--text-secondary);
-  font-size: 12px;
+  color: var(--xh-fg-muted);
+  font-size: var(--xh-font-size-xs);
 }
 
 .pf-log-time {
   flex-shrink: 0;
   align-self: center;
-  color: var(--text-secondary);
-  font-size: 12.5px;
+  color: var(--xh-fg-muted);
+  font-size: var(--xh-font-size-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

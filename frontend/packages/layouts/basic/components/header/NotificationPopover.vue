@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import type { Tone } from '@xihan-ui/core'
 import type { NotificationItem } from '~/stores'
@@ -30,10 +35,9 @@ import {
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NotificationContent } from '~/components'
-import { NOTIFICATION_TYPE_OPTIONS } from '~/constants'
-import { useEnumOptions } from '~/hooks'
 import { Icon } from '~/iconify'
 import { NotificationStatus, NotificationType } from '~/types/enums'
+import AppIconButton from '../AppIconButton.vue'
 
 defineOptions({ name: 'NotificationPopover' })
 
@@ -56,8 +60,23 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-// 通知类型标签：以后端枚举元数据为本地化单一事实源，切语言响应式重取，空回退静态常量
-const notificationTypeOptions = useEnumOptions('NotificationType', NOTIFICATION_TYPE_OPTIONS)
+// 通知类型标签走壳层文案（不调后端的枚举元数据接口）
+function typeLabel(type: NotificationType): string {
+  switch (type) {
+    case NotificationType.System:
+      return t('header.notification.type_system')
+    case NotificationType.Security:
+      return t('header.notification.type_security')
+    case NotificationType.Business:
+      return t('header.notification.type_business')
+    case NotificationType.Todo:
+      return t('header.notification.type_todo')
+    case NotificationType.Emergency:
+      return t('header.notification.type_emergency')
+    default:
+      return t('header.notification.type_default')
+  }
+}
 
 const showPopover = ref(false)
 const activeTab = ref('inbox')
@@ -86,9 +105,8 @@ function getTypeTag(type: NotificationType): Tone {
 }
 
 function getTypeInfo(type: NotificationType) {
-  const opt = notificationTypeOptions.value.find(o => o.value === type)
   return {
-    label: opt?.label ?? t('header.notification.type_default'),
+    label: typeLabel(type),
     type: getTypeTag(type),
   }
 }
@@ -151,16 +169,18 @@ function handleItemClick(item: NotificationItem) {
       <XhTooltipRoot>
         <XhTooltipTrigger as-child>
           <!-- 气泡只是描述，图标钮的名字自己给；未读数随名字一起念 -->
-          <XhPopoverTrigger class="xihan-icon-btn notification-btn mr-1" :aria-label="bellLabel">
-            <!-- 数字、99+、「零则收起」与贴角定位都归组件库算 -->
-            <XhBadge
-              size="sm"
-              tone="danger"
-              :count="props.unreadCount"
-              :label="t('header.notification.unread_label', { n: props.unreadCount })"
-            >
-              <Icon icon="lucide:bell" width="16" height="16" />
-            </XhBadge>
+          <XhPopoverTrigger as-child>
+            <AppIconButton class="mr-1" :aria-label="bellLabel">
+              <!-- 数字、99+、「零则收起」与贴角定位都归组件库算 -->
+              <XhBadge
+                size="sm"
+                tone="danger"
+                :count="props.unreadCount"
+                :label="t('header.notification.unread_label', { n: props.unreadCount })"
+              >
+                <Icon icon="lucide:bell" width="16" height="16" />
+              </XhBadge>
+            </AppIconButton>
           </XhPopoverTrigger>
         </XhTooltipTrigger>
         <XhTooltipPositioner>
@@ -203,9 +223,11 @@ function handleItemClick(item: NotificationItem) {
           </div>
 
           <div class="notification-stage">
-            <div v-if="props.loading" class="notification-loading">
-              <XhSpinner :label="t('header.notification.title')" />
-            </div>
+            <Transition name="app-fade">
+              <div v-if="props.loading" class="notification-loading">
+                <XhSpinner :label="t('header.notification.title')" />
+              </div>
+            </Transition>
             <XhTabsRoot v-model:value="activeTab" variant="line" size="sm" class="notification-tabs">
               <XhTabsList>
                 <XhTabsTrigger value="inbox">
@@ -357,7 +379,7 @@ function handleItemClick(item: NotificationItem) {
 /*
  * 浮层的面、描边、圆角、投影、层级与进出场都由 popover 皮肤给，这里只调它开放的几个令牌：
  * 内缩归零（头、尾、列表各自带内缩），限高交给内部那块滚动区，
- * 面板本身不滚——滚的话头尾会跟着走。
+ * 面板本身不滚——滚的话头尾会跟着走
  */
 .notification-panel {
   --xh-popover-px: 0;
@@ -374,19 +396,19 @@ function handleItemClick(item: NotificationItem) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px 6px;
+  padding: var(--xh-space-3) var(--xh-space-4) var(--xh-space-1_5);
 }
 
 .notification-panel-title {
-  font-size: 14px;
+  font-size: var(--xh-font-size-md);
   font-weight: 600;
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
 }
 
 .notification-panel-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--xh-space-2);
 }
 
 .notification-header-btn {
@@ -397,38 +419,40 @@ function handleItemClick(item: NotificationItem) {
   height: 26px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--xh-shape-control);
   background: transparent;
-  color: hsl(var(--muted-foreground));
+  color: var(--xh-fg-muted);
   cursor: pointer;
-  transition: all var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
+  transition:
+    background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
+    color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
 }
 
 .notification-header-btn:hover {
-  background: hsl(var(--accent));
-  color: hsl(var(--foreground));
+  background: var(--xh-bg-subtle-hover);
+  color: var(--xh-fg-default);
 }
 
 .notification-tabs {
-  padding: 0 4px;
+  padding: 0 var(--xh-space-1);
 }
 
 .notification-tabs :deep([data-scope='tabs'][data-part='list']) {
-  padding: 0 12px;
+  padding: 0 var(--xh-space-3);
 }
 
 .notification-empty {
-  padding: 32px 0;
+  padding: var(--xh-space-8) 0;
 }
 
 .notification-item {
   display: flex;
-  gap: 10px;
+  gap: var(--xh-space-2_5);
   align-items: flex-start;
-  padding: 10px 16px;
+  padding: var(--xh-space-2_5) var(--xh-space-4);
   cursor: pointer;
   transition: background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  border-bottom: 1px solid hsl(var(--border) / 50%);
+  border-bottom: 1px solid color-mix(in srgb, var(--xh-border-default) 50%, transparent);
 }
 
 .notification-item:last-child {
@@ -436,11 +460,11 @@ function handleItemClick(item: NotificationItem) {
 }
 
 .notification-item:hover {
-  background: hsl(var(--accent) / 60%);
+  background: color-mix(in srgb, var(--xh-bg-subtle-hover) 60%, transparent);
 }
 
 .notification-item--unread {
-  background: hsl(var(--primary) / 4%);
+  background: color-mix(in srgb, var(--xh-fg-brand) 4%, transparent);
 }
 
 .notification-item-dot {
@@ -453,7 +477,7 @@ function handleItemClick(item: NotificationItem) {
 }
 
 .notification-item-dot--active {
-  background: hsl(var(--primary));
+  background: var(--xh-bg-brand);
 }
 
 .notification-item-body {
@@ -465,15 +489,15 @@ function handleItemClick(item: NotificationItem) {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--xh-space-2);
 }
 
 .notification-item-title {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--xh-font-size-sm);
   font-weight: 500;
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
   line-height: 1.45;
   white-space: normal;
   word-break: break-word;
@@ -488,8 +512,8 @@ function handleItemClick(item: NotificationItem) {
   margin-top: 4px;
   max-height: 96px;
   overflow: hidden;
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
+  font-size: var(--xh-font-size-xs);
+  color: var(--xh-fg-muted);
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
@@ -500,20 +524,20 @@ function handleItemClick(item: NotificationItem) {
   align-items: center;
   justify-content: space-between;
   margin-top: 4px;
-  gap: 8px;
+  gap: var(--xh-space-2);
 }
 
 .notification-item-time {
-  font-size: 11px;
-  color: hsl(var(--muted-foreground) / 70%);
+  font-size: var(--xh-font-size-xs);
+  color: color-mix(in srgb, var(--xh-fg-muted) 70%, transparent);
 }
 
 .notification-panel-footer {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px;
-  background: hsl(var(--muted) / 25%);
-  border-top: 1px solid hsl(var(--border));
+  padding: var(--xh-space-2);
+  background: color-mix(in srgb, var(--xh-bg-muted) 25%, transparent);
+  border-top: 1px solid var(--xh-border-default);
 }
 </style>

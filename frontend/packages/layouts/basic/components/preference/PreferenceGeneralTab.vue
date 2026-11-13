@@ -1,11 +1,15 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script setup lang="ts">
 import type { useAppStore } from '~/stores'
 import { XhSwitch } from '@xihan-ui/vue'
 import { useI18n } from 'vue-i18n'
-import { XNumberInput } from '~/components'
+import { XHelpTip as PrefTip, XNumberInput } from '~/components'
 import LocaleSwitcher from '~/components/common/LocaleSwitcher.vue'
 import TimezoneSwitcher from '~/components/common/TimezoneSwitcher.vue'
-import PrefTip from './PrefTip.vue'
 
 defineOptions({ name: 'PreferenceGeneralTab' })
 const props = defineProps<{ appStore: ReturnType<typeof useAppStore> }>()

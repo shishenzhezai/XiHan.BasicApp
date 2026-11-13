@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { Size } from '@xihan-ui/core'
 import {
@@ -32,7 +37,9 @@ withDefaults(defineProps<{
 // 字段挂来的 id 与 aria-* 转交给输入框，见 control-attrs.ts
 const { attrs, controlAttrs } = useControlAttrs()
 
-const value = defineModel<string[]>('value', { default: () => [] })
+const value = defineModel<string[]>('value', {
+  default: () => [],
+})
 </script>
 
 <template>

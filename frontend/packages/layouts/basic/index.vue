@@ -1,6 +1,12 @@
+<!--
+  Copyright (c) 2021-Present XiHanFun and contributors.
+  Licensed under the MIT License. See LICENSE in the project root for license information.
+-->
+
 <script lang="ts" setup>
 import type { SplitterPanelProps, SplitterSizesChangeDetails } from '@xihan-ui/headless'
 import {
+  XhButton,
   XhScrollAreaContent,
   XhScrollAreaCorner,
   XhScrollAreaRoot,
@@ -12,16 +18,18 @@ import {
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { XDropdown } from '~/components'
+import { XDropdown, XIconButton } from '~/components'
 import { setupContainerTransform } from '~/composables/useContainerTransform'
 import { FOUNDATION_PROJECTS } from '~/constants'
 import { useRefresh, useTheme } from '~/hooks'
 import { Icon } from '~/iconify'
 import { useShellExtensions, useSplitViewStore, useTabbarStore } from '~/stores'
+import AppBackTop from './components/AppBackTop.vue'
 import AppFavorites from './components/AppFavorites.vue'
 import AppFloatToolbar from './components/AppFloatToolbar.vue'
 import AppGlobalSearch from './components/AppGlobalSearch.vue'
 import AppHeader from './components/AppHeader.vue'
+import AppIconButton from './components/AppIconButton.vue'
 import AppPreferenceDrawer from './components/AppPreferenceDrawer.vue'
 import AppSidebar from './components/AppSidebar.vue'
 import AppTabbar from './components/AppTabbar.vue'
@@ -30,8 +38,6 @@ import ImpersonationBanner from './components/ImpersonationBanner.vue'
 import NotificationBanner from './components/NotificationBanner.vue'
 import NotificationGate from './components/NotificationGate.vue'
 import SplitPane from './components/SplitPane.vue'
-import XihanBackTop from './components/XihanBackTop.vue'
-import XihanIconButton from './components/XihanIconButton.vue'
 import { openTabInNewWindow, useLayoutShellAdapter } from './composables'
 import { useCheckUpdates } from './composables/use-check-updates'
 import { useSignalRIntegration } from './composables/use-signalr-integration'
@@ -62,7 +68,9 @@ const shellOverlays = computed(() => shellExtensions.flatMap(extension => extens
 useCheckUpdates()
 
 // 容器变形转场：点击的行/按钮「长大」成弹窗、关闭收回原位（跟随「页面切换动画」偏好）
-setupContainerTransform({ enabled: () => shell.appStore.transitionEnable })
+setupContainerTransform({
+  enabled: () => shell.appStore.transitionEnable,
+})
 
 // 仅当「当前路由 === 分屏锚定标签」且视口足够宽时显示分屏（右标签已并入、从标签栏隐藏）；
 // 小屏禁用分屏（store 会自动关闭，此处 canSplit 再兜一道防抖动）
@@ -96,14 +104,18 @@ const splitPanels: SplitterPanelProps[] = [
 
 /** 受控布局：DOM 顺序恒为「锚定块、分隔条、副块」，reversed 时锚定块的占比取视觉右侧那一份 */
 const splitSizes = computed(() => {
-  const anchor = (splitView.reversed ? 1 - splitView.ratio : splitView.ratio) * 100
+  const anchor = (splitView.reversed
+    ? 1 - splitView.ratio
+    : splitView.ratio) * 100
   return [anchor, 100 - anchor]
 })
 
 /** 分隔条推动（拖拽或方向键）后回写视觉左侧占比 */
 function onSplitSizesChange(details: SplitterSizesChangeDetails): void {
   const anchor = (details.sizes[0] ?? 50) / 100
-  splitView.setRatio(splitView.reversed ? 1 - anchor : anchor)
+  splitView.setRatio(splitView.reversed
+    ? 1 - anchor
+    : anchor)
 }
 
 // ── 分割线悬浮工具组（左右页面各自的替换/刷新/新窗口，分组显示）────
@@ -111,23 +123,32 @@ const splitPaneRef = ref<InstanceType<typeof SplitPane> | null>(null)
 const { refresh: refreshCurrentTab } = useRefresh()
 
 function trTab(title: string): string {
-  return te(title) ? t(title) : title
+  return te(title)
+    ? t(title)
+    : title
 }
 
 /** 可替换为的标签：其它已打开标签（排除分屏中的两个页面） */
 const splitTabOptions = computed(() =>
   tabbarStore.tabs
     .filter(item => item.path !== splitView.leftPath && item.path !== splitView.rightPath)
-    .map(item => ({ key: item.path, label: trTab(item.title) })),
+    .map(item => ({
+      key: item.path,
+      label: trTab(item.title),
+    })),
 )
 
 /** 视觉侧 → 是否为锚定 pane（锚定默认在左，reversed 后在右） */
 function sideIsAnchor(side: 'left' | 'right'): boolean {
-  return side === 'left' ? !splitView.reversed : splitView.reversed
+  return side === 'left'
+    ? !splitView.reversed
+    : splitView.reversed
 }
 
 function sidePath(side: 'left' | 'right'): string {
-  return sideIsAnchor(side) ? splitView.leftPath : splitView.rightPath
+  return sideIsAnchor(side)
+    ? splitView.leftPath
+    : splitView.rightPath
 }
 
 /** 替换某一侧页面：锚定侧需导航（watcher 在路由抵达时对齐）；副侧直接换渲染组件 */
@@ -158,8 +179,8 @@ function onSideOpen(side: 'left' | 'right'): void {
 }
 
 /**
- * 工具组不在分隔条里，按下冒泡不到它：手柄、标签与留白处按下时把这一下原样转交给分隔条，照旧能拖。
- * 按钮自己拦了 pointerdown，点按钮不会顺带拖动
+ * 工具组上的按下转交给分隔条，照旧能拖
+ * 工具组不在分隔条里，冒泡不到它；按钮自己拦了 pointerdown，点按钮不会顺带拖动
  */
 function forwardSplitDrag(event: PointerEvent): void {
   const divider = splitRowRef.value?.querySelector<HTMLElement>('[data-scope="splitter"][data-part="resize-trigger"]')
@@ -171,11 +192,14 @@ function forwardSplitDrag(event: PointerEvent): void {
 }
 
 // ── 左右互换（收缩成页面大图标 → 图标交叉飞行 → 展开为交换后内容）──
-// 互换 = 翻转视觉顺序（CSS order），两侧组件实例原地保留——不导航、不重挂载、不刷新。
+// 互换 = 翻转视觉顺序（CSS order），两侧组件实例原地保留——不导航、不重挂载、不刷新
 // shrink：两屏向中心收缩淡出、各自中央弹出页面大图标 → fly：两枚图标互飞对方位置
 // →（翻转 order，幕后瞬时完成）→ expand：图标弹出消失、两屏展开
 const swapPhase = ref<'idle' | 'shrink' | 'fly' | 'expand'>('idle')
-const swapCenters = ref({ left: { x: 0, y: 0 }, right: { x: 0, y: 0 } })
+const swapCenters = ref({
+  left: { x: 0, y: 0 },
+  right: { x: 0, y: 0 },
+})
 const swapIcons = ref({ left: 'lucide:file', right: 'lucide:file' })
 
 function resolveTabIcon(path: string): string {
@@ -183,7 +207,9 @@ function resolveTabIcon(path: string): string {
   if (!icon) {
     return 'lucide:file'
   }
-  return icon.includes(':') ? icon : `lucide:${icon}`
+  return icon.includes(':')
+    ? icon
+    : `lucide:${icon}`
 }
 
 /** 取 pane 中心点（相对分屏行），作为图标的停靠/飞行坐标 */
@@ -198,11 +224,15 @@ function paneCenter(selector: string): { x: number, y: number } {
   return { x: rect.left - rowRect.left + rect.width / 2, y: rect.top - rowRect.top + rect.height / 2 }
 }
 
-/** 图标位置：shrink 停在本侧中心，fly/expand 飞到对侧中心（transition 负责插值飞行） */
+/** 图标位置：shrink 停在本侧中心，fly / expand 飞到对侧中心 */
 function swapIconTransform(side: 'left' | 'right'): string {
   const own = swapCenters.value[side]
-  const other = swapCenters.value[side === 'left' ? 'right' : 'left']
-  const pos = swapPhase.value === 'shrink' ? own : other
+  const other = swapCenters.value[side === 'left'
+    ? 'right'
+    : 'left']
+  const pos = swapPhase.value === 'shrink'
+    ? own
+    : other
   return `translate(${pos.x}px, ${pos.y}px)`
 }
 
@@ -243,11 +273,17 @@ const appName = __APP_NAME__
 
 const sidebarForceDark = computed(() => shell.appStore.sidebarDark && !isDark.value)
 const headerForceDark = computed(() => shell.appStore.headerDark && !isDark.value)
-const sidebarTheme = computed(() => (isDark.value || shell.appStore.sidebarDark ? 'dark' : 'light'))
+const sidebarTheme = computed(() => (isDark.value || shell.appStore.sidebarDark
+  ? 'dark'
+  : 'light'))
 const sidebarSubTheme = computed(() =>
-  isDark.value || shell.appStore.sidebarSubDark ? 'dark' : 'light',
+  isDark.value || shell.appStore.sidebarSubDark
+    ? 'dark'
+    : 'light',
 )
-const headerTheme = computed(() => (isDark.value || shell.appStore.headerDark ? 'dark' : 'light'))
+const headerTheme = computed(() => (isDark.value || shell.appStore.headerDark
+  ? 'dark'
+  : 'light'))
 
 // 顶栏开关收起侧栏、内容最大化都不卸载侧栏：它照原宽度整块滑出画面，
 // 是否露出由 show-sidebar 决定，见 AppSidebar 的 stowed
@@ -296,9 +332,9 @@ const sidebarEnableState = computed(
     </div>
 
     <!-- ==================== Main Content ==================== -->
-    <div class="flex flex-1 flex-col overflow-hidden transition-all duration-300 ease-in">
-      <!-- Header + Tabbar wrapper -->
-      <div :style="shell.headerWrapperStyle.value">
+    <div class="flex flex-1 flex-col overflow-hidden">
+      <!-- Header + Tabbar wrapper：固定顶栏的位置与宽度随侧栏收放同步过渡 -->
+      <div class="layout-motion" :style="shell.headerWrapperStyle.value">
         <!-- Header -->
         <!-- 内容最大化时顶栏带着标签栏用负 margin-top 滑出画面（200ms），滑出后打 inert
              退出键盘与读屏；不用 v-show，否则只能一帧消失 -->
@@ -312,7 +348,7 @@ const sidebarEnableState = computed(
             right: !shell.isSideMode.value ? 0 : undefined,
             marginTop: shell.contentMaximized.value ? `-${shell.headerHeight.value}px` : '0',
           }"
-          class="top-0 flex w-full flex-[0_0_auto] items-center border-b border-border bg-header pl-2 transition-[margin-top] duration-200"
+          class="layout-motion top-0 flex w-full flex-[0_0_auto] items-center border-b border-border bg-header pl-2"
         >
           <!-- Logo in header (for header-nav / mixed-nav / mobile) -->
           <div
@@ -328,7 +364,7 @@ const sidebarEnableState = computed(
           </div>
 
           <!-- Toggle sidebar button -->
-          <XihanIconButton
+          <AppIconButton
             v-if="shell.showHeaderToggleButton.value"
             class="my-0 mr-1"
             :tooltip="shell.showSider.value ? t('header.toolbar.sidebar_collapse') : t('header.toolbar.sidebar_expand')"
@@ -344,7 +380,7 @@ const sidebarEnableState = computed(
                 />
               </Transition>
             </span>
-          </XihanIconButton>
+          </AppIconButton>
 
           <!-- 收藏夹（收藏常用菜单，跨端同步；可在偏好设置中开关） -->
           <AppFavorites v-if="shell.appStore.widgetFavorites" />
@@ -374,7 +410,7 @@ const sidebarEnableState = computed(
       </div>
 
       <!-- Page content -->
-      <div class="flex min-h-0 flex-1 flex-col overflow-hidden transition-[margin-top] duration-200" :style="shell.contentStyle.value">
+      <div class="layout-motion flex min-h-0 flex-1 flex-col overflow-hidden" :style="shell.contentStyle.value">
         <!-- 通知横幅：置于正文容器内（容器已按固定顶栏做 margin-top 让位），
              紧贴标签栏下方、块级推下页面内容；放容器外会被固定顶栏遮住并顶出空白条 -->
         <ImpersonationBanner />
@@ -459,48 +495,36 @@ const sidebarEnableState = computed(
                 :style="{ order: 2 }"
               />
 
-              <!-- 分割线悬浮工具组：左/右页面各自的替换、刷新、新窗口 + 中部共享操作。
-                   放在分隔条外面：分隔条是 role=separator，子孙对读屏一律按展示处理，按钮放进去就没人念得到。
+              <!-- 分割线悬浮工具组：左/右页面各自的替换、刷新、新窗口 + 中部共享操作
+                   放在分隔条外面：分隔条是 role=separator，子孙对读屏一律按展示处理，按钮放进去就没人念得到
                    这里是排在分隔条后面的一个零宽锚点，工具组从它那儿居中压在分隔条上 -->
               <div class="split-tools-anchor" :style="{ order: 2 }">
                 <div class="split-tools" @pointerdown="forwardSplitDrag">
                   <span class="split-tools__label">{{ t('tabbar.split_left_label') }}</span>
                   <XDropdown :options="splitTabOptions" placement="bottom-start" @select="(key: string) => onSideSelect('left', key)">
-                    <button type="button" class="split-tools__btn" :title="t('tabbar.split_switch_left')" :aria-label="t('tabbar.split_switch_left')" @pointerdown.stop>
+                    <XhButton variant="ghost" size="sm" icon-only class="split-tools__btn" :aria-label="t('tabbar.split_switch_left')" @pointerdown.stop>
                       <Icon icon="lucide:replace" width="16" height="16" />
-                    </button>
+                    </XhButton>
                   </XDropdown>
-                  <button type="button" class="split-tools__btn" :title="t('tabbar.split_reload_left')" @pointerdown.stop @click="onSideReload('left')">
-                    <Icon icon="lucide:rotate-cw" width="16" height="16" />
-                  </button>
-                  <button type="button" class="split-tools__btn" :title="t('tabbar.split_open_left')" @pointerdown.stop @click="onSideOpen('left')">
-                    <Icon icon="lucide:external-link" width="16" height="16" />
-                  </button>
+                  <XIconButton icon="lucide:rotate-cw" :label="t('tabbar.split_reload_left')" class="split-tools__btn" @pointerdown.stop @click="onSideReload('left')" />
+                  <XIconButton icon="lucide:external-link" :label="t('tabbar.split_open_left')" class="split-tools__btn" @pointerdown.stop @click="onSideOpen('left')" />
 
                   <span class="split-tools__sep" />
                   <span class="split-tools__grip">
                     <Icon icon="lucide:grip-vertical" width="16" height="16" />
                   </span>
-                  <button type="button" class="split-tools__btn" :title="t('tabbar.split_swap')" @pointerdown.stop @click="swapSplitPanes">
-                    <Icon icon="lucide:arrow-left-right" width="16" height="16" />
-                  </button>
-                  <button type="button" class="split-tools__btn split-tools__btn--close" :title="t('tabbar.split_close')" @pointerdown.stop @click="splitView.close()">
-                    <Icon icon="lucide:x" width="17" height="17" />
-                  </button>
+                  <XIconButton icon="lucide:arrow-left-right" :label="t('tabbar.split_swap')" class="split-tools__btn" @pointerdown.stop @click="swapSplitPanes" />
+                  <XIconButton icon="lucide:x" :label="t('tabbar.split_close')" class="split-tools__btn" @pointerdown.stop @click="splitView.close()" />
                   <span class="split-tools__sep" />
 
                   <span class="split-tools__label">{{ t('tabbar.split_right_label') }}</span>
                   <XDropdown :options="splitTabOptions" placement="bottom-start" @select="(key: string) => onSideSelect('right', key)">
-                    <button type="button" class="split-tools__btn" :title="t('tabbar.split_switch_right')" :aria-label="t('tabbar.split_switch_right')" @pointerdown.stop>
+                    <XhButton variant="ghost" size="sm" icon-only class="split-tools__btn" :aria-label="t('tabbar.split_switch_right')" @pointerdown.stop>
                       <Icon icon="lucide:replace" width="16" height="16" />
-                    </button>
+                    </XhButton>
                   </XDropdown>
-                  <button type="button" class="split-tools__btn" :title="t('tabbar.split_reload_right')" @pointerdown.stop @click="onSideReload('right')">
-                    <Icon icon="lucide:rotate-cw" width="16" height="16" />
-                  </button>
-                  <button type="button" class="split-tools__btn" :title="t('tabbar.split_open_right')" @pointerdown.stop @click="onSideOpen('right')">
-                    <Icon icon="lucide:external-link" width="16" height="16" />
-                  </button>
+                  <XIconButton icon="lucide:rotate-cw" :label="t('tabbar.split_reload_right')" class="split-tools__btn" @pointerdown.stop @click="onSideReload('right')" />
+                  <XIconButton icon="lucide:external-link" :label="t('tabbar.split_open_right')" class="split-tools__btn" @pointerdown.stop @click="onSideOpen('right')" />
                 </div>
               </div>
 
@@ -550,7 +574,7 @@ const sidebarEnableState = computed(
           width: shell.footerWidth.value,
           zIndex: shell.appStore.footerFixed ? 199 : undefined,
         }"
-        class="footer-bar bottom-0 flex w-full border-t border-border bg-background text-xs text-muted-foreground transition-all duration-200"
+        class="footer-bar layout-motion bottom-0 flex w-full border-t border-border bg-background text-xs text-muted-foreground"
         :class="shell.isMobile.value ? 'flex-col items-center justify-center gap-0.5 px-3 py-1' : 'flex-row items-center px-4'"
       >
         <!-- Left: Dev version info -->
@@ -600,7 +624,7 @@ const sidebarEnableState = computed(
     <!-- 壳层扩展浮层（可选模块注册的抽屉/全局对话框） -->
     <component :is="overlay" v-for="(overlay, index) in shellOverlays" :key="index" />
     <AppTabOverview />
-    <XihanBackTop />
+    <AppBackTop />
 
     <!-- 通知展示分级：登录后弹窗 + 强制阅读拦截（teleport 到 body，位置不敏感） -->
     <NotificationGate />
@@ -626,12 +650,12 @@ const sidebarEnableState = computed(
 
 /* 分屏分隔条：配色经组件库皮肤的自定义属性接入本站主题色 */
 .split-divider {
-  --xh-splitter-trigger-bg: hsl(var(--border));
-  --xh-splitter-trigger-bg-hover: hsl(var(--primary) / 50%);
-  --xh-splitter-trigger-bg-dragging: hsl(var(--primary) / 50%);
+  --xh-splitter-trigger-bg: var(--xh-border-default);
+  --xh-splitter-trigger-bg-hover: color-mix(in srgb, var(--xh-fg-brand) 50%, transparent);
+  --xh-splitter-trigger-bg-dragging: color-mix(in srgb, var(--xh-fg-brand) 50%, transparent);
 }
 
-/* 工具组的锚点：零宽的一列，紧跟分隔条，再往回拉半条分隔条宽——正好落在分隔条中线上。
+/* 工具组的锚点：零宽的一列，紧跟分隔条，再往回拉半条分隔条宽——正好落在分隔条中线上
    两侧外边距一负一正、合计为零，不占面板的宽度；逻辑方向属性让 rtl（左右互换）下照样对齐 */
 .split-tools-anchor {
   position: relative;
@@ -640,22 +664,22 @@ const sidebarEnableState = computed(
   margin-inline: calc(var(--xh-splitter-trigger-thickness) / -2) calc(var(--xh-splitter-trigger-thickness) / 2);
 }
 
-/* 分割线悬浮工具组：垂直胶囊，悬浮在分隔条中央，不占两侧空间。
+/* 分割线悬浮工具组：垂直胶囊，悬浮在分隔条中央，不占两侧空间
    默认隐藏，悬停分割线或工具组自身、分隔条获得焦点、工具组内有焦点或拖拽中才显示 */
 .split-tools {
   position: absolute;
   top: 50%;
-  left: 0;
+  inset-inline-start: 0;
   z-index: 21;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 9px 5px;
-  border-radius: 9999px;
-  background: hsl(var(--background));
-  border: 1px solid hsl(var(--border));
-  box-shadow: 0 6px 22px hsl(var(--foreground) / 12%);
+  gap: var(--xh-space-0_5);
+  padding: var(--xh-space-2) var(--xh-space-1);
+  border-radius: var(--xh-shape-pill);
+  background: var(--xh-bg-surface);
+  border: 1px solid var(--xh-border-default);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--xh-fg-default) 12%, transparent);
   transform: translate(-50%, -50%);
   cursor: col-resize;
   opacity: 0;
@@ -671,10 +695,10 @@ const sidebarEnableState = computed(
 
 /* 左/右分组小标签 */
 .split-tools__label {
-  padding: 2px 0;
-  font-size: 12px;
+  padding: var(--xh-space-0_5) 0;
+  font-size: var(--xh-font-size-xs);
   line-height: 1;
-  color: hsl(var(--muted-foreground));
+  color: var(--xh-fg-muted);
   user-select: none;
 }
 
@@ -683,41 +707,20 @@ const sidebarEnableState = computed(
   width: 20px;
   height: 1px;
   margin: 4px 0;
-  background: hsl(var(--border));
+  background: var(--xh-border-default);
 }
 
 /* 拖拽手柄：按下由工具组转交给分隔条，工具组里也能拖 */
 .split-tools__grip {
   display: inline-flex;
-  padding: 2px 0;
-  color: hsl(var(--muted-foreground));
+  padding: var(--xh-space-0_5) 0;
+  color: var(--xh-fg-muted);
   cursor: col-resize;
 }
 
+/* 工具组里的钮是组件库的纯图标 ghost 钮；正方盒排在竖直胶囊里取圆形，经按钮的公开槽给 */
 .split-tools__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 9999px;
-  background: transparent;
-  color: hsl(var(--foreground) / 65%);
-  cursor: pointer;
-  transition:
-    background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
-    color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-}
-
-.split-tools__btn:hover {
-  background: hsl(var(--accent));
-  color: hsl(var(--foreground));
-}
-
-.split-tools__btn--close:hover {
-  background: hsl(var(--destructive) / 12%);
-  color: hsl(var(--destructive));
+  --xh-button-radius: var(--xh-shape-circle);
 }
 
 /* 拖拽遮罩：覆盖整个分屏行，拖拽期间接管指针避免卡顿 */
@@ -748,7 +751,7 @@ const sidebarEnableState = computed(
    内层卡片（__card）负责弹入/消散动画——分层避免 animation 覆盖 transform 定位 */
 .swap-icon {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 0;
   z-index: 22;
   pointer-events: none;
@@ -765,11 +768,11 @@ const sidebarEnableState = computed(
   justify-content: center;
   width: 64px;
   height: 64px;
-  border-radius: 16px;
-  background: hsl(var(--background));
-  border: 1px solid hsl(var(--border));
-  box-shadow: 0 12px 32px hsl(var(--foreground) / 15%);
-  color: hsl(var(--primary));
+  border-radius: calc(var(--xh-shape-control) * 2);
+  background: var(--xh-bg-surface);
+  border: 1px solid var(--xh-border-default);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--xh-fg-default) 15%, transparent);
+  color: var(--xh-fg-brand);
 }
 
 .swap-icon__card.is-in {
@@ -809,11 +812,11 @@ const sidebarEnableState = computed(
 }
 
 .footer-bar {
-  gap: 8px;
+  gap: var(--xh-space-2);
 }
 
 .footer-bar.flex-col {
-  gap: 4px;
+  gap: var(--xh-space-1);
 }
 
 .footer-section-left {
@@ -835,7 +838,7 @@ const sidebarEnableState = computed(
 }
 
 .footer-bar :deep(a) {
-  color: hsl(var(--foreground));
+  color: var(--xh-fg-default);
   text-decoration: none;
 }
 </style>

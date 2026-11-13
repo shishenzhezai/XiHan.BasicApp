@@ -1,0 +1,279 @@
+// Copyright (c) 2021-Present XiHanFun and contributors.
+// Licensed under the MIT License. See LICENSE in the project root for license information.
+
+using Microsoft.Extensions.VectorData;
+using Scalar.AspNetCore;
+using XiHan.BasicApp.Access;
+using XiHan.BasicApp.AI;
+using XiHan.BasicApp.Auditing;
+using XiHan.BasicApp.Chat;
+using XiHan.BasicApp.CodeGeneration;
+using XiHan.BasicApp.Contracts;
+using XiHan.BasicApp.Files;
+using XiHan.BasicApp.Host.Endpoints;
+using XiHan.BasicApp.Identity;
+using XiHan.BasicApp.Identity.Infrastructure.External;
+using XiHan.BasicApp.Maintenance;
+using XiHan.BasicApp.Notification;
+using XiHan.BasicApp.Notification.Infrastructure.Telegram;
+using XiHan.BasicApp.OpenPlatform;
+using XiHan.BasicApp.OpenPlatform.Infrastructure;
+using XiHan.BasicApp.OpenPlatform.Infrastructure.OAuth;
+using XiHan.BasicApp.Printing;
+using XiHan.BasicApp.Runtime;
+using XiHan.BasicApp.Runtime.Middleware;
+using XiHan.BasicApp.Runtime.Persistence;
+using XiHan.BasicApp.Organization;
+using XiHan.BasicApp.Realtime;
+using XiHan.BasicApp.Settings;
+using XiHan.BasicApp.Tenancy;
+using XiHan.BasicApp.Workbench;
+using XiHan.BasicApp.Workflow;
+using XiHan.Framework.AI.OpenAI;
+using XiHan.Framework.AI.VectorData;
+using XiHan.Framework.Auditing.Database;
+using XiHan.Framework.Caching.Hybrid;
+using XiHan.Framework.Caching.Redis;
+using XiHan.Framework.Hosting.AspNetCore;
+using XiHan.Framework.Hosting.AspNetCore.Blobs;
+using XiHan.Framework.Hosting.AspNetCore.Endpoints;
+using XiHan.Framework.Localization.Database;
+using XiHan.Framework.Messaging.Abstractions.Outbox;
+using XiHan.Framework.Messaging.RabbitMQ;
+using XiHan.Framework.MultiTenancy.Database;
+using XiHan.Framework.Persistence.SqlSugar;
+using XiHan.Framework.Profiles.Full;
+using XiHan.Framework.Protocols.CloudEvents.Inbound;
+using XiHan.Framework.Protocols.Grpc.Services;
+using XiHan.Framework.Protocols.Http.OpenApi;
+using XiHan.Framework.Protocols.Http.Routing;
+using XiHan.Framework.Protocols.Mcp.Transports;
+using XiHan.Framework.Scheduling.Database;
+using XiHan.Framework.Workflow.Database;
+using XiHan.Framework.Security.Database;
+using XiHan.Framework.Security.Ip2Region;
+using XiHan.Framework.Security.Jwt;
+
+namespace XiHan.BasicApp.Host;
+
+/// <summary>
+/// 宿主的装配与端点映射
+/// </summary>
+/// <remarks>
+/// 方案 5.13：Full Profile + 显式 Provider + 全部能力包，可选模块按 <see cref="HostModules"/> 的开关装配，Redis 与 RabbitMQ 按 <see cref="HostProviders"/> 配了连接才装；端点按固定顺序映射。测试工程经 <see cref="Create"/> 复用同一份装配
+/// </remarks>
+public static class BasicAppHost
+{
+    /// <summary>
+    /// 建应用：装配框架与能力包、映射端点，但不启动
+    /// </summary>
+    /// <param name="args">命令行参数</param>
+    /// <param name="configure">在 <c>Build()</c> 之前执行，供测试换成 TestServer 并注入配置</param>
+    /// <param name="configureApp">在 <c>UseXiHan()</c> 之前执行，供要排在内核桥接之前的中间件（静态文件、ASP.NET Core 认证）接入</param>
+    public static WebApplication Create(string[] args, Action<WebApplicationBuilder>? configure = null, Action<WebApplication>? configureApp = null)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        var builder = WebApplication.CreateBuilder(args);
+        // 宿主自己的端点返回类型走源生成序列化；操作的请求 / 响应由各包的 JsonContext 经登记表处理，不经这里
+        builder.Services.ConfigureHttpJsonOptions(static options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, HostJsonContext.Default));
+        // 先让调用方改配置与服务：AddXiHan 在这一步就读配置、装配特性
+        configure?.Invoke(builder);
+
+        // 可选模块的开关在调用方改完配置之后读（测试可以关掉模块）
+        var modules = HostModules.FromConfiguration(builder.Configuration);
+        // 分布式 Provider 同样在调用方改完配置之后判定：配了连接才装，没配即内存实现
+        var providers = HostProviders.FromConfiguration(builder.Configuration);
+
+        // 反向代理的转发头与跨域：配置写错启动即报错；跨域没配来源即不启用（只能同源访问）
+        var forwarded = ForwardedHeadersSettings.FromConfiguration(builder.Configuration);
+        builder.Services.Configure<ForwardedHeadersOptions>(forwarded.Apply);
+        var cors = CorsSettings.FromConfiguration(builder.Configuration);
+        if (cors.Enabled)
+        {
+            builder.Services.AddCors(options => options.AddDefaultPolicy(cors.Apply));
+        }
+
+        builder.AddXiHan(xihan =>
+        {
+            xihan
+            .UseFullProfile()
+            // 方式一：回调设库类型、连接串、AopEvents（操作人、差异日志）与 snake_case 命名；协议约定由框架随后施加。全审计实体的写入带差异日志（ADR-0044）
+            .UseFeature(new SqlSugarPersistenceFeature(SqlSugarRuntime.ConfigureWith(builder.Configuration)) { DiffLog = DiffLogBuffer.IsLogged })
+            .UseFeature<JwtSecurityFeature>()
+            // IP 归属地：宿主带的 IpDatabases/ip2region_v4.xdb 与 v6.xdb（会话的登录地点、操作日志的归属地、访问策略的地理条件）
+            .UseFeature<Ip2RegionSecurityFeature>()
+            .UseFeature<DatabaseMultiTenancyFeature>()
+            .UseFeature<DatabaseSecurityFeature>()
+            .UseFeature<DatabaseAuditingFeature>()
+            .UseFeature<DatabaseSchedulingFeature>()
+            // 工作流的数据库实现恒装，顶替 Full Profile 的内存实现：定义、实例、节点实例与书签按分区落表（租户四张随租户分库、平台四张在平台库），另有一张租约表
+            .UseFeature<DatabaseWorkflowFeature>()
+            // 运营覆盖的译文存平台库：同键同区域时数据库的翻译优先，其余照旧走各包嵌入的语言文件与回退链；同名消息目录按框架 ADR-0070 合并
+            .UseFeature<DatabaseLocalizationFeature>()
+            // 本地存储的签名地址由宿主代收发（Files 的存储配置用框架的命名存储实例，S3 兼容存储自己签名）
+            .UseFeature<HostedBlobUrlFeature>()
+            // 发件箱必装：领域事件与业务写入同事务派发
+            .UseFeature<OutboxFeature>()
+            .UseFeature<RuntimeFeature>()
+            .UseFeature<IdentityFeature>()
+            .UseFeature<TenancyFeature>()
+            .UseFeature<OrganizationFeature>()
+            .UseFeature<AccessFeature>()
+            .UseFeature<SettingsFeature>()
+            .UseFeature<FilesFeature>()
+            .UseFeature<NotificationFeature>()
+            .UseFeature<AuditingFeature>()
+            // 配了 Redis 即跨实例：SignalR 背板、共享的在线登记、广播断开连接（方案 N3 第二批）
+            .UseFeature(new RealtimeFeature(scaleOut: providers.Redis))
+            .UseFeature<MaintenanceFeature>()
+            .UseFeature<OpenPlatformFeature>();
+            if (providers.Redis)
+            {
+                // 显式 Provider 顶替 Full Profile 的内存缓存：ISharedCache、字节存储与分布式锁走 Redis，ICache 是本机 L1 + Redis L2，写入经 Redis 频道失效各实例的 L1
+                xihan.UseFeature<RedisCachingFeature>().UseFeature<HybridCachingFeature>();
+            }
+
+            if (providers.RabbitMQ)
+            {
+                // 显式 Provider 顶替内存代理：发件箱派发与 CloudEvents 的发布模式经 RabbitMQ，各实例按主题竞争消费
+                xihan.UseFeature<RabbitMQMessagingFeature>();
+            }
+
+            if (modules.Workbench)
+            {
+                xihan.UseFeature<WorkbenchFeature>();
+            }
+
+            if (modules.Printing)
+            {
+                xihan.UseFeature<PrintingFeature>();
+            }
+
+            if (modules.Chat)
+            {
+                xihan.UseFeature<ChatFeature>();
+            }
+
+            if (modules.Workflow)
+            {
+                xihan.UseFeature<WorkflowFeature>();
+            }
+
+            if (modules.CodeGeneration)
+            {
+                xihan.UseFeature<CodeGenerationFeature>();
+            }
+
+            if (modules.AI)
+            {
+                // 模型提供商落库，只经 OpenAI 兼容协议调用；工具目录随 Full Profile 已在
+                xihan.UseFeature<AIFeature>().UseFeature<OpenAIFeature>();
+                if (QdrantSettings.FromConfiguration(builder.Configuration) is { } qdrant)
+                {
+                    builder.Services.AddQdrantVectorStore(qdrant.Host, qdrant.Port, qdrant.Https, qdrant.ApiKey);
+                }
+
+                // 有向量库才有知识库：调用方在 configure 里登记的连接器同样算；都没有即知识库不可用，不悄悄退到内存
+                if (builder.Services.Any(static service => service.ServiceType == typeof(VectorStore)))
+                {
+                    xihan.UseFeature<VectorDataKnowledgeFeature>();
+                }
+            }
+        });
+
+        var app = builder.Build();
+        configureApp?.Invoke(app);
+        Map(app);
+        return app;
+    }
+
+    /// <summary>
+    /// 映射全部端点
+    /// </summary>
+    /// <remarks>
+    /// 包括探针、操作（<c>/api/**</c>）、接口文档（按 <c>BasicApp:ApiDocs:Enabled</c>）、MCP、gRPC 与 <c>.proto</c>、实时 Hub、签名地址的收发端点（<c>/blobs</c>）、
+    /// CloudEvents 入站端点（按 <c>BasicApp:CloudEvents:Enabled</c>）、普通端点
+    /// ASP.NET Core 的认证与授权排在 <c>UseXiHan()</c> 之前：只有实时 Hub 的端点带授权策略（指定框架的 <c>XiHan</c> 认证方案，不设为缺省），操作照旧由内核认证
+    /// 转发头排在最前，之后的中间件、内核管道与普通端点拿到的都是还原后的客户端地址与协议；跨域（配了来源才启用）紧随其后，维护期间的 503 也带上跨域头
+    /// 维护模式随后：别的节点升级共享的库期间，除健康检查外一律 503
+    /// </remarks>
+    public static void Map(WebApplication app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        app.UseForwardedHeaders();
+        app.UseMiddleware<ResponseSecurityHeadersMiddleware>();
+        if (CorsSettings.FromConfiguration(app.Configuration).Enabled)
+        {
+            app.UseCors();
+        }
+
+        app.UseMiddleware<MaintenanceModeMiddleware>();
+        app.UseAuthentication();
+        app.UseAuthorization();
+        // 开放接口的请求体原文要在框架绑定载荷之前留下（验签要原文，加密的要先解密）
+        app.UseOpenApiRequestBuffer();
+        app.UseXiHan();
+        app.MapXiHanHealth();
+        app.MapXiHanOperations();
+
+        var apiDocs = ApiDocsOptions.FromConfiguration(app.Configuration, app.Environment);
+        if (apiDocs.Enabled)
+        {
+            // 一个生成器、一份 Schema：全量 /openapi.json 带 x-tagGroups，每个包一组 /openapi/<组名>.json；/scalar 把全部文档列成可切换的下拉
+            var openApi = BasicAppOpenApi.Options();
+            app.MapXiHanOpenApi(openApi);
+            PipelineBypassMetadata.BypassXiHanPipeline(app.MapScalarApiReference(options =>
+            {
+                options.WithTitle(AppInfo.Name);
+                foreach (var link in app.GetXiHanOpenApiDocuments(openApi))
+                {
+                    options.AddDocument(link.Name, link.Title, link.Url);
+                }
+            }));
+        }
+
+        app.MapXiHanMcp();
+        app.MapXiHanGrpc();
+        app.MapXiHanProto();
+        app.MapXiHanBlobs();
+        if (CloudEventsSettings.FromConfiguration(app.Configuration).Enabled)
+        {
+            // 内部服务投递事件：入站的信封带着租户等扩展属性直接进各包的处理器，只收持有入站权限码的调用方（平台的服务账号或服务角色）
+            app.MapXiHanCloudEvents(CloudEventsSettings.Path).RequireXiHanPermission(RuntimePermissions.CloudEventsDeliver);
+        }
+
+        app.MapBasicAppEndpoints();
+    }
+
+    /// <summary>
+    /// 映射不能用操作表达的普通端点
+    /// </summary>
+    /// <remarks>
+    /// 包括根路径的应用信息、文件的上传与下载、实时 Hub、聊天附件的上传（聊天模块开着时）、代码生成产物包的下载（代码生成模块开着时）；OAuth 重定向、Webhook 随各包补入
+    /// </remarks>
+    public static IEndpointRouteBuilder MapBasicAppEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+        var environment = endpoints.ServiceProvider.GetRequiredService<IHostEnvironment>();
+        var info = new HostInfo(AppInfo.Name, AppInfo.Version, environment.EnvironmentName);
+        // 根路径只是应用自述，不是业务契约：排除出接口文档，否则生成器会要求它的 JSON 引用某个操作的 Schema
+        PipelineBypassMetadata.BypassXiHanPipeline(endpoints.MapGet("/", () => info).ExcludeFromDescription());
+        endpoints.MapFileEndpoints();
+        endpoints.MapProfileEndpoints();
+        endpoints.MapRealtimeHubs();
+        if (HostModules.FromConfiguration(endpoints.ServiceProvider.GetRequiredService<IConfiguration>()).Chat)
+        {
+            endpoints.MapChatEndpoints();
+        }
+
+        if (HostModules.FromConfiguration(endpoints.ServiceProvider.GetRequiredService<IConfiguration>()).CodeGeneration)
+        {
+            endpoints.MapCodeGenerationEndpoints();
+        }
+
+        endpoints.MapTelegramWebhook();
+        endpoints.MapOAuthServer();
+        endpoints.MapExternalLogin();
+        return endpoints;
+    }
+}

@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2021-Present XiHanFun and contributors.
+ * Licensed under the MIT License. See LICENSE in the project root for license information.
+ */
+
 // ==================== 标签页类型 ====================
 
 export interface TabItem {
@@ -19,8 +24,8 @@ export interface TabItem {
 // ==================== 收藏夹类型 ====================
 
 /**
- * 收藏夹项（收藏的常用菜单）。
- * 抽象、可序列化为 JSON，按 (用户) 维度通过 PagePreference 跨端同步。
+ * 收藏夹项（收藏的常用菜单）
+ * 抽象、可序列化为 JSON，按 (用户) 维度通过 PagePreference 跨端同步
  */
 export interface FavoriteItem {
   /** 唯一键（等于 path） */

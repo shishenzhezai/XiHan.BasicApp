@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2021-Present XiHanFun and contributors.
+ * Licensed under the MIT License. See LICENSE in the project root for license information.
+ */
+
 import type { HubConnection } from '@microsoft/signalr'
 import type { Ref, ShallowRef } from 'vue'
 import {
@@ -7,9 +12,7 @@ import {
   LogLevel,
 } from '@microsoft/signalr'
 import { ref, shallowRef } from 'vue'
-import { TOKEN_KEY } from '~/constants'
-import { refreshSessionToken } from '~/request'
-import { LocalStorage } from '~/utils'
+import { useAuthStore } from '~/stores'
 
 export type SignalREventHandler = Parameters<HubConnection['on']>[1]
 
@@ -22,12 +25,17 @@ interface SignalRInstanceState {
 // 按 hubPath 各持一条连接，不同 Hub 的订阅与重连互不干扰
 const instances = new Map<string, SignalRInstanceState>()
 
-/** negotiate 阶段的 401（token 过期/失效）：signalr 的 HttpError 带 statusCode，包装错误只剩 message */
+/**
+ * 是否 negotiate 阶段的 401（token 过期/失效）
+ * signalr 的 HttpError 带 statusCode，包装过的错误只剩 message
+ */
 function isUnauthorizedError(error: unknown): boolean {
   if ((error as { statusCode?: number } | null)?.statusCode === 401) {
     return true
   }
-  const message = error instanceof Error ? error.message : String(error ?? '')
+  const message = error instanceof Error
+    ? error.message
+    : String(error ?? '')
   return message.includes('401')
 }
 
@@ -44,12 +52,11 @@ function getInstanceState(hubPath: string): SignalRInstanceState {
   return state
 }
 
-/**
- * SignalR 连接管理（按 hubPath 的全局单例注册表）
- * Hub 路径默认 /hubs/notification，认证时自动携带 JWT
- */
+/** SignalR 连接管理：按 hubPath 全局单例，认证时自动携带 JWT */
 export function useSignalR(hubPath = '/hubs/notification') {
-  const normalizedHubPath = hubPath.startsWith('/') ? hubPath : `/${hubPath}`
+  const normalizedHubPath = hubPath.startsWith('/')
+    ? hubPath
+    : `/${hubPath}`
   const state = getInstanceState(normalizedHubPath)
 
   function normalizeBaseForHub(rawBase: string): string {
@@ -85,7 +92,7 @@ export function useSignalR(hubPath = '/hubs/notification') {
     }
 
     // 无 token 时不发起连接，避免 401
-    const token = LocalStorage.get<string>(TOKEN_KEY)
+    const token = useAuthStore().accessToken
     if (!token) {
       return
     }
@@ -94,7 +101,7 @@ export function useSignalR(hubPath = '/hubs/notification') {
 
     const conn = new HubConnectionBuilder()
       .withUrl(hubUrl, {
-        accessTokenFactory: () => LocalStorage.get<string>(TOKEN_KEY) ?? '',
+        accessTokenFactory: () => useAuthStore().accessToken ?? '',
         transport:
           HttpTransportType.WebSockets
           | HttpTransportType.ServerSentEvents
@@ -103,7 +110,7 @@ export function useSignalR(hubPath = '/hubs/notification') {
       .withAutomaticReconnect({
         nextRetryDelayInMilliseconds: (retryContext) => {
           // token 已清除（已登出），放弃重连
-          if (!LocalStorage.get<string>(TOKEN_KEY)) {
+          if (!useAuthStore().accessToken) {
             return null
           }
           // 渐进式重连：1s, 2s, 5s, 10s, 30s
@@ -111,7 +118,9 @@ export function useSignalR(hubPath = '/hubs/notification') {
           return delays[Math.min(retryContext.previousRetryCount, delays.length - 1)] ?? null
         },
       })
-      .configureLogging(import.meta.env.DEV ? LogLevel.Information : LogLevel.Warning)
+      .configureLogging(import.meta.env.DEV
+        ? LogLevel.Information
+        : LogLevel.Warning)
       .build()
 
     conn.onreconnecting(() => {
@@ -147,7 +156,7 @@ export function useSignalR(hubPath = '/hubs/notification') {
       // negotiate 401：token 已过期，借道统一刷新后重试一次；刷新失败时内部已强制登出并清 token，
       // 调用方的 token watch 会随之停掉重连定时器——避免拿着过期 token 无限打 negotiate
       if (!isRetryAfterRefresh && isUnauthorizedError(error)) {
-        const nextToken = await refreshSessionToken()
+        const nextToken = await useAuthStore().refresh()
         if (nextToken) {
           await startCore(true)
         }
@@ -233,6 +242,8 @@ export function useSignalR(hubPath = '/hubs/notification') {
  * 销毁全部 Hub 连接（登出时调用，避免逐个枚举 hubPath）
  */
 export async function destroyAllSignalRConnections() {
-  const paths = [...instances.keys()]
+  const paths = [
+    ...instances.keys(),
+  ]
   await Promise.all(paths.map(path => useSignalR(path).destroy()))
 }
