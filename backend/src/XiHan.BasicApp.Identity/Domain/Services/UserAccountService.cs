@@ -76,6 +76,21 @@ public sealed class UserAccountService
     }
 
     /// <summary>
+    /// 一批登录名里在注册地租户已被占用的（不含已删除）
+    /// </summary>
+    public async Task<IReadOnlySet<string>> TakenNamesAsync(string homeTenantId, IReadOnlyCollection<string> userNames, CancellationToken cancellationToken)
+    {
+        if (userNames.Count == 0)
+        {
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+
+        var names = userNames.ToList();
+        var rows = await _users.ListAsync(EntityQuery.All<SysUser>().Where(new Specification<SysUser>(u => u.HomeTenantId == homeTenantId && names.Contains(u.UserName))), cancellationToken).ConfigureAwait(false);
+        return rows.Select(static u => u.UserName).ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>
     /// 按注册地租户与联系方式找能用验证码登录的用户
     /// </summary>
     /// <remarks>
@@ -111,7 +126,7 @@ public sealed class UserAccountService
         }
 
         var security = new SysUserSecurity { Id = _ids.NewId(), UserId = userId, SecurityStamp = NewStamp() };
-        if (_unitOfWork.IsReadOnly)
+        if (_unitOfWork.Options.IsReadOnly)
         {
             return security;
         }
@@ -124,25 +139,33 @@ public sealed class UserAccountService
     /// 设置密码
     /// </summary>
     /// <remarks>
-    /// 策略校验、与最近 N 个历史密码比对、写散列与安全戳、追加历史；<paramref name="mustChange"/> 为真时要求下次登录改密
+    /// 按系统参数的密码设置校验复杂度、与最近 N 个历史密码比对、写散列与安全戳、追加历史；<paramref name="mustChange"/> 为真时要求下次登录改密
     /// </remarks>
-    public async Task<Result> SetPasswordAsync(SysUserSecurity security, string password, bool mustChange, CancellationToken cancellationToken)
+    public async Task<Result> SetPasswordAsync(SysUserSecurity security, string password, bool mustChange, InvocationContext context)
     {
         ArgumentNullException.ThrowIfNull(security);
-        var policy = PasswordPolicy.Validate(password, _options);
+        ArgumentNullException.ThrowIfNull(context);
+        var cancellationToken = context.CancellationToken;
+        var configured = await PasswordSettings.ReadAsync(context).ConfigureAwait(false);
+        if (!configured.TryGetValue(out var settings))
+        {
+            return configured.Error!;
+        }
+
+        var policy = PasswordPolicy.Validate(password, settings);
         if (policy.IsFailure)
         {
             return policy;
         }
 
-        if (_options.PasswordHistoryDepth > 0)
+        if (settings.HistoryDepth > 0)
         {
             var recent = await _histories.ListAsync(
-                EntityQuery.All<SysPasswordHistory>().Where(new Specification<SysPasswordHistory>(h => h.UserId == security.UserId)).OrderBy(static h => h.CreatedAt, descending: true).Page(0, _options.PasswordHistoryDepth),
+                EntityQuery.All<SysPasswordHistory>().Where(new Specification<SysPasswordHistory>(h => h.UserId == security.UserId)).OrderBy(static h => h.CreatedAt, descending: true).Page(0, settings.HistoryDepth),
                 cancellationToken).ConfigureAwait(false);
             if (recent.Any(h => PasswordHasher.Verify(password, h.PasswordHash)) || PasswordHasher.Verify(password, security.PasswordHash))
             {
-                return Error.Validation(IdentityErrors.PasswordReused, IdentityMessages.PasswordReused, MessageArguments.Of(("depth", _options.PasswordHistoryDepth)));
+                return Error.Validation(IdentityErrors.PasswordReused, IdentityMessages.PasswordReused, MessageArguments.Of(("depth", settings.HistoryDepth)));
             }
         }
 
@@ -159,6 +182,39 @@ public sealed class UserAccountService
         }
 
         return await _histories.AddAsync(new SysPasswordHistory { Id = _ids.NewId(), UserId = security.UserId, PasswordHash = security.PasswordHash }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 给一批刚建的用户设同一个初始密码
+    /// </summary>
+    /// <remarks>
+    /// 建安全行并追加密码历史，调用方先用 <see cref="PasswordPolicy.CheckAsync"/> 过策略。散列只算一次、各行共用：同一个密码分别加盐，破解出一个也就知道了其余的，
+    /// 分开算只会让导入慢上百倍（每次散列 60 万轮）
+    /// </remarks>
+    public async Task<Result> AddInitialPasswordsAsync(IReadOnlyList<Guid> userIds, string password, bool mustChange, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(userIds);
+        var hash = PasswordHasher.Hash(password);
+        var now = _clock.GetUtcNow();
+        var securities = userIds.Select(id => new SysUserSecurity { Id = _ids.NewId(), UserId = id, SecurityStamp = NewStamp(), PasswordHash = hash, PasswordChangedAt = now, MustChangePassword = mustChange }).ToList();
+        foreach (var outcome in await _securities.AddRangeAsync(securities, cancellationToken).ConfigureAwait(false))
+        {
+            if (outcome.IsFailure)
+            {
+                return outcome;
+            }
+        }
+
+        var histories = userIds.Select(id => new SysPasswordHistory { Id = _ids.NewId(), UserId = id, PasswordHash = hash }).ToList();
+        foreach (var outcome in await _histories.AddRangeAsync(histories, cancellationToken).ConfigureAwait(false))
+        {
+            if (outcome.IsFailure)
+            {
+                return outcome;
+            }
+        }
+
+        return Result.Success();
     }
 
     /// <summary>
@@ -180,27 +236,93 @@ public sealed class UserAccountService
     }
 
     /// <summary>
-    /// 按登录策略吊销多出来的会话
+    /// 安全戳换新之后结束旧会话
     /// </summary>
     /// <remarks>
-    /// 登录时、新会话已写入之后调用：不允许多端只留新会话，限了设备数就留新会话和最近的几个。模仿会话不算设备
+    /// 戳对不上的会话门禁与续签本就不认，这里再经 <see cref="RevokeSessionsAsync"/> 吊销它们（记原因、推送下线），会话列表与之一致；
+    /// <paramref name="keep"/> 是本人当前会话：改记新戳、照常可用。调用方先把新戳写进安全行
     /// </remarks>
-    /// <param name="security">账号安全</param>
-    /// <param name="current">新会话</param>
+    /// <param name="security">已换新戳的账号安全</param>
+    /// <param name="reason">吊销原因（落库）</param>
     /// <param name="cancellationToken">取消令牌</param>
-    public async Task<Result> EnforceLoginPolicyAsync(SysUserSecurity security, Guid current, CancellationToken cancellationToken)
+    /// <param name="keep">要保留的会话</param>
+    public async Task<Result> EndStaleSessionsAsync(SysUserSecurity security, string reason, CancellationToken cancellationToken, Guid? keep = null)
     {
         ArgumentNullException.ThrowIfNull(security);
-        var limit = security.DenyMultiLogin ? 1 : security.MaxLoginDevices;
-        if (limit <= 0)
+        if (keep is { } id && (await _sessions.FindAsync(id, cancellationToken).ConfigureAwait(false)).TryGetValue(out var current) && current.UserId == security.UserId)
         {
-            return Result.Success();
+            current.SecurityStamp = security.SecurityStamp;
+            var updated = await _sessions.UpdateAsync(current, cancellationToken).ConfigureAwait(false);
+            if (updated.IsFailure)
+            {
+                return updated;
+            }
         }
 
+        return await RevokeSessionsAsync(security.UserId, reason, cancellationToken, keep).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 账号此刻登录着的设备会话
+    /// </summary>
+    /// <remarks>
+    /// 没吊销、没过期的会话，跨所有侧；模仿会话不算设备
+    /// </remarks>
+    /// <param name="userId">用户 ID</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    public async Task<IReadOnlyList<SysUserSession>> DevicesOfAsync(Guid userId, CancellationToken cancellationToken)
+    {
         var now = _clock.GetUtcNow();
-        var userId = security.UserId;
-        var active = await _sessions.ListAsync(EntityQuery.All<SysUserSession>().Where(new Specification<SysUserSession>(s => s.UserId == userId && !s.RevokedAt.HasValue && !s.ImpersonatorUserId.HasValue && s.RefreshExpiresAt > now)), cancellationToken).ConfigureAwait(false);
-        var surplus = active.Where(s => s.Id != current).OrderByDescending(static s => s.IssuedAt).Skip(limit - 1).ToList();
+        return await _sessions.ListAsync(EntityQuery.All<SysUserSession>().Where(new Specification<SysUserSession>(s => s.UserId == userId && !s.RevokedAt.HasValue && !s.ImpersonatorUserId.HasValue && s.RefreshExpiresAt > now)), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 这台设备以前登录过这个账号没有
+    /// </summary>
+    /// <remarks>
+    /// 按设备标识找账号以前的会话（已吊销、过期的也算，模仿会话不算）；新会话写入之前调用。没有设备标识即当作没登录过
+    /// </remarks>
+    /// <param name="userId">用户 ID</param>
+    /// <param name="deviceId">设备标识</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    public async Task<bool> IsKnownDeviceAsync(Guid userId, string? deviceId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(deviceId))
+        {
+            return false;
+        }
+
+        var seen = await _sessions.ListAsync(EntityQuery.All<SysUserSession>().Where(new Specification<SysUserSession>(s => s.UserId == userId && s.DeviceId == deviceId && !s.ImpersonatorUserId.HasValue)).Page(0, 1), cancellationToken).ConfigureAwait(false);
+        return seen.Count > 0;
+    }
+
+    /// <summary>
+    /// 新登录按登录策略要挤掉的会话
+    /// </summary>
+    /// <remarks>
+    /// 不允许多端只留新会话，限了设备数就留新会话和最近的几个
+    /// </remarks>
+    /// <param name="security">账号安全</param>
+    /// <param name="devices">新会话写入之前账号登录着的设备会话（<see cref="DevicesOfAsync"/>）</param>
+    public static IReadOnlyList<SysUserSession> SurplusOf(SysUserSecurity security, IReadOnlyList<SysUserSession> devices)
+    {
+        ArgumentNullException.ThrowIfNull(security);
+        ArgumentNullException.ThrowIfNull(devices);
+        var limit = security.DenyMultiLogin ? 1 : security.MaxLoginDevices;
+        return limit <= 0 ? [] : devices.OrderByDescending(static s => s.IssuedAt).Skip(limit - 1).ToList();
+    }
+
+    /// <summary>
+    /// 按登录策略吊销挤掉的会话
+    /// </summary>
+    /// <remarks>
+    /// 新会话写入之后调用；被挤掉的端收到 <see cref="RealtimeMethods.ForceLogout"/>，不带说明（客户端的缺省文案即「已在其他设备登录」）
+    /// </remarks>
+    /// <param name="surplus">要挤掉的会话（<see cref="SurplusOf"/>）</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    public async Task<Result> EnforceLoginPolicyAsync(IReadOnlyList<SysUserSession> surplus, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(surplus);
         return surplus.Count == 0 ? Result.Success() : await RevokeAsync(surplus, "login-policy", null, cancellationToken).ConfigureAwait(false);
     }
 

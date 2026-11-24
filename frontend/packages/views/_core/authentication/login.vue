@@ -9,7 +9,7 @@ import type { ComponentPublicInstance } from 'vue'
 import type { CaptchaChallenge, LoginConfig, LoginResponse } from '~/types'
 
 import { useElementSize } from '@vueuse/core'
-import { XhAlertAction, XhAlertContent, XhAlertDescription, XhAlertIndicator, XhAlertRoot, XhAlertTitle, XhButton, XhButtonIndicator, XhButtonLabel, XhCheckbox, XhFieldControl, XhFieldLabel, XhFieldRoot, XhFormFieldGroup, XhFormRoot, XhFormSubmitTrigger, XhPinInputInput, XhPinInputRoot, XhPopoverContent, XhPopoverPositioner, XhPopoverRoot, XhPopoverTrigger, XhSeparator } from '@xihan-ui/vue'
+import { XhAlertAction, XhAlertContent, XhAlertDescription, XhAlertIndicator, XhAlertRoot, XhAlertTitle, XhButton, XhButtonIndicator, XhButtonLabel, XhButtonPrefix, XhCheckbox, XhFieldControl, XhFieldLabel, XhFieldRoot, XhFormFieldGroup, XhFormRoot, XhFormSubmitTrigger, XhPinInputInput, XhPinInputRoot, XhPopoverContent, XhPopoverPositioner, XhPopoverRoot, XhPopoverTrigger, XhSeparator } from '@xihan-ui/vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -18,7 +18,8 @@ import { toast } from '~/composables'
 import { useTheme } from '~/hooks'
 import { Icon } from '~/iconify'
 import { ApiError } from '~/request'
-import { useAppContext, useAuthStore } from '~/stores'
+import { useAppContext, useAuthStore, useSiteStore } from '~/stores'
+import { isPasskeyCancelled, passkeysSupported } from '~/utils'
 import { CAPTCHA_CODE_LENGTH } from '../shared/pin-code'
 import { useAuthFormInvalid } from './use-auth-form-invalid'
 
@@ -36,6 +37,15 @@ const loginConfig = ref<LoginConfig>({
   oAuthProviders: [],
   captchaEnabled: false,
   registrationEnabled: false,
+  // 登录页不设密码，取到配置之前占位
+  passwordPolicy: {
+    minLength: 8,
+    requireLetter: true,
+    requireDigit: true,
+    requireUppercase: false,
+    requireLowercase: false,
+    requireSymbol: false,
+  },
 })
 
 // ==================== 图形验证码 ====================
@@ -103,8 +113,10 @@ const methodIcons: Record<string, string> = {
   phone: 'lucide:phone',
 }
 
+// 按访问的域名找到了租户（站点设置）即预填进租户框，只是方便，登录仍由后端按账号判定
+const site = useSiteStore()
 const formData = ref({
-  tenant: '',
+  tenant: site.tenantId ?? '',
   username: '',
   password: '',
 })
@@ -225,13 +237,6 @@ async function retryLoginConfig() {
   }
 }
 
-const cachedDeviceId = ref('')
-
-onMounted(async () => {
-  const { generateDeviceFingerprint } = await import('~/utils/device-fingerprint')
-  cachedDeviceId.value = await generateDeviceFingerprint()
-})
-
 function buildLoginParams() {
   // 持票即为两步验证的后续阶段：只带票不带图形码（图形码已在首段消费销毁，再带必红）；
   // 无票时才是凭据阶段，按配置携带图形码
@@ -250,7 +255,6 @@ function buildLoginParams() {
       : undefined,
     twoFactorMethod: selectedMethod.value || undefined,
     twoFactorTicket: twoFactorTicket.value || undefined,
-    deviceId: cachedDeviceId.value || undefined,
   }
 }
 
@@ -447,6 +451,35 @@ function goTo(path: string) {
   router.push(path)
 }
 
+// ==================== 通行密钥 ====================
+
+/** 登录方式开放、浏览器也支持才给入口；账号与注册地由通行密钥定，不看表单 */
+const passkeyAvailable = computed(() => loginConfig.value.loginMethods.includes('passkey') && passkeysSupported())
+const passkeyPending = ref(false)
+
+/**
+ * 通行密钥登录：拿到令牌即落地；账号开了双因素而认证器没做用户验证时挑战经 store 带回，
+ * 页面没有重建，这里直接接着走两步验证。本人在浏览器的弹窗里取消不提示
+ */
+async function handlePasskeyLogin() {
+  if (authStore.loginLoading)
+    return
+  passkeyPending.value = true
+  try {
+    await authStore.loginByPasskey(redirect.value)
+    const challenge = authStore.takePendingTwoFactor()
+    if (challenge)
+      await applyTwoFactorChallenge(challenge)
+  }
+  catch (error: unknown) {
+    if (!isPasskeyCancelled(error))
+      toast.danger(messageOf(error) || t('page.login.passkey_failed'))
+  }
+  finally {
+    passkeyPending.value = false
+  }
+}
+
 onMounted(prepareLogin)
 const onAuthInvalid = useAuthFormInvalid()
 </script>
@@ -464,7 +497,7 @@ const onAuthInvalid = useAuthFormInvalid()
             >
               <span :class="isDark ? 'text-blue-400' : 'text-[hsl(var(--primary))]'" style="display: inline-flex; font-size: var(--xh-glyph-size-lg)"><Icon :icon="methodIcons[selectedMethod] || 'lucide:shield-check'" /></span>
             </div>
-            <h1 class="text-[28px] font-semibold leading-tight sm:text-[32px]">
+            <h1 class="text-(length:--xh-font-size-3xl) font-semibold leading-tight sm:text-(length:--xh-font-size-4xl)">
               {{ t('page.auth.two_factor_title') }}
             </h1>
           </div>
@@ -552,7 +585,7 @@ const onAuthInvalid = useAuthFormInvalid()
             >
               <span :class="isDark ? 'text-blue-400' : 'text-[hsl(var(--primary))]'" style="display: inline-flex; font-size: var(--xh-glyph-size-lg)"><Icon icon="lucide:shield-check" /></span>
             </div>
-            <h1 class="text-[28px] font-semibold leading-tight sm:text-[32px]">
+            <h1 class="text-(length:--xh-font-size-3xl) font-semibold leading-tight sm:text-(length:--xh-font-size-4xl)">
               {{ t('page.auth.two_factor_select_title') }}
             </h1>
           </div>
@@ -758,6 +791,21 @@ const onAuthInvalid = useAuthFormInvalid()
             {{ t('page.login.login_btn') }}
           </XhFormSubmitTrigger>
         </XhFormRoot>
+
+        <!-- 通行密钥不用填表：提交钮下一颗同宽的次要钮 -->
+        <XhButton
+          v-if="passkeyAvailable"
+          variant="outline"
+          size="lg"
+          full-width
+          class="auth-submit mt-3"
+          :loading="passkeyPending"
+          @click="handlePasskeyLogin"
+        >
+          <XhButtonIndicator />
+          <XhButtonPrefix><Icon icon="lucide:fingerprint" /></XhButtonPrefix>
+          <XhButtonLabel>{{ t('page.login.passkey_login') }}</XhButtonLabel>
+        </XhButton>
 
         <p
           v-if="router.hasRoute('Register') && loginConfig.registrationEnabled"

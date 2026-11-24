@@ -3,9 +3,10 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { Router, RouteRecordRaw } from 'vue-router'
+import type { RouteLocation, RouteLocationNormalized, Router, RouteRecordRaw } from 'vue-router'
+import type { MenuRoute, TabItem } from '~/types'
 
-import { isLockedState, loadingBar } from '~/composables'
+import { isLockedState, loadingBar, setDocumentTitle } from '~/composables'
 import { AUTH_PATH, FORBIDDEN_PATH, HOME_PATH, LOGIN_PATH, NOT_FOUND_PATH, OAUTH_CALLBACK_PATH, SERVER_ERROR_PATH } from '~/constants'
 import { i18n } from '~/locales'
 import {
@@ -15,12 +16,83 @@ import {
   useAccessStore,
   useAppStore,
   useAuthStore,
+  useSiteStore,
   useTabbarStore,
   useUserStore,
 } from '~/stores'
 import { mapMenuToRoutes } from './dynamic'
 
 const WHITE_LIST = [FORBIDDEN_PATH, NOT_FOUND_PATH, SERVER_ERROR_PATH]
+
+/**
+ * 按路由与站点设置的系统名写浏览器标题：路由切换后与系统名变了（登录、换租户、改站点设置）时调用
+ * 关了动态标题只写系统名；路由没有标题时不动
+ */
+export function applyDocumentTitle(to: Pick<RouteLocationNormalized, 'meta'>): void {
+  const name = useSiteStore().name
+  if (!useAppStore().dynamicTitle) {
+    setDocumentTitle(name)
+    return
+  }
+  const title = to.meta?.title as string | undefined
+  if (title) {
+    const translated = i18n.global.te(title)
+      ? i18n.global.t(title)
+      : title
+    setDocumentTitle(`${translated} - ${name}`)
+  }
+}
+
+/**
+ * 路由对应的标签项
+ * 标题存国际化键而不是解析出的文本：标签栏与标签总览都按「是键就翻译、不是键就原样显示」渲染，
+ * 提前解析会把语言固化在打开标签的那一刻，之后切换语言标签栏不再跟随
+ */
+function toTab(route: Pick<RouteLocation, 'fullPath' | 'name' | 'meta'>): TabItem {
+  const affix = Boolean(route.meta?.affixTab)
+  return {
+    key: route.fullPath,
+    // 路由名 + keepAlive 标记：供 KeepAlive 的 include 构建（见 tabbarStore.cachedTabNames）
+    name: route.name
+      ? String(route.name)
+      : undefined,
+    title: (route.meta?.title as string) || (route.name as string) || 'Untitled',
+    path: route.fullPath,
+    pinned: affix,
+    affix,
+    closable: !affix,
+    keepAlive: Boolean(route.meta?.keepAlive),
+    meta: {
+      icon: route.meta?.icon as string | undefined,
+    },
+  }
+}
+
+/**
+ * 菜单里设为固定标签的页面，按菜单顺序（深度优先）
+ */
+function affixTabsOf(router: Router, routes: readonly MenuRoute[]): TabItem[] {
+  const tabs: TabItem[] = []
+  const walk = (items: readonly MenuRoute[]) => {
+    for (const item of items) {
+      if ((item.component || item.meta.iframeSrc) && item.meta.affixTab) {
+        const route = router.resolve(item.path)
+        if (!isNotFoundRoute(route)) {
+          tabs.push(toTab(route))
+        }
+      }
+      walk(item.children ?? [])
+    }
+  }
+  walk(routes)
+  return tabs
+}
+
+function isNotFoundRoute(route: Pick<RouteLocation, 'name'> & { matched: readonly unknown[] }): boolean {
+  return route.name === 'NotFound'
+    || route.name === 'NotFoundCatchAll'
+    || route.matched.length === 0
+}
 
 export function setupRouterGuard(router: Router) {
   // 本次页面生命周期里由菜单装上的路由名：换账号后重新装载前先卸掉上一份
@@ -114,6 +186,7 @@ export function setupRouterGuard(router: Router) {
         }
         // 动态模式：后端菜单驱动（accessRoutes 是 auth.permissions 菜单树的投影）
         installDynamicRoutes(mapMenuToRoutes(accessStore.accessRoutes))
+        tabbarStore.syncAffixTabs(affixTabsOf(router, accessStore.accessRoutes))
       }
       catch (error) {
         // 会话锁定（423）：权限/菜单接口在解锁前拿不到，直接放行挂壳（遮罩盖住空白内容区），
@@ -169,13 +242,11 @@ export function setupRouterGuard(router: Router) {
     if (to.path === '/') {
       return { path: resolvedHomePath, replace: true }
     }
-    const isNotFoundRoute = to.name === 'NotFound'
-      || to.name === 'NotFoundCatchAll'
-      || to.matched.length === 0
-    if (to.path === HOME_PATH && resolvedHomePath !== HOME_PATH && isNotFoundRoute) {
+    const notFound = isNotFoundRoute(to)
+    if (to.path === HOME_PATH && resolvedHomePath !== HOME_PATH && notFound) {
       return { path: resolvedHomePath, replace: true }
     }
-    if (isNotFoundRoute && to.path !== NOT_FOUND_PATH) {
+    if (notFound && to.path !== NOT_FOUND_PATH) {
       return { path: NOT_FOUND_PATH, replace: true }
     }
 
@@ -200,26 +271,7 @@ export function setupRouterGuard(router: Router) {
       return true
     }
 
-    // 标签标题存的是国际化键而不是当次导航解析出的文本：
-    // 标签栏与标签总览都按「是键就翻译、不是键就原样显示」渲染，
-    // 在这里提前解析会把语言固化在打开标签的那一刻，之后切换语言标签栏不再跟随
-    const routeTitle = (to.meta?.title as string) || (to.name as string) || 'Untitled'
-    const pinned = to.path === (accessStore.homePath || HOME_PATH) || Boolean(to.meta?.affixTab)
-    tabbarStore.ensureTab({
-      key: to.fullPath,
-      // 路由名 + keepAlive 标记：供 KeepAlive 的 include 构建（见 tabbarStore.cachedTabNames）
-      name: to.name
-        ? String(to.name)
-        : undefined,
-      title: routeTitle,
-      path: to.fullPath,
-      pinned,
-      closable: !pinned,
-      keepAlive: Boolean(to.meta?.keepAlive),
-      meta: {
-        icon: to.meta?.icon as string | undefined,
-      },
-    })
+    tabbarStore.ensureTab(toTab(to))
     if (!appStore.tabbarVisitHistory) {
       tabbarStore.closeOthers(to.fullPath)
     }
@@ -242,17 +294,7 @@ export function setupRouterGuard(router: Router) {
       appStore.setPageLoading(false)
     }
 
-    if (!appStore.dynamicTitle) {
-      document.title = 'XiHan BasicApp'
-      return
-    }
-    const title = to.meta?.title as string | undefined
-    if (title) {
-      const translated = i18n.global.te(title)
-        ? i18n.global.t(title)
-        : title
-      document.title = `${translated} - XiHan BasicApp`
-    }
+    applyDocumentTitle(to)
   })
 
   router.onError(() => {

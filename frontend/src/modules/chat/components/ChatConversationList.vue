@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import type { ChatContextMenuItem } from './ChatContextMenu.vue'
 import type { AppDropdownOption } from '~/types'
+import { watchDebounced } from '@vueuse/core'
 import { XhButton, XhEmptyStateDescription, XhEmptyStateIndicator, XhEmptyStateRoot, XhEmptyStateTitle, XhSpinner } from '@xihan-ui/vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -15,19 +16,23 @@ import XInput from '~/components/common/XInput.vue'
 import { toast } from '~/composables'
 import { Icon } from '~/iconify'
 import { getChatAssistantProvider, useUserStore } from '~/stores'
+import { useChatGlobalSearch } from '../composables/useChatGlobalSearch'
 import {
   CHAT_PERMISSIONS,
 } from '../constants'
 import { useChatStore } from '../store'
-import { chatErrorText, formatConversationTime, previewText } from './chat-helpers'
+import { chatErrorText, formatConversationTime, messageBodyLabel, previewText } from './chat-helpers'
 import ChatContextMenu from './ChatContextMenu.vue'
 import ChatConversationAvatar from './ChatConversationAvatar.vue'
+import ChatPresenceBadge from './ChatPresenceBadge.vue'
 
 defineOptions({ name: 'ChatConversationList' })
 
 const emit = defineEmits<{
   select: [conversationId: string]
   start: [mode: 'assistant' | 'department' | 'group' | 'single']
+  /** 点了聊天记录里的一条命中：打开它所在的会话并定位过去 */
+  locate: [conversationId: string, messageId: string]
 }>()
 
 const { t } = useI18n()
@@ -36,13 +41,37 @@ const userStore = useUserStore()
 
 const keyword = ref('')
 
+// 隐藏的会话不列出，按名字搜得到（点开即回到列表）
 const filteredConversations = computed(() => {
   const key = keyword.value.trim().toLowerCase()
   if (!key) {
-    return chatStore.conversations
+    return chatStore.conversations.filter(c => !c.isHidden)
   }
   return chatStore.conversations.filter(c => c.displayName.toLowerCase().includes(key))
 })
+
+// 有关键字时另在全部会话的聊天记录里找：停手 300 毫秒再发，命中带上它所在的会话
+const searching = computed(() => keyword.value.trim().length > 0)
+const globalSearch = useChatGlobalSearch()
+const messageHits = computed(() => globalSearch.hits.value.flatMap((hit) => {
+  const conversation = chatStore.conversations.find(c => c.conversationId === hit.conversationId)
+  return conversation
+    ? [
+        { hit, conversation },
+      ]
+    : []
+}))
+
+/** 聊天记录的结果还没跟上输入框里的词：防抖等着发，或请求还没回来 */
+const hitsPending = computed(() => globalSearch.searched.value !== keyword.value.trim())
+
+watchDebounced(keyword, (value) => {
+  globalSearch.search(value).catch(notifyFailure)
+}, { debounce: 300 })
+
+function handleLoadMoreHits() {
+  globalSearch.loadMore().catch(notifyFailure)
+}
 
 const startOptions = computed<AppDropdownOption[]>(() => {
   const options: AppDropdownOption[] = [
@@ -130,6 +159,12 @@ const ctxItems = computed<ChatContextMenuItem[]>(() => {
           label: t('chat.list.mute'),
           icon: 'lucide:bell-off',
         },
+    {
+      key: 'hide',
+      label: t('chat.list.hide'),
+      icon: 'lucide:eye-off',
+      divided: true,
+    },
   ]
 })
 
@@ -152,13 +187,16 @@ function handleItemAction(key: string) {
   else if (key === 'mute') {
     chatStore.toggleMuteConversation(id).catch(notifyFailure)
   }
+  else if (key === 'hide') {
+    chatStore.hideConversation(id).catch(notifyFailure)
+  }
 }
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
     <!-- 头部：搜索 + 发起聊天（固定高度与消息区会话头对齐，底部分割线） -->
-    <div class="flex h-[56px] shrink-0 items-center gap-2 border-b border-border px-3">
+    <div class="flex h-16 shrink-0 items-center gap-2 border-b border-border px-3">
       <XInput
         v-model:value="keyword"
         size="sm"
@@ -185,7 +223,10 @@ function handleItemAction(key: string) {
         <XhSpinner size="md" />
       </div>
       <div class="xh-scroll-area h-full">
-        <div v-if="!filteredConversations.length" class="py-10">
+        <div v-if="searching && filteredConversations.length" class="chat-conv-section">
+          {{ t('chat.list.section_conversations') }}
+        </div>
+        <div v-if="!filteredConversations.length && !searching" class="py-10">
           <XhEmptyStateRoot size="sm">
             <XhEmptyStateIndicator>
               <Icon icon="lucide:inbox" width="28" />
@@ -206,7 +247,10 @@ function handleItemAction(key: string) {
           @contextmenu="openItemContextMenu($event, conv.conversationId)"
         >
           <div class="chat-conv-avatar">
-            <ChatConversationAvatar :conversation-id="conv.conversationId" :conversation-type="conv.conversationType" :avatar="conv.avatar" :name="conv.displayName" :size="38" />
+            <!-- 单聊的头像带对端的在线点；群、部门群与助手不出点 -->
+            <ChatPresenceBadge :user-id="conv.conversationType === 'Single' ? conv.peerUserId : null">
+              <ChatConversationAvatar :conversation-id="conv.conversationId" :conversation-type="conv.conversationType" :avatar="conv.avatar" :name="conv.displayName" :size="38" />
+            </ChatPresenceBadge>
             <span v-if="!conv.isMuted && conv.unreadCount > 0" class="chat-conv-avatar__badge">
               {{ conv.unreadCount > 99 ? '99+' : conv.unreadCount }}
             </span>
@@ -221,9 +265,9 @@ function handleItemAction(key: string) {
                   height="11"
                   class="shrink-0 text-primary/70"
                 />
-                <span class="truncate text-[13px] font-semibold text-foreground">{{ conv.displayName }}</span>
+                <span class="truncate text-secondary font-semibold text-foreground">{{ conv.displayName }}</span>
               </span>
-              <span class="shrink-0 text-[11px] text-muted-foreground">
+              <span class="shrink-0 text-caption text-muted-foreground">
                 {{ formatConversationTime(t, conv.lastMessageAt) }}
               </span>
             </div>
@@ -246,12 +290,47 @@ function handleItemAction(key: string) {
                 />
                 <span
                   v-if="conv.isMuted && conv.unreadCount > 0"
-                  class="text-[11px] text-muted-foreground/70"
+                  class="text-caption text-muted-foreground/70"
                 >{{ conv.unreadCount }}</span>
               </span>
             </div>
           </div>
         </div>
+
+        <!-- 聊天记录里的命中：哪个会话、谁说的、说了什么，点了定位过去 -->
+        <template v-if="searching">
+          <div class="chat-conv-section">
+            {{ t('chat.list.section_messages') }}
+          </div>
+          <div v-if="hitsPending && !messageHits.length" class="flex justify-center py-4">
+            <XhSpinner />
+          </div>
+          <div v-else-if="!messageHits.length" class="px-3 py-4 text-center text-xs text-muted-foreground">
+            {{ t('chat.list.messages_empty') }}
+          </div>
+          <div
+            v-for="{ hit, conversation } in messageHits"
+            :key="hit.messageId"
+            class="chat-conv-item"
+            @click="emit('locate', conversation.conversationId, hit.messageId)"
+          >
+            <ChatConversationAvatar :conversation-id="conversation.conversationId" :conversation-type="conversation.conversationType" :avatar="conversation.avatar" :name="conversation.displayName" :size="38" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="truncate text-secondary font-semibold text-foreground">{{ conversation.displayName }}</span>
+                <span class="shrink-0 text-caption text-muted-foreground">{{ formatConversationTime(t, hit.createdAt) }}</span>
+              </div>
+              <div class="mt-0.5 truncate text-xs text-muted-foreground">
+                {{ hit.senderUserName }}: {{ messageBodyLabel(hit) }}
+              </div>
+            </div>
+          </div>
+          <div v-if="globalSearch.hasMore.value" class="flex justify-center py-2">
+            <XhButton variant="subtle" size="sm" :loading="globalSearch.loading.value" @click="handleLoadMoreHits">
+              {{ t('chat.thread.load_more') }}
+            </XhButton>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -286,6 +365,14 @@ function handleItemAction(key: string) {
   font-size: var(--xh-font-size-xs);
   line-height: 16px;
   text-align: center;
+}
+
+/* 搜索时的分区标题：会话、聊天记录 */
+.chat-conv-section {
+  padding: var(--xh-space-2) var(--xh-space-3) var(--xh-space-1);
+  color: var(--xh-fg-muted);
+  font-size: var(--xh-font-size-xs);
+  font-weight: var(--xh-font-weight-medium);
 }
 
 .chat-conv-item {

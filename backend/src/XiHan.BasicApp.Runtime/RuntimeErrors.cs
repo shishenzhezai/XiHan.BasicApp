@@ -25,7 +25,7 @@ public static class RuntimeErrors
     /// 结构升级的脚本目录不对
     /// </summary>
     /// <remarks>
-    /// 目录不存在、没有版本子目录，或子目录名不是版本号
+    /// 子目录名不是版本号、脚本没放进库类型目录，或库类型目录名不认识；目录不存在等于没有脚本
     /// </remarks>
     public const string SchemaScriptsInvalid = "RUNTIME_VALIDATION_003";
 
@@ -71,4 +71,9 @@ public static class RuntimeErrors
     /// 后台逐侧遍历有一处没有处理成功
     /// </summary>
     public const string SweepIncomplete = "RUNTIME_UNAVAILABLE_006";
+
+    /// <summary>
+    /// 租户的独立库没有升级到当前结构版本，暂时不可用
+    /// </summary>
+    public const string TenantSchemaUnavailable = "RUNTIME_UNAVAILABLE_007";
 }

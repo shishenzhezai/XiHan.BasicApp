@@ -2,7 +2,7 @@
  * api.ts：聊天 API 契约到生成的操作客户端的映射
  *
  * 职责边界：锁定这几处——批量操作的逐项失败要抛出（不当成功吞掉）、置顶与免打扰传新值、
- * 转发走服务端、选人与部门树的字段换算、附件先秒传再普通上传、附件地址按会话签出且原样使用
+ * 转发走服务端、选人与部门树的字段换算、附件先秒传再普通上传、附件地址按会话签出且原样使用、通话的六个操作
  * 网络层用 configureRequest 换掉 fetch，普通上传（XMLHttpRequest）替身掉 uploadForm
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -119,6 +119,35 @@ describe('批量操作的逐项失败', () => {
     })
   })
 
+  it('退群与解散只带会话；解散被拒绝时带着服务端的原因抛出', async () => {
+    const calls = record(call => (call.url.endsWith(':dissolve') && (call.body as { conversationId: string }).conversationId === 'c-2'
+      ? json(403, { code: 'CHAT_DENIED_003', detail: 'Only the owner can do this.' })
+      : json(200, { conversationId: 'c-1' })))
+    const api = createChatApi()
+
+    await api.leaveConversation('c-1')
+    await api.dissolveConversation('c-1')
+    await expect(api.dissolveConversation('c-2')).rejects.toMatchObject({ code: 'CHAT_DENIED_003' })
+
+    expect(calls.map(call => [call.method, call.url, call.body])).toEqual([
+      [
+        'POST',
+        '/api/chat-conversations:leave',
+        { conversationId: 'c-1' },
+      ],
+      [
+        'POST',
+        '/api/chat-conversations:dissolve',
+        { conversationId: 'c-1' },
+      ],
+      [
+        'POST',
+        '/api/chat-conversations:dissolve',
+        { conversationId: 'c-2' },
+      ],
+    ])
+  })
+
   it('转发是服务端操作：目标会话逐项失败时抛出', async () => {
     const calls = record(() => json(200, {
       succeeded: [],
@@ -127,25 +156,45 @@ describe('批量操作的逐项失败', () => {
       ],
     }))
 
-    await expect(createChatApi().forwardMessage('m-1', ['c-9'])).rejects.toThrow('CHAT_NOTFOUND_001 的原因')
+    await expect(createChatApi().forwardMessages(['m-1'], ['c-9'])).rejects.toThrow('CHAT_NOTFOUND_001 的原因')
     expect(calls[0]).toMatchObject({
       method: 'POST',
       url: '/api/chat-messages:forward',
       body: {
-        messageId: 'm-1',
+        messageIds: ['m-1'],
         conversationIds: ['c-9'],
+        merge: false,
       },
+    })
+  })
+
+  it('转发可以带多条，merge 为真即合并成一条聊天记录', async () => {
+    const calls = record(() => json(200, {
+      succeeded: ['c-2'],
+      failed: [],
+    }))
+
+    await createChatApi().forwardMessages(['m-1', 'm-2'], ['c-2'], true)
+
+    expect(calls[0]?.body).toEqual({
+      messageIds: ['m-1', 'm-2'],
+      conversationIds: ['c-2'],
+      merge: true,
     })
   })
 })
 
 describe('个人开关与查询', () => {
-  it('置顶与免打扰传新值（不是切换），返回生效后的状态', async () => {
-    const calls = record(call => json(200, { isOn: (call.body as { isPinned?: boolean, isMuted?: boolean }).isPinned ?? (call.body as { isMuted: boolean }).isMuted }))
+  it('置顶、免打扰与隐藏传新值（不是切换），返回生效后的状态', async () => {
+    const calls = record((call) => {
+      const body = call.body as { isPinned?: boolean, isMuted?: boolean, isHidden?: boolean }
+      return json(200, { isOn: body.isPinned ?? body.isMuted ?? body.isHidden })
+    })
     const api = createChatApi()
 
     await expect(api.setConversationPinned('c-1', true)).resolves.toEqual({ isOn: true })
     await expect(api.setConversationMuted('c-1', false)).resolves.toEqual({ isOn: false })
+    await expect(api.setConversationHidden('c-1', true)).resolves.toEqual({ isOn: true })
     expect(calls.map(call => [call.url, call.body])).toEqual([
       [
         '/api/chat-conversations:pin',
@@ -154,6 +203,10 @@ describe('个人开关与查询', () => {
       [
         '/api/chat-conversations:mute',
         { conversationId: 'c-1', isMuted: false },
+      ],
+      [
+        '/api/chat-conversations:hide',
+        { conversationId: 'c-1', isHidden: true },
       ],
     ])
   })
@@ -187,27 +240,31 @@ describe('个人开关与查询', () => {
     })
   })
 
-  it('选人：显示名放进 nickName 槽位、头像文件主键放进 avatar；空关键字不进查询串', async () => {
-    const calls = record(() => json(200, {
+  it('选人：原样交回一页候选；空白关键字不进查询串，部门与分页照带', async () => {
+    const page = {
       items: [
         {
           userId: 'u-1',
           userName: 'alice',
           displayName: 'Alice',
           avatarFileId: 'f-a',
+          departmentName: 'R&D',
         },
       ],
-    }))
+      hasMore: true,
+    }
+    const calls = record(() => json(200, page))
 
-    await expect(createChatApi().selectUsers('  ', 20)).resolves.toEqual([
-      {
-        userId: 'u-1',
-        userName: 'alice',
-        nickName: 'Alice',
-        avatar: 'f-a',
-      },
-    ])
-    expect(calls[0]?.url).toBe('/api/chat-conversations:user-options?limit=20')
+    await expect(createChatApi().userOptions({
+      keyword: '  ',
+      departmentId: 'd-1',
+      skip: 30,
+      limit: 30,
+    })).resolves.toEqual(page)
+    expect(calls[0]?.url).toBe('/api/chat-conversations:user-options?departmentId=d-1&skip=30&limit=30')
+
+    await createChatApi().userOptions({ keyword: ' ali ', limit: 30 })
+    expect(calls[1]?.url).toBe('/api/chat-conversations:user-options?keyword=ali&limit=30')
   })
 
   it('部门树：没有下级的节点 children 为空，不出空数组的展开箭头', async () => {
@@ -299,5 +356,146 @@ describe('附件', () => {
       '/base/api/chat-messages:presign?conversationId=c-1&fileId=f-1&download=false',
       '/base/api/chat-messages:presign?conversationId=c-1&fileId=f-1&download=true',
     ])
+  })
+})
+
+describe('跨会话搜索、图片与文件、资料', () => {
+  it('跨会话搜索带关键字与偏移；图片与文件按会话与类别取；资料按用户取', async () => {
+    const calls = record(request => json(200, request.url.includes('user-profile')
+      ? {
+          userId: 'u-2',
+          userName: 'bob',
+          displayName: 'Bob',
+          avatarFileId: null,
+          departmentName: 'R&D',
+          isOnline: true,
+          commonGroups: [],
+        }
+      : { items: [], hasMore: false }))
+    const api = createChatApi()
+
+    await expect(api.searchAllMessages({ keyword: 'report', skip: 20, take: 20 })).resolves.toEqual({ items: [], hasMore: false })
+    await api.conversationMedia({
+      conversationId: 'c-1',
+      kind: 'File',
+      beforeMessageId: 'm-9',
+      take: 30,
+    })
+    await expect(api.userProfile('u-2')).resolves.toMatchObject({ userName: 'bob', departmentName: 'R&D' })
+
+    expect(calls.map(request => [request.method, request.url])).toEqual([
+      ['GET', '/api/chat-messages:search-all?keyword=report&skip=20&take=20'],
+      ['GET', '/api/chat-messages:media?conversationId=c-1&kind=File&beforeMessageId=m-9&take=30'],
+      ['GET', '/api/chat-conversations:user-profile?userId=u-2'],
+    ])
+  })
+})
+
+describe('通话', () => {
+  const call = {
+    callId: 'k-1',
+    conversationId: 'c-1',
+    conversationType: 'Group',
+    conversationName: 'Team',
+    initiatorUserId: 'u-1',
+    media: 'Video',
+    status: 'Ringing',
+    startedAt: '2026-11-14T08:00:00Z',
+    ringExpiresAt: '2026-11-14T08:01:00Z',
+    participants: [],
+  }
+
+  it('发起带会话与媒体，群里另带点名邀请的人；接听、拒绝、加入、挂断只带通话', async () => {
+    const calls = record(() => json(200, call))
+    const api = createChatApi()
+
+    await expect(api.startCall('c-1', 'Video')).resolves.toMatchObject({ callId: 'k-1', media: 'Video' })
+    await api.startCall('c-1', 'Voice', ['u-2', 'u-3'])
+    await api.acceptCall('k-1')
+    await api.rejectCall('k-1')
+    await api.joinCall('k-1')
+    await api.hangupCall('k-1')
+
+    expect(calls).toEqual([
+      {
+        method: 'POST',
+        url: '/api/chat-calls:start',
+        body: { conversationId: 'c-1', media: 'Video' },
+      },
+      {
+        method: 'POST',
+        url: '/api/chat-calls:start',
+        body: {
+          conversationId: 'c-1',
+          media: 'Voice',
+          inviteeUserIds: ['u-2', 'u-3'],
+        },
+      },
+      {
+        method: 'POST',
+        url: '/api/chat-calls:accept',
+        body: { callId: 'k-1' },
+      },
+      {
+        method: 'POST',
+        url: '/api/chat-calls:reject',
+        body: { callId: 'k-1' },
+      },
+      {
+        method: 'POST',
+        url: '/api/chat-calls:join',
+        body: { callId: 'k-1' },
+      },
+      {
+        method: 'POST',
+        url: '/api/chat-calls:hangup',
+        body: { callId: 'k-1' },
+      },
+    ])
+  })
+
+  it('当前通话原样带回通话与服务端的时间；穿透服务器只取那一组', async () => {
+    const calls = record(request => json(200, request.url.endsWith(':active')
+      ? { call, now: '2026-11-14T08:00:20Z' }
+      : {
+          iceServers: [
+            {
+              urls: ['stun:turn.example.com:3478'],
+            },
+          ],
+          expiresAt: null,
+        }))
+    const api = createChatApi()
+
+    await expect(api.activeCall()).resolves.toEqual({ call, now: '2026-11-14T08:00:20Z' })
+    await expect(api.callIceServers()).resolves.toEqual([
+      {
+        urls: ['stun:turn.example.com:3478'],
+      },
+    ])
+    expect(calls.map(request => [request.method, request.url])).toEqual([
+      ['GET', '/api/chat-calls:active'],
+      ['GET', '/api/chat-calls:ice-servers'],
+    ])
+  })
+
+  it('会话里的通话按会话取，没有为空；通话的设置原样带回', async () => {
+    const calls = record(request => json(200, request.url.includes(':ongoing')
+      ? { call: null, now: '2026-11-14T08:00:20Z' }
+      : { ringSeconds: 60, maxVoiceParticipants: 8, maxVideoParticipants: 6 }))
+    const api = createChatApi()
+
+    await expect(api.ongoingCall('c-1')).resolves.toEqual({ call: null, now: '2026-11-14T08:00:20Z' })
+    await expect(api.callSettings()).resolves.toEqual({ ringSeconds: 60, maxVoiceParticipants: 8, maxVideoParticipants: 6 })
+    expect(calls.map(request => [request.method, request.url])).toEqual([
+      ['GET', '/api/chat-calls:ongoing?conversationId=c-1'],
+      ['GET', '/api/chat-calls:settings'],
+    ])
+  })
+
+  it('占线这类拒绝带着服务端的原因抛出', async () => {
+    record(() => json(409, { code: 'CHAT_CONFLICT_003', detail: '对方正在通话中，稍后再试。' }, 'application/problem+json'))
+
+    await expect(createChatApi().startCall('c-1', 'Voice')).rejects.toMatchObject({ code: 'CHAT_CONFLICT_003', detail: '对方正在通话中，稍后再试。' })
   })
 })

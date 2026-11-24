@@ -37,6 +37,7 @@
     <XiHanFrameworkReference Include="XiHan.Framework.Persistence.SqlSugar" />
     <XiHanFrameworkReference Include="XiHan.Framework.Security.Jwt" />
     <XiHanFrameworkReference Include="XiHan.Framework.Security.Ip2Region" />
+    <XiHanFrameworkReference Include="XiHan.Framework.Security.WebAuthn" />
     <XiHanFrameworkReference Include="XiHan.Framework.MultiTenancy.Database" />
     <XiHanFrameworkReference Include="XiHan.Framework.Security.Database" />
     <XiHanFrameworkReference Include="XiHan.Framework.Auditing.Database" />
@@ -69,6 +70,13 @@
   <ItemGroup>
     <!-- 测试工程复用宿主装配 -->
     <InternalsVisibleTo Include="XiHan.BasicApp.Integration.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 配置的 JSON Schema：Visual Studio 把它并进 appsettings*.json 的补全、校验与悬停说明；只给编辑器用，不进输出 -->
+    <Content Remove="ConfigurationSchema.json" />
+    <None Include="ConfigurationSchema.json" />
+    <JsonSchemaSegment Include="ConfigurationSchema.json" FilePathPattern="appsettings\..*json" />
   </ItemGroup>
 
   <ItemGroup>

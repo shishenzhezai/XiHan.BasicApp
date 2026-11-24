@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Text.Json;
+using XiHan.BasicApp.Contracts.Settings;
 using XiHan.BasicApp.Runtime.Security;
 using XiHan.BasicApp.Settings.Domain.Entities;
 using XiHan.Framework.Primitives;
@@ -10,13 +11,14 @@ using XiHan.Framework.Primitives;
 namespace XiHan.BasicApp.Settings.Domain.Services;
 
 /// <summary>
-/// 参数值的规则：按数据类型校验、加密值的保护与还原
+/// 参数值的规则：按数据类型与登记的要求校验、加密值的保护与还原
 /// </summary>
 /// <remarks>
 /// 加密只针对值，缺省值不加密
 /// </remarks>
 /// <param name="protector">数据保护</param>
-public sealed class ConfigValues(ISecretProtector protector)
+/// <param name="catalog">各包登记的内建参数</param>
+public sealed class ConfigValues(ISecretProtector protector, IEnumerable<ConfigCatalogSection> catalog)
 {
     /// <summary>
     /// 参数值的数据保护用途
@@ -63,6 +65,27 @@ public sealed class ConfigValues(ISecretProtector protector)
     }
 
     /// <summary>
+    /// 按登记的要求核对内建参数的值
+    /// </summary>
+    /// <remarks>
+    /// 登记时给了 <see cref="ConfigDescriptor.Accepts"/> 的参数才核对，空值不核对（表示没有值）；不符的报 <see cref="SettingsErrors.ValueRejected"/>
+    /// </remarks>
+    /// <param name="key">参数键</param>
+    /// <param name="plaintext">值的明文</param>
+    public Result Accept(string key, string? plaintext)
+    {
+        if (string.IsNullOrEmpty(plaintext))
+        {
+            return Result.Success();
+        }
+
+        var accepts = catalog.SelectMany(static s => s.Configs).FirstOrDefault(c => string.Equals(c.Key, key, StringComparison.Ordinal))?.Accepts;
+        return accepts is null || accepts(plaintext)
+            ? Result.Success()
+            : Error.Validation(SettingsErrors.ValueRejected, SettingsMessages.ValueRejected, MessageArguments.Of(("field", "value"), ("key", key)));
+    }
+
+    /// <summary>
     /// 加密明文
     /// </summary>
     /// <returns>密文；空值原样返回</returns>
@@ -78,19 +101,34 @@ public sealed class ConfigValues(ISecretProtector protector)
     public Result<Maybe<string>> PlaintextOf(SysConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
-        if (string.IsNullOrEmpty(config.Value))
+        return PlaintextOf(config.Key, config.Value, config.IsEncrypted);
+    }
+
+    /// <summary>
+    /// 取存着的值的明文
+    /// </summary>
+    /// <remarks>
+    /// 给读缓存用：缓存里存的是值本身（加密的是密文）
+    /// </remarks>
+    /// <param name="key">参数键（解不开时写进错误详情）</param>
+    /// <param name="value">存着的值</param>
+    /// <param name="isEncrypted">是否加密</param>
+    /// <returns>明文；没有值为 <c>None</c></returns>
+    public Result<Maybe<string>> PlaintextOf(string key, string? value, bool isEncrypted)
+    {
+        if (string.IsNullOrEmpty(value))
         {
             return Maybe.None<string>();
         }
 
-        if (!config.IsEncrypted)
+        if (!isEncrypted)
         {
-            return Maybe.Some(config.Value);
+            return Maybe.Some(value);
         }
 
-        return protector.TryUnprotect(Purpose, config.Value, out var plaintext)
+        return protector.TryUnprotect(Purpose, value, out var plaintext)
             ? Maybe.Some(plaintext)
-            : Error.Unexpected(SettingsErrors.ConfigUndecryptable, SettingsMessages.ConfigUndecryptable, details: MessageArguments.Of(("key", config.Key)));
+            : Error.Unexpected(SettingsErrors.ConfigUndecryptable, SettingsMessages.ConfigUndecryptable, details: MessageArguments.Of(("key", key)));
     }
 
     private static JsonValueKind? RootKind(string value)

@@ -35,7 +35,7 @@ namespace XiHan.BasicApp.Integration.Tests;
 /// </remarks>
 public sealed class AuditingTests : IDisposable
 {
-    private readonly SqliteDatabase _database = new();
+    private readonly TestDatabase _database = new();
 
     public void Dispose() => _database.Dispose();
 
@@ -167,8 +167,8 @@ public sealed class AuditingTests : IDisposable
         Assert.Contains("value", diffs[1].GetProperty("changedFields").GetString()!.Split(','));
         var (detail, detailBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Get, $"/api/diff-logs/{diffs[1].GetProperty("id").GetString()}", token: platform));
         Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
-        Assert.Equal("10", JsonDocument.Parse(detailBody.GetProperty("before").GetString()!).RootElement.GetProperty("value").GetString());
-        Assert.Equal("20", JsonDocument.Parse(detailBody.GetProperty("after").GetString()!).RootElement.GetProperty("value").GetString());
+        Assert.Equal("10", JsonElement.Parse(detailBody.GetProperty("before").GetString()!).GetProperty("value").GetString());
+        Assert.Equal("20", JsonElement.Parse(detailBody.GetProperty("after").GetString()!).GetProperty("value").GetString());
         Assert.Equal("configs.update", diffs[1].GetProperty("operationId").GetString());
 
         // 登录只改了最后登录时间（随写入就变的列）：不算数据变更；会话与账号安全标了不记，开通管理员新建的用户照记
@@ -294,14 +294,14 @@ public sealed class AuditingTests : IDisposable
         var writer = server.Services.GetRequiredService<AuditLogWriter>();
         Assert.True(writer.Enqueue(new SysLoginLog { Id = Guid.CreateVersion7(), TenantId = TenantIds.Platform, OccurredAt = old.UtcDateTime, TraceId = "old-trace", Event = LoginEvent.Login, Succeeded = true, UserName = "ghost" }));
         Assert.True(writer.Enqueue(new SysLoginLog { Id = Guid.CreateVersion7(), TenantId = "contoso", OccurredAt = old.UtcDateTime, TraceId = "old-trace", Event = LoginEvent.Logout, Succeeded = true, UserName = "ghost" }));
-        await server.Services.GetRequiredService<DatabaseAuditTrail>().WriteAsync(new AuditEvent(old, "tenants.update", Result.Success(), "old-trace"), CancellationToken.None);
+        await server.Services.GetRequiredService<DatabaseAuditTrail>().WriteAsync(new AuditEvent { Timestamp = old, Action = "tenants.update", Outcome = Result.Success(), TraceId = "old-trace" }, CancellationToken.None);
         await FlushAsync(server);
         Assert.Contains(await ListAsync(server, "login-logs", platform), l => l.GetProperty("userName").GetString() == "ghost");
 
         async Task<Result> RunAsync() => await SettingsTestHost.InvokeAsync(server, null, async ctx =>
         {
             var job = ctx.Services.GetRequiredService<AuditRetentionJob>();
-            return await job.RunAsync(JobRun.Create(AuditRetentionJob.Name, DateTimeOffset.UtcNow, JobTrigger.Manual), ctx, ctx.CancellationToken);
+            return await job.RunAsync(JobRun.Create(new JobName(AuditRetentionJob.Name), DateTimeOffset.UtcNow, JobTrigger.Manual), ctx);
         });
 
         // 缺省保留 180 天：一年多以前的分表日志（平台与租户两侧）与操作审计都被删，近期的留着
@@ -313,9 +313,9 @@ public sealed class AuditingTests : IDisposable
         var tenantRows = await SettingsTestHost.InvokeAsync(server, "contoso", async ctx => await ctx.Services.GetRequiredService<IRepository<SysLoginLog, Guid>>().ListAsync(EntityQuery.All<SysLoginLog>(), ctx.CancellationToken));
         Assert.DoesNotContain(tenantRows, l => l.UserName == "ghost");
 
-        // 参数建了却不合法：作业失败，不按错误的保留期删
-        var (config, _) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/configs", """{"key":"auditing.retention-days","name":"Log retention","dataType":"Number","value":"0"}""", platform));
-        Assert.Equal(HttpStatusCode.Created, config.StatusCode);
+        // 参数写了不合法的值：作业失败，不按错误的保留期删
+        var (config, _) = await SettingsTestHost.SetBuiltInConfigAsync(server, platform, "auditing.retention-days", "0");
+        Assert.Equal(HttpStatusCode.OK, config);
         Assert.Equal("AUDITING_VALIDATION_004", (await RunAsync()).Error?.Code);
     }
 
@@ -338,7 +338,7 @@ public sealed class AuditingTests : IDisposable
         ];
 
         // SqlSugar 分表插入的各组复用同一个模型：第一组回调之后，模型的行与值都会被下一组改掉
-        var model = new DiffLogModel { DiffType = DiffType.insert, BusinessData = new SqlSugarDiffLogData(typeof(SysUser), scope.ServiceProvider), AfterData = Row("1", "alice") };
+        var model = new DiffLogModel { DiffType = DiffType.insert, BusinessData = new SqlSugarDiffLogData { EntityType = typeof(SysUser), Services = scope.ServiceProvider }, AfterData = Row("1", "alice") };
         DiffLogBuffer.OnDiffLog(model);
         model.AfterData[0].Columns[1].Value = "mallory";
         model.AfterData = Row("2", "bob");

@@ -6,6 +6,7 @@
 // 文言ファイル：キー集合は en-US.ts と完全に一致させること（scripts/check-i18n.mjs で検査）
 export default {
   files: {
+    download_unavailable: 'ファイルを今ダウンロードできません。削除されたか、ストレージを利用できない可能性があります',
     library: {
       title: 'ファイル管理',
       kinds: {
@@ -140,6 +141,16 @@ export default {
         load_failed: 'ストレージレプリカの読み込みに失敗しました',
         primary_tag: 'プライマリ',
         confirm_toggle: 'このレプリカを{action}しますか？',
+        copy: '別のストレージにコピー',
+        copy_dialog: {
+          title: 'レプリカをコピー - {name}',
+          target: 'コピー先のストレージ設定',
+          description: 'プライマリレプリカを読み出して照合し、選んだストレージ設定に書き込みます。その後新しいレプリカをプライマリにすると、ファイルはその設定に移ります',
+          placeholder: 'ストレージ設定を選択',
+          option: '{name}（{type}）',
+          empty: 'コピーできるストレージ設定がありません。有効な設定にはすべてこのファイルのレプリカがあります',
+          confirm: 'コピー',
+        },
         columns: {
           storage_type: 'ストレージ種別',
           storage_config: 'ストレージ設定',
@@ -184,6 +195,9 @@ export default {
         verify_failed: 'レプリカの検証に失敗しました',
         storage_status_updated: 'レプリカのステータスを更新しました',
         storage_status_failed: 'レプリカのステータス更新に失敗しました',
+        copied: '{name} にコピーしました',
+        copy_failed: 'レプリカのコピーに失敗しました',
+        copy_options_failed: 'ストレージ設定の読み込みに失敗しました',
       },
     },
     storage_configs: {
@@ -287,15 +301,6 @@ export default {
         current_page: '現在のページ',
         search_result: '検索結果',
         all: '全件',
-      },
-      business_types: {
-        users: 'ユーザー',
-        operation_logs: '操作ログ',
-        access_logs: 'アクセスログ',
-        login_logs: 'ログインログ',
-        exception_logs: '例外ログ',
-        diff_logs: 'データ変更ログ',
-        open_api_logs: 'オープン API ログ',
       },
       fields: {
         keyword: 'キーワード',

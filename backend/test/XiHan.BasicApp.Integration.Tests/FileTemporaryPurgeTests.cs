@@ -25,7 +25,7 @@ namespace XiHan.BasicApp.Integration.Tests;
 /// </remarks>
 public sealed class FileTemporaryPurgeTests : IDisposable
 {
-    private readonly SqliteDatabase _database = new();
+    private readonly TestDatabase _database = new();
     private readonly string _root = Path.Combine(Path.GetTempPath(), "xihan-files-purge-" + Guid.NewGuid().ToString("N"));
 
     public void Dispose()
@@ -66,7 +66,7 @@ public sealed class FileTemporaryPurgeTests : IDisposable
         => SettingsTestHost.InvokeAsync(server, null, async ctx =>
         {
             var job = ctx.Services.GetRequiredService<TemporaryFilePurgeJob>();
-            return await job.RunAsync(JobRun.Create(TemporaryFilePurgeJob.Name, DateTimeOffset.UtcNow, JobTrigger.Manual), ctx, ctx.CancellationToken);
+            return await job.RunAsync(JobRun.Create(new JobName(TemporaryFilePurgeJob.Name), DateTimeOffset.UtcNow, JobTrigger.Manual), ctx);
         });
 
     private static async Task<HttpStatusCode> StatusOfAsync(BasicAppTestServer server, string token, Guid id)

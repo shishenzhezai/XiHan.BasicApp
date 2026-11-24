@@ -2,7 +2,7 @@
  * store.ts 的会话维度行为
  *
  * 职责边界：会话列表拉取与并发去重、排序（置顶优先 + 最后消息时间倒序）、未读合计与免打扰、
- * 打开/关闭会话时的 Hub 进出组、已读防抖上报、typing 展示与节流、草稿持久化、置顶/免打扰开关
+ * 打开/关闭会话时的 Hub 进出组、已读防抖上报、typing 展示与节流、草稿持久化、置顶/免打扰开关、隐藏会话、在线状态
  * 消息流与助手流分别在 chat-store-messages / chat-store-assistant 两个文件里
  *
  * SignalR 被整体替身掉（不建立真实连接），并记录每次 invoke 以便断言进出组顺序
@@ -36,6 +36,7 @@ vi.mock('~/composables/useSignalR', () => ({
 function conversation(patch: Partial<ChatConversationListItem> & { conversationId: string }): ChatConversationListItem {
   return {
     lastSeq: 0,
+    peerOnline: false,
     conversationType: 'Single',
     displayName: `会话 ${patch.conversationId}`,
     memberCount: 2,
@@ -43,6 +44,7 @@ function conversation(patch: Partial<ChatConversationListItem> & { conversationI
     unreadCount: 0,
     isMuted: false,
     isPinned: false,
+    isHidden: false,
     isSilenced: false,
     ...patch,
   }
@@ -275,6 +277,87 @@ describe('会话排序', () => {
   })
 })
 
+describe('隐藏会话', () => {
+  it('隐藏传真值、只改标志位：置顶与未读不动，正开着的收起并退组', async () => {
+    const sent: { conversationId: string, isHidden: boolean }[] = []
+    const store = setup({
+      myConversations: () => Promise.resolve([
+        conversation({ conversationId: 'a', isPinned: true, unreadCount: 2 }),
+      ]),
+      setConversationHidden: (conversationId: string, isHidden: boolean) => {
+        sent.push({ conversationId, isHidden })
+        return Promise.resolve({ isOn: isHidden })
+      },
+    })
+    await store.loadConversations()
+    await store.openConversation('a')
+    store.conversations[0]!.unreadCount = 2
+    hub.calls = []
+
+    await store.hideConversation('a')
+
+    expect(sent).toStrictEqual([
+      { conversationId: 'a', isHidden: true },
+    ])
+    expect(store.conversations[0]).toMatchObject({ isHidden: true, isPinned: true, unreadCount: 2 })
+    expect(store.activeConversationId).toBeNull()
+    expect(hub.calls).toStrictEqual([
+      { method: RealtimeInvocations.LeaveConversation, conversationId: 'a' },
+    ])
+  })
+
+  it('打开隐藏的会话（搜索命中、资料卡里的群）即放回列表并告诉服务端；没隐藏的不发请求', async () => {
+    const sent: { conversationId: string, isHidden: boolean }[] = []
+    const store = setup({
+      myConversations: () => Promise.resolve([
+        conversation({ conversationId: 'hidden', isHidden: true }),
+        conversation({ conversationId: 'shown' }),
+      ]),
+      setConversationHidden: (conversationId: string, isHidden: boolean) => {
+        sent.push({ conversationId, isHidden })
+        return Promise.resolve({ isOn: isHidden })
+      },
+    })
+    await store.loadConversations()
+
+    await store.openConversation('shown')
+    await store.openConversation('hidden')
+
+    expect(sent).toStrictEqual([
+      { conversationId: 'hidden', isHidden: false },
+    ])
+    expect(store.conversations.find(item => item.conversationId === 'hidden')?.isHidden).toBe(false)
+  })
+
+  it('放回列表的请求失败不挡住打开会话', async () => {
+    const store = setup({
+      myConversations: () => Promise.resolve([
+        conversation({ conversationId: 'a', isHidden: true }),
+      ]),
+      setConversationHidden: () => Promise.reject(new Error('网络错误')),
+    })
+    await store.loadConversations()
+
+    await expect(store.openConversation('a')).resolves.toBeUndefined()
+
+    expect(store.activeConversationId).toBe('a')
+  })
+
+  it('隐藏失败时抛给调用方，列表不变', async () => {
+    const store = setup({
+      myConversations: () => Promise.resolve([
+        conversation({ conversationId: 'a' }),
+      ]),
+      setConversationHidden: () => Promise.reject(new Error('403')),
+    })
+    await store.loadConversations()
+
+    await expect(store.hideConversation('a')).rejects.toThrow('403')
+
+    expect(store.conversations[0]?.isHidden).toBe(false)
+  })
+})
+
 describe('未读合计', () => {
   it('免打扰会话的未读不计入顶栏角标', async () => {
     const store = setup({
@@ -288,6 +371,19 @@ describe('未读合计', () => {
     await store.loadConversations()
 
     expect(store.totalUnread).toBe(7)
+  })
+
+  it('隐藏的会话的未读也不计入顶栏角标', async () => {
+    const store = setup({
+      myConversations: () => Promise.resolve([
+        conversation({ conversationId: 'a', unreadCount: 3 }),
+        conversation({ conversationId: 'hidden', unreadCount: 5, isHidden: true }),
+      ]),
+    })
+
+    await store.loadConversations()
+
+    expect(store.totalUnread).toBe(3)
   })
 
   it('列表为空时未读合计是 0 而非 NaN', () => {
@@ -387,6 +483,7 @@ describe('打开与关闭会话', () => {
       isRecalled: false,
       createdAt: '2026-08-27T00:00:00Z',
       mentionedUserIds: [],
+      mentionAll: false,
       isPinned: false,
       reactions: [],
     }
@@ -608,6 +705,103 @@ describe('草稿持久化', () => {
     const store = setup()
 
     expect(store.getDraft('a')).toBe('上次没发完')
+  })
+})
+
+describe('在线状态', () => {
+  it('会话列表带回单聊对端的在线状态；群与助手不算，没读到过的人按不在线', async () => {
+    const store = setup({
+      myConversations: () => Promise.resolve([
+        conversation({ conversationId: 'a', peerUserId: 'u1', peerOnline: true }),
+        conversation({ conversationId: 'b', peerUserId: 'u2', peerOnline: false }),
+        conversation({ conversationId: 'g', conversationType: 'Group', peerOnline: false }),
+      ]),
+    })
+
+    await store.loadConversations()
+
+    expect(store.isUserOnline('u1')).toBe(true)
+    expect(store.isUserOnline('u2')).toBe(false)
+    expect(store.isUserOnline('nobody')).toBe(false)
+    expect(store.isUserOnline(null)).toBe(false)
+    expect(Object.keys(store.presence)).toEqual(['u1', 'u2'])
+  })
+
+  it('推来的上下线改写状态；成员、选人读回来的也并进同一处', () => {
+    const store = setup()
+
+    store.notePresence([
+      { userId: 'u1', isOnline: true },
+      { userId: 'u2', isOnline: false },
+    ])
+    store.applyPresenceChanged({ userId: 'u1', isOnline: false })
+    store.applyPresenceChanged({ userId: 'u3', isOnline: true })
+
+    expect([
+      store.isUserOnline('u1'),
+      store.isUserOnline('u2'),
+      store.isUserOnline('u3'),
+    ]).toEqual([false, false, true])
+  })
+
+  it('连接断过又连上：重取会话列表，并给当前会话记一次变更让成员列表重取', async () => {
+    let online = false
+    let pulls = 0
+    const store = setup({
+      myConversations: () => {
+        pulls++
+        return Promise.resolve([
+          conversation({ conversationId: 'a', peerUserId: 'u1', peerOnline: online }),
+        ])
+      },
+    })
+    await store.loadConversations()
+    await store.openConversation('a')
+    const before = store.conversationRevisions.a ?? 0
+    online = true
+
+    store.resyncPresence()
+    await vi.waitFor(() => expect(store.isUserOnline('u1')).toBe(true))
+
+    expect(pulls).toBe(2)
+    expect(store.conversationRevisions.a).toBe(before + 1)
+  })
+
+  it('列表正在读时要补取在线状态：等这次读完再读一遍，不丢也不并发', async () => {
+    const releases: ((items: ReturnType<typeof conversation>[]) => void)[] = []
+    const store = setup({
+      myConversations: () => new Promise((resolve) => {
+        releases.push(resolve)
+      }),
+    })
+
+    const first = store.loadConversations()
+    store.resyncPresence()
+    expect(releases).toHaveLength(1)
+
+    // 路上的这次是连接建好之前拍的：对端还显示离线
+    releases[0]!([
+      conversation({ conversationId: 'a', peerUserId: 'u1', peerOnline: false }),
+    ])
+    await first
+    await vi.waitFor(() => expect(releases).toHaveLength(2))
+    releases[1]!([
+      conversation({ conversationId: 'a', peerUserId: 'u1', peerOnline: true }),
+    ])
+
+    await vi.waitFor(() => expect(store.isUserOnline('u1')).toBe(true))
+    expect(releases).toHaveLength(2)
+  })
+
+  it('重置清掉在线状态：换账号后不带着上一个人看到的状态', () => {
+    const store = setup()
+    store.notePresence([
+      { userId: 'u1', isOnline: true },
+    ])
+
+    store.$reset()
+
+    expect(store.presence).toEqual({})
   })
 })
 

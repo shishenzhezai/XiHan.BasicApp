@@ -13,6 +13,7 @@ using XiHan.BasicApp.Host;
 using XiHan.BasicApp.Runtime.MultiTenancy;
 using XiHan.BasicApp.Runtime.Security;
 using XiHan.BasicApp.Runtime.Seeding;
+using XiHan.Framework.Kernel.Hosting;
 using XiHan.Framework.Kernel.Pipeline;
 using XiHan.Framework.MultiTenancy.Abstractions.Sharding;
 using XiHan.Framework.MultiTenancy.Abstractions.Tenants;
@@ -56,13 +57,15 @@ public sealed class BasicAppTestServer : IAsyncDisposable
 
     public static async Task<BasicAppTestServer> StartAsync(
         string connectionString,
-        string provider = "sqlite",
+        string? provider = null,
         IEnumerable<KeyValuePair<string, string?>>? settings = null,
         Action<WebApplicationBuilder>? configure = null,
         Action<WebApplication>? configureApp = null,
         Action<WebApplication>? afterMap = null,
         string[]? args = null)
     {
+        // 不指定库类型即这一轮用例选的库（TestDatabase）
+        provider ??= TestDatabase.Provider;
         // 命令行参数给要换宿主环境的用例（如 --environment Development），环境在建宿主时就定下
         var app = BasicAppHost.Create(
             args ?? [],
@@ -77,7 +80,17 @@ public sealed class BasicAppTestServer : IAsyncDisposable
             },
             configureApp);
         afterMap?.Invoke(app);
-        await app.StartAsync();
+        try
+        {
+            await app.StartAsync();
+        }
+        catch
+        {
+            // 启动失败的宿主也要释放：已起的后台作业会一直轮询用例删掉的库
+            await app.DisposeAsync();
+            throw;
+        }
+
         return new BasicAppTestServer(app);
     }
 
@@ -90,6 +103,11 @@ public sealed class BasicAppTestServer : IAsyncDisposable
         new("XiHan:Bindings:db:value", connectionString),
         new("XiHan:Bindings:db:provider", provider),
         new("XiHan:Persistence:SqlSugar:InitTables", "true"),
+        // 本地存储跟着库走：不同用例的宿主不共用根目录（启动扫描会删掉别的宿主写到一半的临时文件），用例自己给了目录的照用自己的
+        new("BasicApp:Files:LocalRootPath", TestFileStorage.FilesOf(connectionString)),
+        new("XiHan:ObjectStorage:FileSystem:RootPath", TestFileStorage.BlobsOf(connectionString)),
+        // 每个用例的空库在启动时建全部表：MySQL、SQL Server、Oracle 上的 DDL 比 SQLite、PostgreSQL 慢得多，并行跑或机器忙时会超过宿主的 60 秒
+        new("XiHan:Kernel:StartTimeoutSeconds", "300"),
         // 宿主用数据库调度：测试库是 SQLite，引擎每秒轮询会和用例的写入抢锁；拉长到 5 秒，作业相关的用例自己等同步
         new("XiHan:Scheduling:PollIntervalSeconds", "5"),
         // 工作流的到期书签轮询同理拉长；用例要推进流程时自己调轮询器
@@ -143,7 +161,7 @@ public sealed class BasicAppTestServer : IAsyncDisposable
     public async Task<Result> InvokeAsync(Func<InvocationContext, Task<Result>> action, string? token = null, IReadOnlyDictionary<string, string>? baggage = null)
     {
         await using var scope = Services.CreateAsyncScope();
-        var context = XiHanApp.CreateContext(scope.ServiceProvider, CancellationToken.None, baggage: baggage);
+        var context = XiHanApp.CreateContext(scope.ServiceProvider, new InvocationContextOptions { Baggage = baggage }, CancellationToken.None);
         if (token is not null)
         {
             context.SetCredential(new AuthenticationCredential("Bearer", token));
@@ -171,7 +189,7 @@ public sealed class BasicAppTestServer : IAsyncDisposable
                     : tenant).ToList();
                 foreach (var outcome in await ctx.Services.GetRequiredService<TenantRecordStore>().UpsertAsync(stored, ctx.CancellationToken))
                 {
-                    outcome.Outcome.ThrowIfFailure();
+                    outcome.ThrowIfFailure();
                 }
             }
 
@@ -179,7 +197,7 @@ public sealed class BasicAppTestServer : IAsyncDisposable
             {
                 foreach (var outcome in await ctx.Services.GetRequiredService<PermissionGrantRecordStore>().GrantAsync(grants, ctx.CancellationToken))
                 {
-                    outcome.Outcome.ThrowIfFailure();
+                    outcome.ThrowIfFailure();
                 }
             }
 
@@ -192,7 +210,7 @@ public sealed class BasicAppTestServer : IAsyncDisposable
     /// 执行各包登记的种子
     /// </summary>
     /// <remarks>
-    /// 包括超级管理员 <c>superadmin</c> 与它的全局授予等，与 <c>seed</c> 命令同一条路径
+    /// 包括超级管理员 <c>superadmin</c> 与它的平台授予等，与 <c>seed</c> 命令同一条路径
     /// </remarks>
     public async Task RunSeedersAsync(IReadOnlyCollection<string>? only = null)
         => (await Services.GetRequiredService<SeedRunner>().RunAsync(only, CancellationToken.None)).ThrowIfFailure();
@@ -201,7 +219,7 @@ public sealed class BasicAppTestServer : IAsyncDisposable
     /// 写入缺省的测试数据
     /// </summary>
     /// <remarks>
-    /// 租户 <c>acme</c> 与 <c>globex</c>；角色 <c>admin</c> 可读可建，<c>viewer</c> 只读
+    /// 租户 <c>acme</c> 与 <c>globex</c>；角色 <c>admin</c> 在平台与每个租户都可读可建，<c>viewer</c> 只读
     /// </remarks>
     public Task SeedDefaultsAsync(IReadOnlyDictionary<string, string>? acmeProperties = null) => SeedAsync(
         [
@@ -209,9 +227,9 @@ public sealed class BasicAppTestServer : IAsyncDisposable
             new TenantInfo { Id = "globex", DisplayName = "Globex" },
         ],
         [
-            new PermissionGrant(GrantSubject.ForRole("admin"), "identity.users.read"),
-            new PermissionGrant(GrantSubject.ForRole("admin"), "identity.users.create"),
-            new PermissionGrant(GrantSubject.ForRole("viewer"), "identity.users.read"),
+            .. TestGrants.BothSides(GrantSubject.ForRole("admin"), "identity.users.read"),
+            .. TestGrants.BothSides(GrantSubject.ForRole("admin"), "identity.users.create"),
+            .. TestGrants.BothSides(GrantSubject.ForRole("viewer"), "identity.users.read"),
         ]);
 
     public static HttpRequestMessage Request(HttpMethod method, string path, string? json = null, string? token = null, string? acceptLanguage = null)
@@ -239,9 +257,18 @@ public sealed class BasicAppTestServer : IAsyncDisposable
     {
         var response = await Client.SendAsync(request);
         var text = await response.Content.ReadAsStringAsync();
-        var body = text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone();
+        var body = text.Length == 0 ? default : JsonElement.Parse(text);
         return (response, body);
     }
+
+    /// <summary>
+    /// 各健康项的状态
+    /// </summary>
+    /// <remarks>
+    /// 探针端点只给总状态，健康项从内核的健康快照读
+    /// </remarks>
+    public Dictionary<string, string> HealthStates()
+        => Kernel.Health().Contributions.ToDictionary(static c => c.Name, static c => c.State.ToString(), StringComparer.Ordinal);
 
     public GrpcChannel CreateGrpcChannel() => GrpcChannel.ForAddress("http://localhost", new GrpcChannelOptions { HttpHandler = Server.CreateHandler() });
 

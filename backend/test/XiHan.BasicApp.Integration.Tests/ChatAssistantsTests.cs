@@ -31,7 +31,7 @@ public sealed class ChatAssistantsTests : IDisposable
     private const string Password = "Chat@123456";
     private static readonly TimeSpan _wait = TimeSpan.FromSeconds(10);
 
-    private readonly SqliteDatabase _database = new();
+    private readonly TestDatabase _database = new();
     private readonly FakeOpenAIHandler _model = new();
 
     public void Dispose()
@@ -55,7 +55,7 @@ public sealed class ChatAssistantsTests : IDisposable
             });
         await server.SeedDefaultsAsync();
         await server.RunSeedersAsync();
-        await server.SeedAsync([], [.. AIPermissions.All.Select(static p => new PermissionGrant(GrantSubject.ForRole(Admin), p.Code))]);
+        await server.SeedAsync([], [.. AIPermissions.All.SelectMany(static p => TestGrants.BothSides(GrantSubject.ForRole(Admin), p.Code))]);
         return server;
     }
 
@@ -73,7 +73,7 @@ public sealed class ChatAssistantsTests : IDisposable
         var (created, user) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/users", JsonSerializer.Serialize(new { userName = name, displayName = name, password = Password }), creator));
         Assert.True(created.StatusCode == HttpStatusCode.Created, user.GetRawText());
         var id = user.GetProperty("id").GetString()!;
-        await server.SeedAsync([], [.. ChatPermissions.All.Select(static p => p.Code).Concat(extraPermissions).Select(code => new PermissionGrant(GrantSubject.ForUser(id), code))]);
+        await server.SeedAsync([], [.. ChatPermissions.All.Select(static p => p.Code).Concat(extraPermissions).Select(code => new PermissionGrant(GrantSubject.ForUser(id), code, tenant))]);
         return (id, TestTokens.Issue(id, tenant, Chatter));
     }
 
@@ -161,6 +161,10 @@ public sealed class ChatAssistantsTests : IDisposable
         var greeting = Assert.Single(await HistoryAsync(server, conversation, token));
         Assert.Equal("Assistant", greeting.GetProperty("messageType").GetString());
         Assert.Equal("Hi, ask me anything.", greeting.GetProperty("content").GetString());
+
+        // 助手会话里不能打电话
+        var (_, refused) = await SendAsync(server, HttpMethod.Post, "/api/chat-calls:start", new { conversationId = conversation, media = "Voice" }, token);
+        Assert.Equal("CHAT_VALIDATION_028", refused.GetProperty("code").GetString());
 
         await using var hub = Connect(server, (await AuthFlowTests.LoginAsync(server, "alice", Password, "acme")).GetProperty("accessToken").GetString()!);
         var deltas = new ConcurrentQueue<JsonElement>();
@@ -319,8 +323,8 @@ public sealed class ChatAssistantsTests : IDisposable
         Assert.Equal(ChatErrors.AssistantReplyEmpty, emptyBody.GetProperty("code").GetString());
 
         // 敏感词
-        var (config, configBody) = await SendAsync(server, HttpMethod.Post, "/api/configs", new { key = "chat.policy", name = "Chat policy", dataType = "Json", value = """{"retentionDays":365,"sensitiveWords":["forbidden"]}""" }, await SuperAdminAsync(server));
-        Assert.True(config.StatusCode == HttpStatusCode.Created, configBody.GetRawText());
+        var (config, configBody) = await SettingsTestHost.SetBuiltInConfigAsync(server, await SuperAdminAsync(server), "chat.policy", """{"retentionDays":365,"sensitiveWords":["forbidden"]}""");
+        Assert.True(config == HttpStatusCode.OK, configBody.GetRawText());
         _model.Reply = "This is forbidden content.";
         var (blocked, blockedBody) = await ReplyAsync(server, conversation, token, replyId: "r-word");
         Assert.Equal(HttpStatusCode.BadRequest, blocked.StatusCode);

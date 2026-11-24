@@ -2,6 +2,8 @@
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
 using XiHan.BasicApp.Chat.Domain.Entities;
+using XiHan.BasicApp.Chat.Infrastructure;
+using XiHan.BasicApp.Chat.Operations.ChatCalls;
 using XiHan.BasicApp.Chat.Operations.ChatMessages;
 using XiHan.BasicApp.Contracts.Realtime;
 
@@ -94,6 +96,21 @@ public sealed record ChatAssistantDeltaPayload(Guid ConversationId, string Reply
 public sealed record ChatAssistantCompletedPayload(Guid ConversationId, string ReplyId, Guid? MessageId, string? ErrorCode, string? Error);
 
 /// <summary>
+/// <c>ChatPresenceChanged</c> 的载荷
+/// </summary>
+/// <param name="UserId">用户</param>
+/// <param name="IsOnline">此刻在线</param>
+public sealed record ChatPresenceChangedPayload(Guid UserId, bool IsOnline);
+
+/// <summary>
+/// <c>ChatCallSignal</c> 的载荷
+/// </summary>
+/// <param name="CallId">通话</param>
+/// <param name="FromUserId">发出信令的用户</param>
+/// <param name="Data">信令（两端之间约定的 JSON：SDP、ICE 候选与静音这类状态），服务端不解析</param>
+public sealed record ChatCallSignalPayload(Guid CallId, Guid FromUserId, string Data);
+
+/// <summary>
 /// 聊天的推送（作用域）
 /// </summary>
 /// <remarks>
@@ -159,6 +176,41 @@ public sealed class ChatPush(IRealtimePush push)
     /// </summary>
     public ValueTask ReactionAsync(string side, ChatReactionChangedPayload payload, IReadOnlyCollection<Guid> recipients, CancellationToken cancellationToken)
         => push.SendAsync(RealtimeHubs.Chat, RealtimeAudience.UsersIn(side, recipients), ChatRealtimeMethods.ChatReactionChanged, payload, ChatJsonContext.Default.ChatReactionChangedPayload, cancellationToken);
+
+    /// <summary>
+    /// 推在线状态
+    /// </summary>
+    /// <remarks>
+    /// 单聊的对端按人点发；群与部门群只发给此刻在那个会话组里的连接（正开着它的人），不按全体成员扇出
+    /// </remarks>
+    public async ValueTask PresenceAsync(string side, ChatPresenceChangedPayload payload, IReadOnlyCollection<Guid> peers, IReadOnlyCollection<Guid> conversationIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(conversationIds);
+        await push.SendAsync(RealtimeHubs.Chat, RealtimeAudience.UsersIn(side, peers), ChatRealtimeMethods.ChatPresenceChanged, payload, ChatJsonContext.Default.ChatPresenceChangedPayload, cancellationToken).ConfigureAwait(false);
+        await push.SendAsync(RealtimeHubs.Chat, RealtimeAudience.HubGroups(conversationIds.Select(ChatHub.GroupOf)), ChatRealtimeMethods.ChatPresenceChanged, payload, ChatJsonContext.Default.ChatPresenceChangedPayload, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 推通话此刻的样子（响铃、接通、结束）
+    /// </summary>
+    /// <remarks>
+    /// 发给参与者的全部连接：没在处理这通电话的端据此停铃
+    /// 群通话另发给正开着这个会话的连接（会话组）：没被邀请的成员看得到有通话在进行、能加入；不按群的全体成员扇出
+    /// </remarks>
+    public async ValueTask CallChangedAsync(string side, ChatCallItem call, IReadOnlyCollection<Guid> recipients, Guid? openConversationId, CancellationToken cancellationToken)
+    {
+        await push.SendAsync(RealtimeHubs.Chat, RealtimeAudience.UsersIn(side, recipients), ChatRealtimeMethods.ChatCallChanged, call, ChatJsonContext.Default.ChatCallItem, cancellationToken).ConfigureAwait(false);
+        if (openConversationId is { } conversationId)
+        {
+            await push.SendAsync(RealtimeHubs.Chat, RealtimeAudience.HubGroups([ChatHub.GroupOf(conversationId)]), ChatRealtimeMethods.ChatCallChanged, call, ChatJsonContext.Default.ChatCallItem, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// 转发一条通话信令
+    /// </summary>
+    public ValueTask CallSignalAsync(string side, ChatCallSignalPayload payload, IReadOnlyCollection<Guid> recipients, CancellationToken cancellationToken)
+        => push.SendAsync(RealtimeHubs.Chat, RealtimeAudience.UsersIn(side, recipients), ChatRealtimeMethods.ChatCallSignal, payload, ChatJsonContext.Default.ChatCallSignalPayload, cancellationToken);
 
     /// <summary>
     /// 推已读位

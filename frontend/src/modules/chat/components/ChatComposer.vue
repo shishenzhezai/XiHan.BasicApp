@@ -71,9 +71,13 @@ const textInputRef = ref<{ el: HTMLInputElement | HTMLTextAreaElement | null, fo
 const showEmojiPicker = ref(false)
 const showMentionPicker = ref(false)
 const mentionMembers = ref<ChatMemberItem[]>([])
+/** 提及列表的容器：名单读回来时要找它的第一行 */
+const mentionListRef = ref<HTMLElement | null>(null)
 const mentionLoading = ref(false)
 /** 打 @ 唤起成员列表时那个 @ 在正文里的位置；点工具条 @ 钮唤起时为 null，选中即插在光标处 */
 let mentionAtIndex: null | number = null
+/** 正文里插过「@所有人」：发送时这个记号还在正文里才算数 */
+let mentionAllToken: null | string = null
 /** 已插入的 @ 名单：显示名 → userId（发送时按「@名字仍在正文中」过滤） */
 const mentionDrafts = new Map<string, string>()
 
@@ -104,8 +108,10 @@ const placeholder = computed(() =>
 
 /** 发送模式下拉（当前项打勾，另一项占位对齐） */
 const sendKeyOptions = computed<AppDropdownOption[]>(() => {
-  const check = () => h(Icon, { icon: 'lucide:check', width: 14, height: 14 })
-  const blank = () => h('span', { style: 'display:inline-block;width:14px' })
+  const checkIcon = { icon: 'lucide:check', width: 14, height: 14 }
+  const check = () => h(Icon, checkIcon)
+  // 占位用同一枚图标隐身，宽度天然与勾一致
+  const blank = () => h(Icon, { ...checkIcon, style: 'visibility:hidden' })
   return [
     {
       key: 'enter',
@@ -202,6 +208,38 @@ function buildReplyPreview(): null | string {
     return null
   }
   return `${target.senderUserName ?? ''}: ${messageBodyLabel(target)}`.slice(0, 300)
+}
+
+/** 群聊里只有群主与管理员能提及所有人（部门群没有群主与管理员，用不了） */
+const canMentionAll = computed(() => {
+  const conversation = chatStore.conversations.find(item => item.conversationId === props.conversationId)
+  return conversation?.conversationType === 'Group'
+    && (conversation.memberRole === 'Owner' || conversation.memberRole === 'Admin')
+})
+
+/**
+ * 插入「@所有人 」，打 @ 唤起时替换从 @ 到光标的一段；焦点的交接同 insertMention
+ */
+function insertMentionAll() {
+  const textarea = textInputRef.value?.el
+  const caret = textarea?.selectionStart ?? draft.value.length
+  const start = mentionAtIndex !== null && mentionAtIndex < caret && draft.value[mentionAtIndex] === '@'
+    ? mentionAtIndex
+    : caret
+  const token = `@${t('chat.composer.mention_all')}`
+  textarea?.focus()
+  draft.value = `${draft.value.slice(0, start)}${token} ${draft.value.slice(caret)}`
+  mentionAllToken = token
+  chatStore.setDraft(props.conversationId, draft.value)
+  void nextTick(() => {
+    const next = start + token.length + 1
+    textarea?.setSelectionRange(next, next)
+  })
+}
+
+/** 指针移到哪一行，焦点就跟到哪一行：当前行只有一个，键盘与指针说的是同一个 */
+function focusMentionRow(event: MouseEvent) {
+  (event.currentTarget as HTMLElement | null)?.focus()
 }
 
 /** 收集仍存在于正文中的 @ 名单 */
@@ -309,7 +347,22 @@ async function loadMentionMembers() {
   }
   finally {
     mentionLoading.value = false
+    void nextTick(focusFirstMentionRow)
   }
+}
+
+/**
+ * 名单读回来时列表已经开着：浮层打开那一刻里面还没有能聚焦的行，焦点落在了浮层自己身上
+ * 这时把它交给第一行，与名单已经在手时打开是同一个样子（当前行是第一行，回车即选中）
+ */
+function focusFirstMentionRow() {
+  const list = mentionListRef.value
+  const active = document.activeElement
+  // 焦点在包着列表的浮层上才接手：在正文框里、在某一行上、已经不在这儿了的都不动
+  if (!list || !showMentionPicker.value || !active || active === document.body || !active.contains(list)) {
+    return
+  }
+  list.querySelector<HTMLElement>('.chat-mention-item')?.focus()
 }
 
 /**
@@ -422,16 +475,19 @@ async function handleSendText() {
     const replyPreview = buildReplyPreview()
     const replyToMessageId = replyTarget.value?.messageId ?? null
     const mentionedUserIds = collectMentionIds(content)
+    const mentionAll = canMentionAll.value && mentionAllToken !== null && content.includes(mentionAllToken)
     draft.value = ''
     chatStore.setDraft(props.conversationId, '')
     chatStore.replyTarget = null
     mentionDrafts.clear()
+    mentionAllToken = null
     await chatStore.sendMessage({
       conversationId: props.conversationId,
       messageType: 'Text',
       content,
       replyToMessageId,
       mentionedUserIds: mentionedUserIds.length ? mentionedUserIds : null,
+      mentionAll,
     }, { replyPreview }).catch(() => {})
   }
   finally {
@@ -635,6 +691,18 @@ function handlePaste(event: ClipboardEvent) {
   event.preventDefault()
   addAttachments(files)
 }
+
+/** 这会儿收不收文件：能发言、没在改消息、没在语音输入 */
+const acceptsFiles = computed(() => canSend.value && !isSilenced.value && !isEditing.value && !voiceMode.value)
+
+/** 外面交进来的文件（拖到消息流上的）：与粘贴一样暂存待发 */
+function addFiles(files: File[]) {
+  if (acceptsFiles.value && files.length) {
+    addAttachments(files)
+  }
+}
+
+defineExpose({ acceptsFiles, addFiles })
 </script>
 
 <template>
@@ -706,7 +774,7 @@ function handlePaste(event: ClipboardEvent) {
           class="flex-1"
           :aria-labelledby="uploadingLabelId"
         />
-        <span :id="uploadingLabelId" class="shrink-0 text-[11px] text-muted-foreground">
+        <span :id="uploadingLabelId" class="shrink-0 text-caption text-muted-foreground">
           {{ t('chat.composer.uploading', { percent: uploadingPercent }) }}
         </span>
       </div>
@@ -737,22 +805,29 @@ function handlePaste(event: ClipboardEvent) {
           </XhPopoverTrigger>
           <XhPopoverPositioner>
             <XhPopoverContent :aria-label="t('chat.composer.mention')">
-              <div class="flex max-h-52 w-52 flex-col overflow-y-auto">
+              <div ref="mentionListRef" class="flex max-h-52 w-52 flex-col overflow-y-auto">
                 <div v-if="mentionLoading" class="flex justify-center py-3">
                   <XhSpinner size="sm" />
                 </div>
-                <div v-else-if="!mentionMembers.length" class="py-3 text-center text-xs text-muted-foreground">
+                <div v-else-if="!mentionMembers.length && !canMentionAll" class="py-3 text-center text-xs text-muted-foreground">
                   {{ t('chat.composer.mention_empty') }}
                 </div>
+                <button v-if="canMentionAll && !mentionLoading" type="button" class="chat-mention-item" @mouseenter="focusMentionRow" @click="insertMentionAll">
+                  <span class="chat-mention-item__all">
+                    <Icon icon="lucide:users" width="14" height="14" />
+                  </span>
+                  <span class="min-w-0 flex-1 truncate text-left text-secondary">{{ t('chat.composer.mention_all') }}</span>
+                </button>
                 <button
                   v-for="member in mentionMembers"
                   :key="member.userId"
                   type="button"
                   class="chat-mention-item"
+                  @mouseenter="focusMentionRow"
                   @click="insertMention(member)"
                 >
                   <XUserAvatar :name="member.userName" :size="24" />
-                  <span class="min-w-0 flex-1 truncate text-left text-[13px]">{{ member.userName }}</span>
+                  <span class="min-w-0 flex-1 truncate text-left text-secondary">{{ member.userName }}</span>
                 </button>
               </div>
             </XhPopoverContent>
@@ -959,14 +1034,33 @@ function handlePaste(event: ClipboardEvent) {
   align-items: center;
   padding: var(--xh-space-1) var(--xh-space-2);
   border: none;
-  border-radius: var(--xh-shape-control);
+  border-radius: var(--xh-shape-inset);
   background: transparent;
   cursor: pointer;
   transition: background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
 }
 
-.chat-mention-item:hover {
+/* 「所有人」那一行的图标：与成员头像同样大小的圆 */
+.chat-mention-item__all {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--xh-space-6);
+  block-size: var(--xh-space-6);
+  border-radius: var(--xh-shape-circle);
+  background: var(--xh-bg-brand-subtle);
+  color: var(--xh-fg-brand);
+}
+
+.chat-mention-item:hover,
+.chat-mention-item:focus-visible {
   background: var(--xh-bg-subtle-hover);
+}
+
+/* 列表一打开焦点就落在第一行：当前行只铺底，铺的底就是它的焦点指示，不画环也不留浏览器自带的黑框 */
+.chat-mention-item:focus-visible {
+  outline: none;
 }
 
 /* 待发附件条目：图片显示缩略图，文件显示图标+名称，右上角浮动移除按钮 */

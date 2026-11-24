@@ -41,11 +41,13 @@ export const routes = {
   'approvals.list-started': { method: 'POST', template: '/api/approvals:list-started', path: [], query: [], success: 200 },
   'approvals.withdraw': { method: 'POST', template: '/api/approvals/{id}:withdraw', path: ['id'], query: [], success: 200 },
   'auth.activate-roles': { method: 'POST', template: '/api/auth:activate-roles', path: [], query: [], success: 200 },
+  'auth.begin-passkey-login': { method: 'POST', template: '/api/auth:begin-passkey-login', path: [], query: [], success: 200 },
   'auth.captcha': { method: 'POST', template: '/api/auth:captcha', path: [], query: [], success: 200 },
   'auth.external-login': { method: 'POST', template: '/api/auth:external-login', path: [], query: [], success: 200 },
   'auth.lock': { method: 'POST', template: '/api/auth:lock', path: [], query: [], success: 200 },
   'auth.login': { method: 'POST', template: '/api/auth:login', path: [], query: [], success: 200 },
   'auth.login-by-code': { method: 'POST', template: '/api/auth:login-by-code', path: [], query: [], success: 200 },
+  'auth.login-by-passkey': { method: 'POST', template: '/api/auth:login-by-passkey', path: [], query: [], success: 200 },
   'auth.login-config': { method: 'GET', template: '/api/auth:login-config', path: [], query: [], success: 200 },
   'auth.logout': { method: 'POST', template: '/api/auth:logout', path: [], query: [], success: 200 },
   'auth.me': { method: 'GET', template: '/api/auth:me', path: [], query: [], success: 200 },
@@ -74,11 +76,23 @@ export const routes = {
   'caches.update': { method: 'PUT', template: '/api/caches', path: [], query: [], success: 200 },
   'chat-audit.get': { method: 'GET', template: '/api/chat-audit/{id}', path: ['id'], query: [], success: 200 },
   'chat-audit.list': { method: 'POST', template: '/api/chat-audit:list', path: [], query: [], success: 200 },
+  'chat-audit.list-calls': { method: 'POST', template: '/api/chat-audit:list-calls', path: [], query: [], success: 200 },
   'chat-audit.members': { method: 'GET', template: '/api/chat-audit:members', path: [], query: ['conversationId'], success: 200 },
+  'chat-calls.accept': { method: 'POST', template: '/api/chat-calls:accept', path: [], query: [], success: 200 },
+  'chat-calls.active': { method: 'GET', template: '/api/chat-calls:active', path: [], query: [], success: 200 },
+  'chat-calls.hangup': { method: 'POST', template: '/api/chat-calls:hangup', path: [], query: [], success: 200 },
+  'chat-calls.ice-servers': { method: 'GET', template: '/api/chat-calls:ice-servers', path: [], query: [], success: 200 },
+  'chat-calls.join': { method: 'POST', template: '/api/chat-calls:join', path: [], query: [], success: 200 },
+  'chat-calls.ongoing': { method: 'GET', template: '/api/chat-calls:ongoing', path: [], query: ['conversationId'], success: 200 },
+  'chat-calls.reject': { method: 'POST', template: '/api/chat-calls:reject', path: [], query: [], success: 200 },
+  'chat-calls.settings': { method: 'GET', template: '/api/chat-calls:settings', path: [], query: [], success: 200 },
+  'chat-calls.start': { method: 'POST', template: '/api/chat-calls:start', path: [], query: [], success: 200 },
   'chat-conversations.add-members': { method: 'POST', template: '/api/chat-conversations:add-members', path: [], query: [], success: 200 },
   'chat-conversations.assistants': { method: 'GET', template: '/api/chat-conversations:assistants', path: [], query: [], success: 200 },
   'chat-conversations.create-group': { method: 'POST', template: '/api/chat-conversations:create-group', path: [], query: [], success: 200 },
   'chat-conversations.department-tree': { method: 'GET', template: '/api/chat-conversations:department-tree', path: [], query: [], success: 200 },
+  'chat-conversations.dissolve': { method: 'POST', template: '/api/chat-conversations:dissolve', path: [], query: [], success: 200 },
+  'chat-conversations.hide': { method: 'POST', template: '/api/chat-conversations:hide', path: [], query: [], success: 200 },
   'chat-conversations.leave': { method: 'POST', template: '/api/chat-conversations:leave', path: [], query: [], success: 200 },
   'chat-conversations.mark-read': { method: 'POST', template: '/api/chat-conversations:mark-read', path: [], query: [], success: 200 },
   'chat-conversations.members': { method: 'GET', template: '/api/chat-conversations:members', path: [], query: ['conversationId'], success: 200 },
@@ -94,11 +108,13 @@ export const routes = {
   'chat-conversations.silence-members': { method: 'POST', template: '/api/chat-conversations:silence-members', path: [], query: [], success: 200 },
   'chat-conversations.transfer-owner': { method: 'POST', template: '/api/chat-conversations:transfer-owner', path: [], query: [], success: 200 },
   'chat-conversations.update-info': { method: 'POST', template: '/api/chat-conversations:update-info', path: [], query: [], success: 200 },
-  'chat-conversations.user-options': { method: 'GET', template: '/api/chat-conversations:user-options', path: [], query: ['keyword', 'limit'], success: 200 },
+  'chat-conversations.user-options': { method: 'GET', template: '/api/chat-conversations:user-options', path: [], query: ['keyword', 'limit', 'departmentId', 'skip'], success: 200 },
+  'chat-conversations.user-profile': { method: 'GET', template: '/api/chat-conversations:user-profile', path: [], query: ['userId'], success: 200 },
   'chat-messages.edit': { method: 'POST', template: '/api/chat-messages:edit', path: [], query: [], success: 200 },
   'chat-messages.fast-upload': { method: 'POST', template: '/api/chat-messages:fast-upload', path: [], query: [], success: 200 },
   'chat-messages.forward': { method: 'POST', template: '/api/chat-messages:forward', path: [], query: [], success: 200 },
   'chat-messages.history': { method: 'GET', template: '/api/chat-messages:history', path: [], query: ['conversationId', 'beforeMessageId', 'aroundMessageId', 'take'], success: 200 },
+  'chat-messages.media': { method: 'GET', template: '/api/chat-messages:media', path: [], query: ['conversationId', 'kind', 'beforeMessageId', 'take'], success: 200 },
   'chat-messages.pin': { method: 'POST', template: '/api/chat-messages:pin', path: [], query: [], success: 200 },
   'chat-messages.pinned': { method: 'GET', template: '/api/chat-messages:pinned', path: [], query: ['conversationId'], success: 200 },
   'chat-messages.presign': { method: 'GET', template: '/api/chat-messages:presign', path: [], query: ['conversationId', 'fileId', 'download'], success: 200 },
@@ -106,6 +122,7 @@ export const routes = {
   'chat-messages.recall': { method: 'POST', template: '/api/chat-messages:recall', path: [], query: [], success: 200 },
   'chat-messages.reply-assistant': { method: 'POST', template: '/api/chat-messages:reply-assistant', path: [], query: [], success: 200 },
   'chat-messages.search': { method: 'GET', template: '/api/chat-messages:search', path: [], query: ['conversationId', 'keyword', 'beforeMessageId', 'take'], success: 200 },
+  'chat-messages.search-all': { method: 'GET', template: '/api/chat-messages:search-all', path: [], query: ['keyword', 'skip', 'take'], success: 200 },
   'chat-messages.send': { method: 'POST', template: '/api/chat-messages:send', path: [], query: [], success: 200 },
   'chat-messages.unpin': { method: 'POST', template: '/api/chat-messages:unpin', path: [], query: [], success: 200 },
   'codegen-datasources.create': { method: 'POST', template: '/api/codegen-datasources', path: [], query: [], success: 201 },
@@ -209,6 +226,7 @@ export const routes = {
   'field-security.update': { method: 'PUT', template: '/api/field-security/{id}', path: ['id'], query: [], success: 200 },
   'files.abort-upload': { method: 'POST', template: '/api/files:abort-upload', path: [], query: [], success: 200 },
   'files.complete-upload': { method: 'POST', template: '/api/files:complete-upload', path: [], query: [], success: 200 },
+  'files.copy-storage': { method: 'POST', template: '/api/files/{id}:copy-storage', path: ['id'], query: [], success: 200 },
   'files.delete': { method: 'DELETE', template: '/api/files', path: [], query: ['ids'], success: 200 },
   'files.fast-upload': { method: 'POST', template: '/api/files:fast-upload', path: [], query: [], success: 200 },
   'files.get': { method: 'GET', template: '/api/files/{id}', path: ['id'], query: [], success: 200 },
@@ -276,7 +294,7 @@ export const routes = {
   'message-templates.get': { method: 'GET', template: '/api/message-templates/{id}', path: ['id'], query: [], success: 200 },
   'message-templates.list': { method: 'POST', template: '/api/message-templates:list', path: [], query: [], success: 200 },
   'message-templates.update': { method: 'PUT', template: '/api/message-templates/{id}', path: ['id'], query: [], success: 200 },
-  'migrations.get': { method: 'GET', template: '/api/migrations/{id}', path: ['id'], query: [], success: 200 },
+  'migrations.get': { method: 'GET', template: '/api/migrations/{id}', path: ['id'], query: ['database'], success: 200 },
   'migrations.list': { method: 'POST', template: '/api/migrations:list', path: [], query: [], success: 200 },
   'my-activity.summary': { method: 'GET', template: '/api/my-activity:summary', path: [], query: ['timeZone'], success: 200 },
   'my-api-credentials.create': { method: 'POST', template: '/api/my-api-credentials', path: [], query: [], success: 201 },
@@ -293,6 +311,11 @@ export const routes = {
   'my-oauth-apps.list': { method: 'GET', template: '/api/my-oauth-apps', path: [], query: [], success: 200 },
   'my-oauth-apps.reset-secret': { method: 'POST', template: '/api/my-oauth-apps/{id}:reset-secret', path: ['id'], query: [], success: 200 },
   'my-oauth-apps.update': { method: 'PUT', template: '/api/my-oauth-apps/{id}', path: ['id'], query: [], success: 200 },
+  'my-passkeys.begin-create': { method: 'POST', template: '/api/my-passkeys:begin-create', path: [], query: [], success: 200 },
+  'my-passkeys.create': { method: 'POST', template: '/api/my-passkeys', path: [], query: [], success: 201 },
+  'my-passkeys.delete': { method: 'DELETE', template: '/api/my-passkeys', path: [], query: ['ids'], success: 200 },
+  'my-passkeys.list': { method: 'GET', template: '/api/my-passkeys', path: [], query: [], success: 200 },
+  'my-passkeys.update': { method: 'PUT', template: '/api/my-passkeys/{id}', path: ['id'], query: [], success: 200 },
   'notifications.create': { method: 'POST', template: '/api/notifications', path: [], query: [], success: 201 },
   'notifications.delete': { method: 'DELETE', template: '/api/notifications', path: [], query: ['ids'], success: 200 },
   'notifications.get': { method: 'GET', template: '/api/notifications/{id}', path: ['id'], query: [], success: 200 },
@@ -322,6 +345,9 @@ export const routes = {
   'oauth-consents.list': { method: 'GET', template: '/api/oauth-consents', path: [], query: [], success: 200 },
   'oauth-consents.resolve': { method: 'GET', template: '/api/oauth-consents:resolve', path: [], query: ['responseType', 'clientId', 'redirectUri', 'scope', 'state', 'codeChallenge', 'codeChallengeMethod', 'nonce'], success: 200 },
   'oauth-consents.revoke': { method: 'POST', template: '/api/oauth-consents:revoke', path: [], query: [], success: 200 },
+  'oauth-signing-keys.list': { method: 'GET', template: '/api/oauth-signing-keys', path: [], query: [], success: 200 },
+  'oauth-signing-keys.retire': { method: 'POST', template: '/api/oauth-signing-keys/{id}:retire', path: ['id'], query: [], success: 200 },
+  'oauth-signing-keys.rotate': { method: 'POST', template: '/api/oauth-signing-keys:rotate', path: [], query: [], success: 200 },
   'open-api-logs.get': { method: 'GET', template: '/api/open-api-logs/{id}', path: ['id'], query: [], success: 200 },
   'open-api-logs.list': { method: 'POST', template: '/api/open-api-logs:list', path: [], query: [], success: 200 },
   'open.echo': { method: 'POST', template: '/api/open:echo', path: [], query: [], success: 200 },
@@ -338,6 +364,7 @@ export const routes = {
   'permission-conditions.list': { method: 'GET', template: '/api/permission-conditions', path: [], query: ['subjectKind', 'subjectId'], success: 200 },
   'permission-conditions.trial': { method: 'GET', template: '/api/permission-conditions:trial', path: [], query: ['userId', 'permission', 'ip', 'time', 'userAgent', 'path', 'method', 'isImpersonating'], success: 200 },
   'permission-conditions.update': { method: 'PUT', template: '/api/permission-conditions/{id}', path: ['id'], query: [], success: 200 },
+  'permission-requests.candidates': { method: 'GET', template: '/api/permission-requests:candidates', path: [], query: [], success: 200 },
   'permission-requests.create': { method: 'POST', template: '/api/permission-requests', path: [], query: [], success: 201 },
   'permission-requests.get': { method: 'GET', template: '/api/permission-requests/{id}', path: ['id'], query: [], success: 200 },
   'permission-requests.list': { method: 'POST', template: '/api/permission-requests:list', path: [], query: [], success: 200 },
@@ -414,6 +441,9 @@ export const routes = {
   'sessions.list': { method: 'POST', template: '/api/sessions:list', path: [], query: [], success: 200 },
   'sessions.revoke': { method: 'POST', template: '/api/sessions:revoke', path: [], query: [], success: 200 },
   'sessions.summary': { method: 'GET', template: '/api/sessions:summary', path: [], query: [], success: 200 },
+  'site.get': { method: 'GET', template: '/api/site', path: [], query: [], success: 200 },
+  'site.resolve': { method: 'GET', template: '/api/site:resolve', path: [], query: ['host'], success: 200 },
+  'site.update': { method: 'PUT', template: '/api/site', path: [], query: [], success: 200 },
   'sms-configs.create': { method: 'POST', template: '/api/sms-configs', path: [], query: [], success: 201 },
   'sms-configs.delete': { method: 'DELETE', template: '/api/sms-configs', path: [], query: ['ids'], success: 200 },
   'sms-configs.get': { method: 'GET', template: '/api/sms-configs/{id}', path: ['id'], query: [], success: 200 },
@@ -474,6 +504,7 @@ export const routes = {
   'users.disable': { method: 'POST', template: '/api/users:disable', path: [], query: [], success: 200 },
   'users.enable': { method: 'POST', template: '/api/users:enable', path: [], query: [], success: 200 },
   'users.get': { method: 'GET', template: '/api/users/{id}', path: ['id'], query: [], success: 200 },
+  'users.import': { method: 'POST', template: '/api/users:import', path: [], query: [], success: 200 },
   'users.list': { method: 'POST', template: '/api/users:list', path: [], query: [], success: 200 },
   'users.lock': { method: 'POST', template: '/api/users:lock', path: [], query: [], success: 200 },
   'users.login-policy': { method: 'GET', template: '/api/users/{id}:login-policy', path: ['id'], query: [], success: 200 },
@@ -484,6 +515,9 @@ export const routes = {
   'users.update': { method: 'PUT', template: '/api/users/{id}', path: ['id'], query: [], success: 200 },
   'versions.get': { method: 'GET', template: '/api/versions/{id}', path: ['id'], query: [], success: 200 },
   'versions.list': { method: 'POST', template: '/api/versions:list', path: [], query: [], success: 200 },
+  'versions.plan': { method: 'GET', template: '/api/versions/{id}:plan', path: ['id'], query: [], success: 200 },
+  'versions.release-lock': { method: 'POST', template: '/api/versions/{id}:release-lock', path: ['id'], query: [], success: 200 },
+  'versions.upgrade': { method: 'POST', template: '/api/versions/{id}:upgrade', path: ['id'], query: [], success: 200 },
   'workbench.widget-data': { method: 'GET', template: '/api/workbench:widget-data', path: [], query: ['key', 'days', 'offset'], success: 200 },
   'workbench.widgets': { method: 'GET', template: '/api/workbench:widgets', path: [], query: [], success: 200 },
   'workflow-assignees.departments': { method: 'GET', template: '/api/workflow-assignees:departments', path: [], query: [], success: 200 },
@@ -575,11 +609,13 @@ export const approvals = {
 /** 资源 `auth` 的操作 */
 export const auth = {
   activateRoles: (request: RequestOf<'auth.activate-roles'>, options?: CallOptions) => invoke<RequestOf<'auth.activate-roles'>, ResponseOf<'auth.activate-roles'>>('auth.activate-roles', routes['auth.activate-roles'], request, options),
+  beginPasskeyLogin: (request: RequestOf<'auth.begin-passkey-login'>, options?: CallOptions) => invoke<RequestOf<'auth.begin-passkey-login'>, ResponseOf<'auth.begin-passkey-login'>>('auth.begin-passkey-login', routes['auth.begin-passkey-login'], request, options),
   captcha: (request: RequestOf<'auth.captcha'>, options?: CallOptions) => invoke<RequestOf<'auth.captcha'>, ResponseOf<'auth.captcha'>>('auth.captcha', routes['auth.captcha'], request, options),
   externalLogin: (request: RequestOf<'auth.external-login'>, options?: CallOptions) => invoke<RequestOf<'auth.external-login'>, ResponseOf<'auth.external-login'>>('auth.external-login', routes['auth.external-login'], request, options),
   lock: (request: RequestOf<'auth.lock'>, options?: CallOptions) => invoke<RequestOf<'auth.lock'>, ResponseOf<'auth.lock'>>('auth.lock', routes['auth.lock'], request, options),
   login: (request: RequestOf<'auth.login'>, options?: CallOptions) => invoke<RequestOf<'auth.login'>, ResponseOf<'auth.login'>>('auth.login', routes['auth.login'], request, options),
   loginByCode: (request: RequestOf<'auth.login-by-code'>, options?: CallOptions) => invoke<RequestOf<'auth.login-by-code'>, ResponseOf<'auth.login-by-code'>>('auth.login-by-code', routes['auth.login-by-code'], request, options),
+  loginByPasskey: (request: RequestOf<'auth.login-by-passkey'>, options?: CallOptions) => invoke<RequestOf<'auth.login-by-passkey'>, ResponseOf<'auth.login-by-passkey'>>('auth.login-by-passkey', routes['auth.login-by-passkey'], request, options),
   loginConfig: (request: RequestOf<'auth.login-config'>, options?: CallOptions) => invoke<RequestOf<'auth.login-config'>, ResponseOf<'auth.login-config'>>('auth.login-config', routes['auth.login-config'], request, options),
   logout: (request: RequestOf<'auth.logout'>, options?: CallOptions) => invoke<RequestOf<'auth.logout'>, ResponseOf<'auth.logout'>>('auth.logout', routes['auth.logout'], request, options),
   me: (request: RequestOf<'auth.me'>, options?: CallOptions) => invoke<RequestOf<'auth.me'>, ResponseOf<'auth.me'>>('auth.me', routes['auth.me'], request, options),
@@ -620,7 +656,21 @@ export const caches = {
 export const chatAudit = {
   get: (request: RequestOf<'chat-audit.get'>, options?: CallOptions) => invoke<RequestOf<'chat-audit.get'>, ResponseOf<'chat-audit.get'>>('chat-audit.get', routes['chat-audit.get'], request, options),
   list: (request: RequestOf<'chat-audit.list'>, options?: CallOptions) => invoke<RequestOf<'chat-audit.list'>, ResponseOf<'chat-audit.list'>>('chat-audit.list', routes['chat-audit.list'], request, options),
+  listCalls: (request: RequestOf<'chat-audit.list-calls'>, options?: CallOptions) => invoke<RequestOf<'chat-audit.list-calls'>, ResponseOf<'chat-audit.list-calls'>>('chat-audit.list-calls', routes['chat-audit.list-calls'], request, options),
   members: (request: RequestOf<'chat-audit.members'>, options?: CallOptions) => invoke<RequestOf<'chat-audit.members'>, ResponseOf<'chat-audit.members'>>('chat-audit.members', routes['chat-audit.members'], request, options),
+}
+
+/** 资源 `chat-calls` 的操作 */
+export const chatCalls = {
+  accept: (request: RequestOf<'chat-calls.accept'>, options?: CallOptions) => invoke<RequestOf<'chat-calls.accept'>, ResponseOf<'chat-calls.accept'>>('chat-calls.accept', routes['chat-calls.accept'], request, options),
+  active: (request: RequestOf<'chat-calls.active'>, options?: CallOptions) => invoke<RequestOf<'chat-calls.active'>, ResponseOf<'chat-calls.active'>>('chat-calls.active', routes['chat-calls.active'], request, options),
+  hangup: (request: RequestOf<'chat-calls.hangup'>, options?: CallOptions) => invoke<RequestOf<'chat-calls.hangup'>, ResponseOf<'chat-calls.hangup'>>('chat-calls.hangup', routes['chat-calls.hangup'], request, options),
+  iceServers: (request: RequestOf<'chat-calls.ice-servers'>, options?: CallOptions) => invoke<RequestOf<'chat-calls.ice-servers'>, ResponseOf<'chat-calls.ice-servers'>>('chat-calls.ice-servers', routes['chat-calls.ice-servers'], request, options),
+  join: (request: RequestOf<'chat-calls.join'>, options?: CallOptions) => invoke<RequestOf<'chat-calls.join'>, ResponseOf<'chat-calls.join'>>('chat-calls.join', routes['chat-calls.join'], request, options),
+  ongoing: (request: RequestOf<'chat-calls.ongoing'>, options?: CallOptions) => invoke<RequestOf<'chat-calls.ongoing'>, ResponseOf<'chat-calls.ongoing'>>('chat-calls.ongoing', routes['chat-calls.ongoing'], request, options),
+  reject: (request: RequestOf<'chat-calls.reject'>, options?: CallOptions) => invoke<RequestOf<'chat-calls.reject'>, ResponseOf<'chat-calls.reject'>>('chat-calls.reject', routes['chat-calls.reject'], request, options),
+  settings: (request: RequestOf<'chat-calls.settings'>, options?: CallOptions) => invoke<RequestOf<'chat-calls.settings'>, ResponseOf<'chat-calls.settings'>>('chat-calls.settings', routes['chat-calls.settings'], request, options),
+  start: (request: RequestOf<'chat-calls.start'>, options?: CallOptions) => invoke<RequestOf<'chat-calls.start'>, ResponseOf<'chat-calls.start'>>('chat-calls.start', routes['chat-calls.start'], request, options),
 }
 
 /** 资源 `chat-conversations` 的操作 */
@@ -629,6 +679,8 @@ export const chatConversations = {
   assistants: (request: RequestOf<'chat-conversations.assistants'>, options?: CallOptions) => invoke<RequestOf<'chat-conversations.assistants'>, ResponseOf<'chat-conversations.assistants'>>('chat-conversations.assistants', routes['chat-conversations.assistants'], request, options),
   createGroup: (request: RequestOf<'chat-conversations.create-group'>, options?: CallOptions) => invoke<RequestOf<'chat-conversations.create-group'>, ResponseOf<'chat-conversations.create-group'>>('chat-conversations.create-group', routes['chat-conversations.create-group'], request, options),
   departmentTree: (request: RequestOf<'chat-conversations.department-tree'>, options?: CallOptions) => invoke<RequestOf<'chat-conversations.department-tree'>, ResponseOf<'chat-conversations.department-tree'>>('chat-conversations.department-tree', routes['chat-conversations.department-tree'], request, options),
+  dissolve: (request: RequestOf<'chat-conversations.dissolve'>, options?: CallOptions) => invoke<RequestOf<'chat-conversations.dissolve'>, ResponseOf<'chat-conversations.dissolve'>>('chat-conversations.dissolve', routes['chat-conversations.dissolve'], request, options),
+  hide: (request: RequestOf<'chat-conversations.hide'>, options?: CallOptions) => invoke<RequestOf<'chat-conversations.hide'>, ResponseOf<'chat-conversations.hide'>>('chat-conversations.hide', routes['chat-conversations.hide'], request, options),
   leave: (request: RequestOf<'chat-conversations.leave'>, options?: CallOptions) => invoke<RequestOf<'chat-conversations.leave'>, ResponseOf<'chat-conversations.leave'>>('chat-conversations.leave', routes['chat-conversations.leave'], request, options),
   markRead: (request: RequestOf<'chat-conversations.mark-read'>, options?: CallOptions) => invoke<RequestOf<'chat-conversations.mark-read'>, ResponseOf<'chat-conversations.mark-read'>>('chat-conversations.mark-read', routes['chat-conversations.mark-read'], request, options),
   members: (request: RequestOf<'chat-conversations.members'>, options?: CallOptions) => invoke<RequestOf<'chat-conversations.members'>, ResponseOf<'chat-conversations.members'>>('chat-conversations.members', routes['chat-conversations.members'], request, options),
@@ -645,6 +697,7 @@ export const chatConversations = {
   transferOwner: (request: RequestOf<'chat-conversations.transfer-owner'>, options?: CallOptions) => invoke<RequestOf<'chat-conversations.transfer-owner'>, ResponseOf<'chat-conversations.transfer-owner'>>('chat-conversations.transfer-owner', routes['chat-conversations.transfer-owner'], request, options),
   updateInfo: (request: RequestOf<'chat-conversations.update-info'>, options?: CallOptions) => invoke<RequestOf<'chat-conversations.update-info'>, ResponseOf<'chat-conversations.update-info'>>('chat-conversations.update-info', routes['chat-conversations.update-info'], request, options),
   userOptions: (request: RequestOf<'chat-conversations.user-options'>, options?: CallOptions) => invoke<RequestOf<'chat-conversations.user-options'>, ResponseOf<'chat-conversations.user-options'>>('chat-conversations.user-options', routes['chat-conversations.user-options'], request, options),
+  userProfile: (request: RequestOf<'chat-conversations.user-profile'>, options?: CallOptions) => invoke<RequestOf<'chat-conversations.user-profile'>, ResponseOf<'chat-conversations.user-profile'>>('chat-conversations.user-profile', routes['chat-conversations.user-profile'], request, options),
 }
 
 /** 资源 `chat-messages` 的操作 */
@@ -653,6 +706,7 @@ export const chatMessages = {
   fastUpload: (request: RequestOf<'chat-messages.fast-upload'>, options?: CallOptions) => invoke<RequestOf<'chat-messages.fast-upload'>, ResponseOf<'chat-messages.fast-upload'>>('chat-messages.fast-upload', routes['chat-messages.fast-upload'], request, options),
   forward: (request: RequestOf<'chat-messages.forward'>, options?: CallOptions) => invoke<RequestOf<'chat-messages.forward'>, ResponseOf<'chat-messages.forward'>>('chat-messages.forward', routes['chat-messages.forward'], request, options),
   history: (request: RequestOf<'chat-messages.history'>, options?: CallOptions) => invoke<RequestOf<'chat-messages.history'>, ResponseOf<'chat-messages.history'>>('chat-messages.history', routes['chat-messages.history'], request, options),
+  media: (request: RequestOf<'chat-messages.media'>, options?: CallOptions) => invoke<RequestOf<'chat-messages.media'>, ResponseOf<'chat-messages.media'>>('chat-messages.media', routes['chat-messages.media'], request, options),
   pin: (request: RequestOf<'chat-messages.pin'>, options?: CallOptions) => invoke<RequestOf<'chat-messages.pin'>, ResponseOf<'chat-messages.pin'>>('chat-messages.pin', routes['chat-messages.pin'], request, options),
   pinned: (request: RequestOf<'chat-messages.pinned'>, options?: CallOptions) => invoke<RequestOf<'chat-messages.pinned'>, ResponseOf<'chat-messages.pinned'>>('chat-messages.pinned', routes['chat-messages.pinned'], request, options),
   presign: (request: RequestOf<'chat-messages.presign'>, options?: CallOptions) => invoke<RequestOf<'chat-messages.presign'>, ResponseOf<'chat-messages.presign'>>('chat-messages.presign', routes['chat-messages.presign'], request, options),
@@ -660,6 +714,7 @@ export const chatMessages = {
   recall: (request: RequestOf<'chat-messages.recall'>, options?: CallOptions) => invoke<RequestOf<'chat-messages.recall'>, ResponseOf<'chat-messages.recall'>>('chat-messages.recall', routes['chat-messages.recall'], request, options),
   replyAssistant: (request: RequestOf<'chat-messages.reply-assistant'>, options?: CallOptions) => invoke<RequestOf<'chat-messages.reply-assistant'>, ResponseOf<'chat-messages.reply-assistant'>>('chat-messages.reply-assistant', routes['chat-messages.reply-assistant'], request, options),
   search: (request: RequestOf<'chat-messages.search'>, options?: CallOptions) => invoke<RequestOf<'chat-messages.search'>, ResponseOf<'chat-messages.search'>>('chat-messages.search', routes['chat-messages.search'], request, options),
+  searchAll: (request: RequestOf<'chat-messages.search-all'>, options?: CallOptions) => invoke<RequestOf<'chat-messages.search-all'>, ResponseOf<'chat-messages.search-all'>>('chat-messages.search-all', routes['chat-messages.search-all'], request, options),
   send: (request: RequestOf<'chat-messages.send'>, options?: CallOptions) => invoke<RequestOf<'chat-messages.send'>, ResponseOf<'chat-messages.send'>>('chat-messages.send', routes['chat-messages.send'], request, options),
   unpin: (request: RequestOf<'chat-messages.unpin'>, options?: CallOptions) => invoke<RequestOf<'chat-messages.unpin'>, ResponseOf<'chat-messages.unpin'>>('chat-messages.unpin', routes['chat-messages.unpin'], request, options),
 }
@@ -847,6 +902,7 @@ export const fieldSecurity = {
 export const files = {
   abortUpload: (request: RequestOf<'files.abort-upload'>, options?: CallOptions) => invoke<RequestOf<'files.abort-upload'>, ResponseOf<'files.abort-upload'>>('files.abort-upload', routes['files.abort-upload'], request, options),
   completeUpload: (request: RequestOf<'files.complete-upload'>, options?: CallOptions) => invoke<RequestOf<'files.complete-upload'>, ResponseOf<'files.complete-upload'>>('files.complete-upload', routes['files.complete-upload'], request, options),
+  copyStorage: (request: RequestOf<'files.copy-storage'>, options?: CallOptions) => invoke<RequestOf<'files.copy-storage'>, ResponseOf<'files.copy-storage'>>('files.copy-storage', routes['files.copy-storage'], request, options),
   delete: (request: RequestOf<'files.delete'>, options?: CallOptions) => invoke<RequestOf<'files.delete'>, ResponseOf<'files.delete'>>('files.delete', routes['files.delete'], request, options),
   fastUpload: (request: RequestOf<'files.fast-upload'>, options?: CallOptions) => invoke<RequestOf<'files.fast-upload'>, ResponseOf<'files.fast-upload'>>('files.fast-upload', routes['files.fast-upload'], request, options),
   get: (request: RequestOf<'files.get'>, options?: CallOptions) => invoke<RequestOf<'files.get'>, ResponseOf<'files.get'>>('files.get', routes['files.get'], request, options),
@@ -997,6 +1053,15 @@ export const myOauthApps = {
   update: (request: RequestOf<'my-oauth-apps.update'>, options?: CallOptions) => invoke<RequestOf<'my-oauth-apps.update'>, ResponseOf<'my-oauth-apps.update'>>('my-oauth-apps.update', routes['my-oauth-apps.update'], request, options),
 }
 
+/** 资源 `my-passkeys` 的操作 */
+export const myPasskeys = {
+  beginCreate: (request: RequestOf<'my-passkeys.begin-create'>, options?: CallOptions) => invoke<RequestOf<'my-passkeys.begin-create'>, ResponseOf<'my-passkeys.begin-create'>>('my-passkeys.begin-create', routes['my-passkeys.begin-create'], request, options),
+  create: (request: RequestOf<'my-passkeys.create'>, options?: CallOptions) => invoke<RequestOf<'my-passkeys.create'>, ResponseOf<'my-passkeys.create'>>('my-passkeys.create', routes['my-passkeys.create'], request, options),
+  delete: (request: RequestOf<'my-passkeys.delete'>, options?: CallOptions) => invoke<RequestOf<'my-passkeys.delete'>, ResponseOf<'my-passkeys.delete'>>('my-passkeys.delete', routes['my-passkeys.delete'], request, options),
+  list: (request: RequestOf<'my-passkeys.list'>, options?: CallOptions) => invoke<RequestOf<'my-passkeys.list'>, ResponseOf<'my-passkeys.list'>>('my-passkeys.list', routes['my-passkeys.list'], request, options),
+  update: (request: RequestOf<'my-passkeys.update'>, options?: CallOptions) => invoke<RequestOf<'my-passkeys.update'>, ResponseOf<'my-passkeys.update'>>('my-passkeys.update', routes['my-passkeys.update'], request, options),
+}
+
 /** 资源 `notifications` 的操作 */
 export const notifications = {
   create: (request: RequestOf<'notifications.create'>, options?: CallOptions) => invoke<RequestOf<'notifications.create'>, ResponseOf<'notifications.create'>>('notifications.create', routes['notifications.create'], request, options),
@@ -1042,6 +1107,13 @@ export const oauthConsents = {
   revoke: (request: RequestOf<'oauth-consents.revoke'>, options?: CallOptions) => invoke<RequestOf<'oauth-consents.revoke'>, ResponseOf<'oauth-consents.revoke'>>('oauth-consents.revoke', routes['oauth-consents.revoke'], request, options),
 }
 
+/** 资源 `oauth-signing-keys` 的操作 */
+export const oauthSigningKeys = {
+  list: (request: RequestOf<'oauth-signing-keys.list'>, options?: CallOptions) => invoke<RequestOf<'oauth-signing-keys.list'>, ResponseOf<'oauth-signing-keys.list'>>('oauth-signing-keys.list', routes['oauth-signing-keys.list'], request, options),
+  retire: (request: RequestOf<'oauth-signing-keys.retire'>, options?: CallOptions) => invoke<RequestOf<'oauth-signing-keys.retire'>, ResponseOf<'oauth-signing-keys.retire'>>('oauth-signing-keys.retire', routes['oauth-signing-keys.retire'], request, options),
+  rotate: (request: RequestOf<'oauth-signing-keys.rotate'>, options?: CallOptions) => invoke<RequestOf<'oauth-signing-keys.rotate'>, ResponseOf<'oauth-signing-keys.rotate'>>('oauth-signing-keys.rotate', routes['oauth-signing-keys.rotate'], request, options),
+}
+
 /** 资源 `open-api-logs` 的操作 */
 export const openApiLogs = {
   get: (request: RequestOf<'open-api-logs.get'>, options?: CallOptions) => invoke<RequestOf<'open-api-logs.get'>, ResponseOf<'open-api-logs.get'>>('open-api-logs.get', routes['open-api-logs.get'], request, options),
@@ -1080,6 +1152,7 @@ export const permissionConditions = {
 
 /** 资源 `permission-requests` 的操作 */
 export const permissionRequests = {
+  candidates: (request: RequestOf<'permission-requests.candidates'>, options?: CallOptions) => invoke<RequestOf<'permission-requests.candidates'>, ResponseOf<'permission-requests.candidates'>>('permission-requests.candidates', routes['permission-requests.candidates'], request, options),
   create: (request: RequestOf<'permission-requests.create'>, options?: CallOptions) => invoke<RequestOf<'permission-requests.create'>, ResponseOf<'permission-requests.create'>>('permission-requests.create', routes['permission-requests.create'], request, options),
   get: (request: RequestOf<'permission-requests.get'>, options?: CallOptions) => invoke<RequestOf<'permission-requests.get'>, ResponseOf<'permission-requests.get'>>('permission-requests.get', routes['permission-requests.get'], request, options),
   list: (request: RequestOf<'permission-requests.list'>, options?: CallOptions) => invoke<RequestOf<'permission-requests.list'>, ResponseOf<'permission-requests.list'>>('permission-requests.list', routes['permission-requests.list'], request, options),
@@ -1198,6 +1271,13 @@ export const sessions = {
   summary: (request: RequestOf<'sessions.summary'>, options?: CallOptions) => invoke<RequestOf<'sessions.summary'>, ResponseOf<'sessions.summary'>>('sessions.summary', routes['sessions.summary'], request, options),
 }
 
+/** 资源 `site` 的操作 */
+export const site = {
+  get: (request: RequestOf<'site.get'>, options?: CallOptions) => invoke<RequestOf<'site.get'>, ResponseOf<'site.get'>>('site.get', routes['site.get'], request, options),
+  resolve: (request: RequestOf<'site.resolve'>, options?: CallOptions) => invoke<RequestOf<'site.resolve'>, ResponseOf<'site.resolve'>>('site.resolve', routes['site.resolve'], request, options),
+  update: (request: RequestOf<'site.update'>, options?: CallOptions) => invoke<RequestOf<'site.update'>, ResponseOf<'site.update'>>('site.update', routes['site.update'], request, options),
+}
+
 /** 资源 `sms-configs` 的操作 */
 export const smsConfigs = {
   create: (request: RequestOf<'sms-configs.create'>, options?: CallOptions) => invoke<RequestOf<'sms-configs.create'>, ResponseOf<'sms-configs.create'>>('sms-configs.create', routes['sms-configs.create'], request, options),
@@ -1308,6 +1388,7 @@ export const users = {
   disable: (request: RequestOf<'users.disable'>, options?: CallOptions) => invoke<RequestOf<'users.disable'>, ResponseOf<'users.disable'>>('users.disable', routes['users.disable'], request, options),
   enable: (request: RequestOf<'users.enable'>, options?: CallOptions) => invoke<RequestOf<'users.enable'>, ResponseOf<'users.enable'>>('users.enable', routes['users.enable'], request, options),
   get: (request: RequestOf<'users.get'>, options?: CallOptions) => invoke<RequestOf<'users.get'>, ResponseOf<'users.get'>>('users.get', routes['users.get'], request, options),
+  import: (request: RequestOf<'users.import'>, options?: CallOptions) => invoke<RequestOf<'users.import'>, ResponseOf<'users.import'>>('users.import', routes['users.import'], request, options),
   list: (request: RequestOf<'users.list'>, options?: CallOptions) => invoke<RequestOf<'users.list'>, ResponseOf<'users.list'>>('users.list', routes['users.list'], request, options),
   lock: (request: RequestOf<'users.lock'>, options?: CallOptions) => invoke<RequestOf<'users.lock'>, ResponseOf<'users.lock'>>('users.lock', routes['users.lock'], request, options),
   loginPolicy: (request: RequestOf<'users.login-policy'>, options?: CallOptions) => invoke<RequestOf<'users.login-policy'>, ResponseOf<'users.login-policy'>>('users.login-policy', routes['users.login-policy'], request, options),
@@ -1322,6 +1403,9 @@ export const users = {
 export const versions = {
   get: (request: RequestOf<'versions.get'>, options?: CallOptions) => invoke<RequestOf<'versions.get'>, ResponseOf<'versions.get'>>('versions.get', routes['versions.get'], request, options),
   list: (request: RequestOf<'versions.list'>, options?: CallOptions) => invoke<RequestOf<'versions.list'>, ResponseOf<'versions.list'>>('versions.list', routes['versions.list'], request, options),
+  plan: (request: RequestOf<'versions.plan'>, options?: CallOptions) => invoke<RequestOf<'versions.plan'>, ResponseOf<'versions.plan'>>('versions.plan', routes['versions.plan'], request, options),
+  releaseLock: (request: RequestOf<'versions.release-lock'>, options?: CallOptions) => invoke<RequestOf<'versions.release-lock'>, ResponseOf<'versions.release-lock'>>('versions.release-lock', routes['versions.release-lock'], request, options),
+  upgrade: (request: RequestOf<'versions.upgrade'>, options?: CallOptions) => invoke<RequestOf<'versions.upgrade'>, ResponseOf<'versions.upgrade'>>('versions.upgrade', routes['versions.upgrade'], request, options),
 }
 
 /** 资源 `workbench` 的操作 */

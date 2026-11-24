@@ -5,6 +5,7 @@
 
 <script lang="ts" setup>
 import type { CSSProperties } from 'vue'
+import type { MenuTrailingKind } from '../composables'
 import type { LayoutRouteRecord } from '../contracts'
 import type { MenuLinkTarget } from './sidebar/menu-links'
 import type { AppMenuOption } from '~/types'
@@ -14,8 +15,8 @@ import { computed, h, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { HOME_PATH } from '~/constants'
 import { Icon } from '~/iconify'
-import { useAccessStore, useAppStore } from '~/stores'
-import { useEffectiveLayoutMode, useLayoutMenuDomain } from '../composables'
+import { useAccessStore, useAppStore, useSiteStore } from '~/stores'
+import { MENU_TRAILING_ICONS, useEffectiveLayoutMode, useLayoutMenuDomain } from '../composables'
 import { renderSidebarBadgeLabel } from './MenuBadge.vue'
 import { useMenuExternalLinks } from './sidebar/menu-links'
 import SidebarBrand from './sidebar/SidebarBrand.vue'
@@ -105,12 +106,9 @@ const {
 } = useLayoutMenuDomain()
 const externalLinkOf = useMenuExternalLinks()
 
-const appTitle = computed(
-  () => appStore.brandTitle || import.meta.env.VITE_APP_TITLE || 'XiHan.BasicApp',
-)
-const appLogo = computed(
-  () => appStore.brandLogo || import.meta.env.VITE_APP_LOGO || '/favicon.png',
-)
+const site = useSiteStore()
+const appTitle = computed(() => site.name)
+const appLogo = computed(() => site.logo)
 
 const activeKey = computed(() => String(route.meta?.activePath || route.path || ''))
 const effectiveLayoutMode = useEffectiveLayoutMode()
@@ -149,8 +147,8 @@ const menuBuildConfig = {
   translate: translateTitle,
   iconRenderer: renderIcon,
   badgeLabelRenderer: renderSidebarBadgeLabel,
-  linkIcon: () => h(Icon, {
-    icon: 'lucide:external-link',
+  trailingIcon: (kind: MenuTrailingKind) => h(Icon, {
+    icon: MENU_TRAILING_ICONS[kind],
     width: 13,
     height: 13,
     style: 'opacity:0.5;flex-shrink:0',
@@ -357,10 +355,14 @@ const asideStyle = computed((): CSSProperties => {
   }
 })
 
+/** 侧栏底部折叠钮那一条的高度（px）：菜单区高度扣掉它，占位与它等高 */
+const COLLAPSE_BAR_HEIGHT = 42
+const collapseBarStyle: CSSProperties = { blockSize: `${COLLAPSE_BAR_HEIGHT}px` }
+
 const sidebarContentStyle = computed(
   (): CSSProperties => ({
-    height: `calc(100% - ${props.headerHeight + 42}px)`,
-    paddingTop: '8px',
+    height: `calc(100% - ${props.headerHeight + COLLAPSE_BAR_HEIGHT}px)`,
+    paddingTop: 'var(--xh-space-2)',
   }),
 )
 
@@ -394,7 +396,7 @@ const extraContentStyle = computed((): CSSProperties => {
   const titleH = props.headerHeight > 0
     ? props.headerHeight
     : 0
-  return { height: `calc(100% - ${titleH + 42}px)` }
+  return { height: `calc(100% - ${titleH + COLLAPSE_BAR_HEIGHT}px)` }
 })
 
 // --- Links ---
@@ -629,7 +631,7 @@ watch(
               @menu-update="handleSideMixedPrimaryUpdate"
             />
           </div>
-          <div style="height: 42px" />
+          <div :style="collapseBarStyle" />
         </template>
 
         <!-- Header-mix layout: collapsed logo + menu -->
@@ -661,7 +663,7 @@ watch(
               @menu-update="handleHeaderMixPrimaryUpdate"
             />
           </div>
-          <div style="height: 42px" />
+          <div :style="collapseBarStyle" />
         </template>
 
         <!-- Standard layout -->
@@ -698,7 +700,7 @@ watch(
 
           <!-- Collapse button spacer + button (hidden on mobile) -->
           <template v-if="!isMobile">
-            <div style="height: 42px" />
+            <div :style="collapseBarStyle" />
             <SidebarCollapseButton
               v-if="appStore.sidebarCollapseButton && !isDualColumn"
               :collapsed="collapse"

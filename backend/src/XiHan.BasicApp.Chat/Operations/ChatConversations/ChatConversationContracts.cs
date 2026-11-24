@@ -101,6 +101,13 @@ public sealed record PinConversationRequest(Guid ConversationId, bool IsPinned);
 public sealed record MuteConversationRequest(Guid ConversationId, bool IsMuted);
 
 /// <summary>
+/// <c>chat-conversations.hide</c> 的请求
+/// </summary>
+/// <param name="ConversationId">会话</param>
+/// <param name="IsHidden">隐藏为真，重新显示为假</param>
+public sealed record HideConversationRequest(Guid ConversationId, bool IsHidden);
+
+/// <summary>
 /// <c>chat-conversations.mark-read</c> 的请求
 /// </summary>
 /// <param name="ConversationId">会话</param>
@@ -110,9 +117,18 @@ public sealed record MarkReadRequest(Guid ConversationId, Guid? UpToMessageId = 
 /// <summary>
 /// <c>chat-conversations.user-options</c> 的请求
 /// </summary>
+/// <remarks>
+/// 按显示名排序，<paramref name="Skip"/> 与 <paramref name="Limit"/> 逐页往下取
+/// </remarks>
 /// <param name="Keyword">关键字（匹配用户名与显示名）</param>
 /// <param name="Limit">条数上限，缺省 50</param>
-public sealed record ChatUserOptionsRequest([StringLength(100)] string? Keyword = null, [Range(1, 500)] int? Limit = null);
+/// <param name="DepartmentId">只看这个部门及其全部下级里的人</param>
+/// <param name="Skip">跳过前面的条数，缺省 0</param>
+public sealed record ChatUserOptionsRequest(
+    [StringLength(100)] string? Keyword = null,
+    [Range(1, 500)] int? Limit = null,
+    Guid? DepartmentId = null,
+    [Range(0, 100000)] int? Skip = null);
 
 /// <summary>
 /// 打开或建立会话的结果
@@ -138,12 +154,14 @@ public sealed record ChatConversationOpenResponse(Guid ConversationId, ChatConve
 /// <param name="UnreadCount">我的未读数</param>
 /// <param name="IsMuted">我设了免打扰</param>
 /// <param name="IsPinned">我置顶了它</param>
+/// <param name="IsHidden">我隐藏了它，且隐藏之后还没有新消息</param>
 /// <param name="IsSilenced">我被禁言</param>
 /// <param name="Announcement">群公告</param>
 /// <param name="Description">群描述</param>
 /// <param name="LastMessageAt">最后一条消息的时间（UTC）</param>
 /// <param name="LastMessagePreview">最后一条消息的预览</param>
 /// <param name="LastSeq">最大消息序号</param>
+/// <param name="PeerOnline">单聊的对端此刻在线；别的会话类型恒为假</param>
 public sealed record ChatConversationListItem(
     Guid ConversationId,
     ChatConversationType ConversationType,
@@ -157,12 +175,14 @@ public sealed record ChatConversationListItem(
     int UnreadCount,
     bool IsMuted,
     bool IsPinned,
+    bool IsHidden,
     bool IsSilenced,
     string? Announcement,
     string? Description,
     DateTimeOffset? LastMessageAt,
     string? LastMessagePreview,
-    long LastSeq);
+    long LastSeq,
+    bool PeerOnline);
 
 /// <summary>
 /// 会话成员
@@ -173,7 +193,9 @@ public sealed record ChatConversationListItem(
 /// <param name="MemberRole">角色</param>
 /// <param name="IsSilenced">被禁言</param>
 /// <param name="JoinedAt">入会时间（UTC）</param>
-public sealed record ChatMemberItem(Guid UserId, string? UserName, string? DisplayName, ChatMemberRole MemberRole, bool IsSilenced, DateTimeOffset JoinedAt);
+/// <param name="AvatarFileId">头像文件（前端按它换签名地址显示）</param>
+/// <param name="IsOnline">此刻在线</param>
+public sealed record ChatMemberItem(Guid UserId, string? UserName, string? DisplayName, ChatMemberRole MemberRole, bool IsSilenced, DateTimeOffset JoinedAt, Guid? AvatarFileId, bool IsOnline);
 
 /// <summary>
 /// 成员的已读位
@@ -198,7 +220,40 @@ public sealed record ChatDepartmentNode(Guid DepartmentId, string DepartmentName
 /// <param name="UserName">用户名</param>
 /// <param name="DisplayName">显示名</param>
 /// <param name="AvatarFileId">头像文件（前端按它换签名地址显示）</param>
-public sealed record ChatUserOption(Guid UserId, string UserName, string DisplayName, Guid? AvatarFileId);
+/// <param name="DepartmentName">主部门的名称；没有任职或在平台一侧为空</param>
+/// <param name="IsOnline">此刻在线</param>
+public sealed record ChatUserOption(Guid UserId, string UserName, string DisplayName, Guid? AvatarFileId, string? DepartmentName, bool IsOnline);
+
+/// <summary>
+/// <c>chat-conversations.user-profile</c> 的请求
+/// </summary>
+/// <param name="UserId">用户</param>
+public sealed record ChatUserProfileRequest(Guid UserId);
+
+/// <summary>
+/// 与某个人都在的群
+/// </summary>
+/// <param name="ConversationId">会话</param>
+/// <param name="ConversationType">群聊还是部门群</param>
+/// <param name="ConversationName">群名</param>
+/// <param name="Avatar">群头像</param>
+/// <param name="MemberCount">成员数</param>
+public sealed record ChatCommonGroup(Guid ConversationId, ChatConversationType ConversationType, string ConversationName, string? Avatar, int MemberCount);
+
+/// <summary>
+/// 聊天里看到的一个人的资料
+/// </summary>
+/// <remarks>
+/// 只有聊天里本来就看得到的那些：名字、头像、主部门与在线状态，不带邮箱、手机号这类联系方式
+/// </remarks>
+/// <param name="UserId">用户</param>
+/// <param name="UserName">用户名</param>
+/// <param name="DisplayName">显示名</param>
+/// <param name="AvatarFileId">头像文件</param>
+/// <param name="DepartmentName">主部门的名称；没有任职或在平台一侧为空</param>
+/// <param name="IsOnline">此刻在线</param>
+/// <param name="CommonGroups">调用方与他都在的群聊与部门群（看自己的资料时为空）</param>
+public sealed record ChatUserProfileResponse(Guid UserId, string UserName, string DisplayName, Guid? AvatarFileId, string? DepartmentName, bool IsOnline, IReadOnlyList<ChatCommonGroup> CommonGroups);
 
 /// <summary>
 /// 做完了的会话
@@ -240,7 +295,8 @@ public sealed record ChatDepartmentTreeResponse(IReadOnlyList<ChatDepartmentNode
 /// 可选的用户
 /// </summary>
 /// <param name="Items">用户</param>
-public sealed record ChatUserOptionsResponse(IReadOnlyList<ChatUserOption> Items);
+/// <param name="HasMore">后面还有</param>
+public sealed record ChatUserOptionsResponse(IReadOnlyList<ChatUserOption> Items, bool HasMore);
 
 /// <summary>
 /// <c>chat-conversations.assistants</c> 的请求（没有参数）

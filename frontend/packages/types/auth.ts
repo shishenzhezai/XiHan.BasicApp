@@ -98,6 +98,18 @@ export interface LoginConfig {
   captchaEnabled: boolean
   /** 是否开放自助注册（后端 BasicApp:Auth:SelfRegistrationEnabled）：开了登录页才给注册入口 */
   registrationEnabled: boolean
+  /** 设新密码的规则（系统参数 identity.password）：注册、找回与改密的表单据此提示 */
+  passwordPolicy: PasswordPolicy
+}
+
+/** 设新密码的规则 */
+export interface PasswordPolicy {
+  minLength: number
+  requireLetter: boolean
+  requireDigit: boolean
+  requireUppercase: boolean
+  requireLowercase: boolean
+  requireSymbol: boolean
 }
 
 /** 登录参数（先登录后选租户：登录不携带租户，落点由后端按成员关系决定） */
@@ -117,8 +129,6 @@ export interface LoginParams {
   twoFactorMethod?: string
   /** 两步验证票据（首段挑战响应签发；后续阶段携带即免图形验证码） */
   twoFactorTicket?: string
-  /** 设备唯一标识（设备指纹） */
-  deviceId?: string
 }
 
 /** 自助注册（auth.register）：注册的是平台账号，登录用用户名 */
@@ -146,7 +156,6 @@ export interface EmailLoginParams {
   tenant?: string
   email: string
   code: string
-  deviceId?: string
 }
 
 export interface VerificationCodeResult {

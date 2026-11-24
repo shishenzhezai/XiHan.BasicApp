@@ -53,6 +53,7 @@ using XiHan.Framework.Workflow.Database;
 using XiHan.Framework.Security.Database;
 using XiHan.Framework.Security.Ip2Region;
 using XiHan.Framework.Security.Jwt;
+using XiHan.Framework.Security.WebAuthn;
 
 namespace XiHan.BasicApp.Host;
 
@@ -131,6 +132,12 @@ public static class BasicAppHost
             {
                 // 显式 Provider 顶替 Full Profile 的内存缓存：ISharedCache、字节存储与分布式锁走 Redis，ICache 是本机 L1 + Redis L2，写入经 Redis 频道失效各实例的 L1
                 xihan.UseFeature<RedisCachingFeature>().UseFeature<HybridCachingFeature>();
+            }
+
+            if (providers.WebAuthn)
+            {
+                // 配了依赖方即开放通行密钥：框架生成选项、核对响应，Identity 登记凭据并登录（还要系统参数 identity.login-methods 列出 passkey）
+                xihan.UseFeature<WebAuthnSecurityFeature>();
             }
 
             if (providers.RabbitMQ)
@@ -249,7 +256,7 @@ public static class BasicAppHost
     /// 映射不能用操作表达的普通端点
     /// </summary>
     /// <remarks>
-    /// 包括根路径的应用信息、文件的上传与下载、实时 Hub、聊天附件的上传（聊天模块开着时）、代码生成产物包的下载（代码生成模块开着时）；OAuth 重定向、Webhook 随各包补入
+    /// 包括根路径的应用信息、文件的上传与下载、头像与站点图片、实时 Hub、聊天附件的上传（聊天模块开着时）、代码生成产物包的下载（代码生成模块开着时）；OAuth 重定向、Webhook 随各包补入
     /// </remarks>
     public static IEndpointRouteBuilder MapBasicAppEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -260,6 +267,7 @@ public static class BasicAppHost
         PipelineBypassMetadata.BypassXiHanPipeline(endpoints.MapGet("/", () => info).ExcludeFromDescription());
         endpoints.MapFileEndpoints();
         endpoints.MapProfileEndpoints();
+        endpoints.MapSiteEndpoints();
         endpoints.MapRealtimeHubs();
         if (HostModules.FromConfiguration(endpoints.ServiceProvider.GetRequiredService<IConfiguration>()).Chat)
         {

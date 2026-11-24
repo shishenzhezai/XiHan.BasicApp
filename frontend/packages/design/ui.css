@@ -304,15 +304,24 @@
 
 /*
  * 顶栏图标钮（AppIconButton：主题、全屏、偏好、语言、时区、铃铛、星标、聊天入口、上下文与用户菜单）
- * 本体是组件库的 ghost 钮，悬停、按下、禁用、聚焦环与过渡都由它给；这里只补「开着面板」那一态，经按钮的公开槽给
+ * 本体是组件库的 ghost 钮，禁用、聚焦环与过渡都由它给；悬停、按下与「开着面板」的底色经按钮的公开槽换成品牌浅底，
+ * 与上下文切换钮同一档，一排钮的反馈底色一致
  */
 .app-icon-btn {
+  --xh-button-bg-hover: var(--xh-bg-brand-subtle);
+  --xh-button-bg-active: var(--xh-bg-brand-subtle-hover);
   flex-shrink: 0;
 }
 
 .app-icon-btn.app-icon-btn--active {
-  --xh-button-bg: var(--xh-bg-subtle-hover);
+  --xh-button-bg: var(--xh-bg-brand-subtle);
   --xh-button-fg: var(--xh-fg-brand);
+}
+
+/* 主题、全屏的图标外面套着切换动画的格子，铃铛、聊天的外面套着角标，接不上上面按档位定尺的规则；补上同一把尺，一排图标一样大 */
+.app-icon-btn[data-xh-action-size='md'] > :is(.icon-swap, [data-scope='badge'][data-part='root']) > svg {
+  inline-size: var(--xh-button-icon-size, var(--xh-glyph-size-md));
+  block-size: var(--xh-button-icon-size, var(--xh-glyph-size-md));
 }
 
 /* 认证页的主提交钮（账号、手机、邮箱登录，注册，找回与重置密码）：尺寸与形状取控件令牌，与 size="lg" 的输入框同一套，随密度与圆角偏好走 */

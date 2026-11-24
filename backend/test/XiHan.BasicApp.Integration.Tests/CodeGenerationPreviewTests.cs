@@ -8,6 +8,7 @@ using Microsoft.Data.Sqlite;
 using XiHan.BasicApp.CodeGeneration;
 using XiHan.BasicApp.CodeGeneration.Seeds;
 using XiHan.BasicApp.Integration.Tests.Infrastructure;
+using XiHan.BasicApp.Runtime.Persistence;
 using XiHan.Framework.Security.Abstractions.Permissions;
 
 namespace XiHan.BasicApp.Integration.Tests;
@@ -24,13 +25,14 @@ public sealed class CodeGenerationPreviewTests : IDisposable
 {
     private const string Admin = "codegen-admin";
 
+    // 用例直接以 SQLite 语句在主库里建导入素材，固定在 SQLite 上跑
     private readonly SqliteDatabase _database = new();
 
     public void Dispose() => _database.Dispose();
 
     private async Task<BasicAppTestServer> StartAsync()
     {
-        var server = await BasicAppTestServer.StartAsync(_database.ConnectionString);
+        var server = await BasicAppTestServer.StartAsync(_database.ConnectionString, DatabaseProviders.Sqlite);
         await server.SeedDefaultsAsync();
         await server.SeedAsync([], [.. CodeGenerationPermissions.All.Select(static p => new PermissionGrant(GrantSubject.ForRole(Admin), p.Code))]);
         await server.RunSeedersAsync(["codegeneration.templates"]);
@@ -161,9 +163,10 @@ public sealed class CodeGenerationPreviewTests : IDisposable
         var entity = items.Single(static t => t.GetProperty("templateCode").GetString() == "backend.entity");
         var entityId = entity.GetProperty("id").GetString();
 
-        // 内置模板：详情带正文；不能改、不能删；可以启停
+        // 内置模板：详情带正文与嵌入资源名；不能改、不能删；可以启停
         var (_, detail) = await SendAsync(server, HttpMethod.Get, $"/api/codegen-templates/{entityId}", null, admin);
         Assert.Contains("TenantScopedAuditedEntity", detail.GetProperty("templateContent").GetString(), StringComparison.Ordinal);
+        Assert.Equal("Templates/Backend/Entity.sbn", detail.GetProperty("templatePath").GetString());
         var builtInUpdate = new { concurrencyStamp = entity.GetProperty("concurrencyStamp").GetString(), templateName = "x", templateType = "Universal", templateEngine = "Scriban", writeMode = "AlwaysOverwrite", templateContent = "x" };
         var (edited, editedBody) = await SendAsync(server, HttpMethod.Put, $"/api/codegen-templates/{entityId}", builtInUpdate, admin);
         Assert.Equal((HttpStatusCode.Conflict, CodeGenerationErrors.TemplateBuiltIn), (edited.StatusCode, editedBody.GetProperty("code").GetString()));
@@ -204,12 +207,14 @@ public sealed class CodeGenerationPreviewTests : IDisposable
         var files = await PreviewAsync(server, admin, product);
         const string Package = "backend/src/XiHan.BasicApp.Shop/";
 
-        // 实体：表名与类名按约定对不上即写 [SugarTable]，唯一列是部分唯一索引，关联列不焊外键
+        // 实体：表名、列名、长度、可空与说明都显式写，唯一列是带名字的部分唯一索引，关联列不焊外键
         var entity = files[Package + "Domain/Entities/Product.Generated.cs"];
         Assert.Contains("public sealed partial class Product : TenantScopedAuditedEntity", entity, StringComparison.Ordinal);
-        Assert.Contains("[SugarTable(\"biz_product\")]", entity, StringComparison.Ordinal);
-        Assert.Contains("[ActiveUniqueIndex(nameof(TenantId), nameof(ProductCode))]", entity, StringComparison.Ordinal);
-        Assert.Contains("[StringLength(30)]", entity, StringComparison.Ordinal);
+        Assert.Contains("[SugarTable(TableName = \"biz_product\", TableDescription = \"", entity, StringComparison.Ordinal);
+        Assert.Contains("[EntityIndex(nameof(TenantId), nameof(ProductCode), IsUnique = true, Name = \"ux_biz_product_tenant_id_product_code\")]", entity, StringComparison.Ordinal);
+        Assert.Contains("[SugarColumn(ColumnName = \"product_code\", Length = 30, IsNullable = false, ColumnDescription = \"ProductCode\")]", entity, StringComparison.Ordinal);
+        Assert.Contains("[SugarColumn(ColumnName = \"remark\", IsNullable = true, ColumnDescription = \"Remark\")]\n    [LongText]", entity.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.DoesNotContain("StringLength", entity, StringComparison.Ordinal);
         Assert.Contains("public Guid? CategoryId { get; set; }", entity, StringComparison.Ordinal);
         Assert.True(files.ContainsKey(Package + "Domain/Entities/Product.cs"));
 

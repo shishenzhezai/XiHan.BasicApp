@@ -8,7 +8,6 @@ using XiHan.BasicApp.Contracts.Auditing;
 using XiHan.Framework.Kernel.Operations;
 using XiHan.Framework.Primitives;
 using XiHan.Framework.Security.Abstractions.Permissions;
-using XiHan.Framework.Security.Database.Grants;
 
 namespace XiHan.BasicApp.Access.Operations.Roles;
 
@@ -24,7 +23,7 @@ namespace XiHan.BasicApp.Access.Operations.Roles;
 /// <param name="grants">角色授予</param>
 /// <param name="rules">授予规则</param>
 /// <param name="conditions">权限条件（绑定没了连同删除）</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Permission = AccessPermissions.RolesGrant)]
+[Operation(Id, Expose = Expose.Http, Permission = AccessPermissions.RolesGrant)]
 public sealed class DenyRole(RoleService service, PermissionCatalog catalog, RoleGrants grants, PermissionRuleWriter rules, PermissionConditionService conditions) : IOperation<RolePermissionsRequest, PermissionBatchResult>
 {
     /// <summary>
@@ -50,7 +49,7 @@ public sealed class DenyRole(RoleService service, PermissionCatalog catalog, Rol
             await grants.RevokeAsync(role, permissions, ct).ConfigureAwait(false);
             (await rules.SetAsync(owner, GrantSubjectKind.Role, role.Id, permissions, PermissionAction.Deny, request.EffectiveAt, request.ExpiresAt, request.Reason, ct).ConfigureAwait(false)).ThrowIfFailure();
             (await conditions.RemoveBindingsAsync(owner, GrantSubjectKind.Role, role.Id, permissions, PermissionAction.Grant, ct).ConfigureAwait(false)).ThrowIfFailure();
-            return permissions.Select(p => new PermissionGrantResult(new PermissionGrant(RoleService.SubjectOf(role), p, RoleService.GrantTenantOf(role)), Result.Success())).ToList();
+            return permissions.Select(p => new PermissionOutcome(new PermissionGrant(RoleService.SubjectOf(role), p, RoleService.GrantTenantOf(role)), Result.Success())).ToList();
         }).ConfigureAwait(false);
     }
 }

@@ -3,6 +3,9 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
+export * from './color-vision-filter'
+export * from './desktop-notification'
+export * from './document-title'
 export * from './prompt-service'
 export * from './session-lock'
 export * from './ui-service'
@@ -22,6 +25,7 @@ export * from './usePlatform'
 export * from './useRecentRoutes'
 export * from './useScrollLock'
 export * from './useScrollRoot'
+export * from './useSequence'
 export * from './useSettingSyncIsland'
 export * from './useSignalR'
 export * from './useSyncedSetting'

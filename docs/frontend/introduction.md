@@ -15,6 +15,7 @@ frontend/
 ├─ packages/  (~)        壳层与通用能力，不得引用 @/
 │  ├─ contracts/         生成的契约层 + 手写的分页适配 paging.ts
 │  ├─ request/           运行时客户端
+│  ├─ files/             上传到文件库（秒传、分片重试、中断续传）
 │  ├─ router/            守卫、菜单 → 路由、核心路由、视图解析
 │  ├─ stores/            会话、权限、偏好、标签栏、壳层扩展等 Pinia store
 │  ├─ layouts/           前端壳（侧栏、顶栏、标签栏、偏好中心……）
@@ -80,6 +81,7 @@ frontend/
 | 综合检查 | `pnpm check` |
 | 单测 | `pnpm test` |
 | 构建 | `pnpm build` |
+| 端到端冒烟 | `pnpm e2e`（见[开发流程](./development#端到端冒烟)） |
 
 环境变量见 `frontend/.env.example`；本机改动写 `.env.local`，不提交。
 

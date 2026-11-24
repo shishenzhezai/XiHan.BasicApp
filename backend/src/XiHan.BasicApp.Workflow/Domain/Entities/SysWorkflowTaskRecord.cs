@@ -1,7 +1,6 @@
 // Copyright (c) 2021-Present XiHanFun and contributors.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
-using System.ComponentModel.DataAnnotations;
 using SqlSugar;
 using XiHan.BasicApp.Contracts.Entities;
 
@@ -11,86 +10,93 @@ namespace XiHan.BasicApp.Workflow.Domain.Entities;
 /// 审批记录（租户库实体）
 /// </summary>
 /// <remarks>
-/// 办理、转办、加签各写一行（归办理人），抄送每个被抄送人一行；只追加不改
-/// 「我已审批」「抄送我的」与审批轨迹都读它，引擎表里没有这些动作的历史。平台一侧的记录租户为 <c>platform</c>
-/// 任务、节点与实例的名字按写入时的快照存，定义改了、实例清理了也照常显示
+/// 引擎的表里没有办理、转办、加签与抄送这些动作的历史，「我已审批」「抄送我的」与审批轨迹都靠这张表；审批详情也按它判定参与关系，办理过或被抄送过的人能看
+/// 每个归属用户一行（办理人，或每个被抄送人各一行）：两个列表直接按本人查，不用解析目标用户串；索引按「本人 + 动作 + 时间倒序」与「实例 + 时间」两种读法建
+/// 任务、节点、实例与定义的名字按写入时的快照存（过长截断）：定义改了、实例清理了也照常显示，不必回查引擎
+/// 办理、转办、加签的记录写在办理的事务里，与办理同进退；抄送记录由任务创建事件的处理器写，依次审批的每一轮、会签的每个受理人都带着同一串抄送人，所以同一实例同一节点对同一人只记一次
+/// 只追加不改，平台一侧的记录租户为 <c>platform</c>；没有删除，也没有清理作业
 /// </remarks>
-[SugarIndex("ix_{table}_tenant_id_user_id_action", nameof(TenantId), OrderByType.Asc, nameof(UserId), OrderByType.Asc, nameof(Action), OrderByType.Asc, nameof(CreatedAt), OrderByType.Desc)]
-[SugarIndex("ix_{table}_tenant_id_instance_id", nameof(TenantId), OrderByType.Asc, nameof(InstanceId), OrderByType.Asc, nameof(CreatedAt), OrderByType.Asc)]
+[SugarTable(TableName = "sys_workflow_task_record", TableDescription = "审批记录（租户库实体）")]
+[SugarIndex("ix_sys_workflow_task_record_tenant_id_user_id_action", nameof(TenantId), OrderByType.Asc, nameof(UserId), OrderByType.Asc, nameof(Action), OrderByType.Asc, nameof(CreatedAt), OrderByType.Desc)]
+[SugarIndex("ix_sys_workflow_task_record_tenant_id_instance_id", nameof(TenantId), OrderByType.Asc, nameof(InstanceId), OrderByType.Asc, nameof(CreatedAt), OrderByType.Asc)]
 public sealed class SysWorkflowTaskRecord : TenantScopedRecord
 {
     /// <summary>
     /// 流程实例
     /// </summary>
+    [SugarColumn(ColumnName = "instance_id", IsNullable = false, ColumnDescription = "流程实例")]
     public Guid InstanceId { get; set; }
 
     /// <summary>
     /// 任务（框架的用户任务书签）
     /// </summary>
+    [SugarColumn(ColumnName = "task_id", IsNullable = false, ColumnDescription = "任务（框架的用户任务书签）")]
     public Guid TaskId { get; set; }
 
     /// <summary>
     /// 节点 ID
     /// </summary>
-    [StringLength(64)]
+    [SugarColumn(ColumnName = "node_id", Length = 64, IsNullable = false, ColumnDescription = "节点 ID")]
     public string NodeId { get; set; } = string.Empty;
 
     /// <summary>
     /// 节点显示名的快照
     /// </summary>
-    [StringLength(200)]
+    [SugarColumn(ColumnName = "node_name", Length = 200, IsNullable = false, ColumnDescription = "节点显示名的快照")]
     public string NodeName { get; set; } = string.Empty;
 
     /// <summary>
     /// 流程定义名
     /// </summary>
-    [StringLength(128)]
+    [SugarColumn(ColumnName = "definition_name", Length = 128, IsNullable = false, ColumnDescription = "流程定义名")]
     public string DefinitionName { get; set; } = string.Empty;
 
     /// <summary>
     /// 实例标题的快照
     /// </summary>
-    [StringLength(200)]
+    [SugarColumn(ColumnName = "instance_title", Length = 200, IsNullable = false, ColumnDescription = "实例标题的快照")]
     public string InstanceTitle { get; set; } = string.Empty;
 
     /// <summary>
     /// 任务标题的快照
     /// </summary>
-    [StringLength(500)]
+    [SugarColumn(ColumnName = "title", Length = 500, IsNullable = false, ColumnDescription = "任务标题的快照")]
     public string Title { get; set; } = string.Empty;
 
     /// <summary>
     /// 关联 ID（审批业务的单据 ID）
     /// </summary>
-    [StringLength(128)]
+    [SugarColumn(ColumnName = "correlation_id", Length = 128, IsNullable = true, ColumnDescription = "关联 ID（审批业务的单据 ID）")]
     public string? CorrelationId { get; set; }
 
     /// <summary>
     /// 记录归属的用户：办理人或被抄送人
     /// </summary>
+    [SugarColumn(ColumnName = "user_id", IsNullable = false, ColumnDescription = "记录归属的用户：办理人或被抄送人")]
     public Guid UserId { get; set; }
 
     /// <summary>
     /// 动作
     /// </summary>
+    [SugarColumn(ColumnName = "action", IsNullable = false, ColumnDescription = "动作")]
     public WorkflowTaskRecordAction Action { get; set; }
 
     /// <summary>
     /// 办理的结论（只有办理有）
     /// </summary>
-    [StringLength(64)]
+    [SugarColumn(ColumnName = "outcome", Length = 64, IsNullable = true, ColumnDescription = "办理的结论（只有办理有）")]
     public string? Outcome { get; set; }
 
     /// <summary>
     /// 意见
     /// </summary>
-    [StringLength(2000)]
+    [SugarColumn(ColumnName = "comment", Length = 2000, IsNullable = true, ColumnDescription = "意见")]
     public string? Comment { get; set; }
 
     /// <summary>
     /// 转办与加签的目标用户（逗号分隔的用户 ID）
     /// </summary>
-    [StringLength(1000)]
+    [SugarColumn(ColumnName = "target_user_ids", Length = 1000, IsNullable = true, ColumnDescription = "转办与加签的目标用户（逗号分隔的用户 ID）")]
     public string? TargetUserIds { get; set; }
 }
 

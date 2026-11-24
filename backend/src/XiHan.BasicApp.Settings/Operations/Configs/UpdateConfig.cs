@@ -3,6 +3,7 @@
 
 using XiHan.BasicApp.Settings.Domain.Entities;
 using XiHan.BasicApp.Settings.Domain.Services;
+using XiHan.BasicApp.Settings.Infrastructure;
 using XiHan.Framework.Kernel.Operations;
 using XiHan.Framework.Persistence.Abstractions.Repositories;
 using XiHan.Framework.Primitives;
@@ -14,12 +15,13 @@ namespace XiHan.BasicApp.Settings.Operations.Configs;
 /// </summary>
 /// <remarks>
 /// <c>PUT /api/configs/{id}</c>。只能改本侧的（另一侧 <c>SETTINGS_DENIED_001</c>）；键不可改，内建参数不能改数据类型
-/// 加密：仍加密且没给新值即保留原密文；新开加密即加密现值；关掉加密且没给新值即解密现值。值按（新的）数据类型校验
+/// 加密：仍加密且没给新值即保留原密文；新开加密即加密现值；关掉加密且没给新值即清空值（解密落库会让只有改权限的人在响应与差异日志里读到明文）。值按（新的）数据类型校验
 /// </remarks>
 /// <param name="configs">参数仓储</param>
 /// <param name="values">参数值规则</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Permission = SettingsPermissions.ConfigsUpdate)]
-public sealed class UpdateConfig(IRepository<SysConfig, Guid> configs, ConfigValues values) : IOperation<UpdateConfigRequest, ConfigResponse>
+/// <param name="entries">参数缓存</param>
+[Operation(Id, Expose = Expose.Http, Permission = SettingsPermissions.ConfigsUpdate)]
+public sealed class UpdateConfig(IRepository<SysConfig, Guid> configs, ConfigValues values, ConfigEntries entries) : IOperation<UpdateConfigRequest, ConfigResponse>
 {
     /// <summary>
     /// 操作 ID
@@ -39,12 +41,12 @@ public sealed class UpdateConfig(IRepository<SysConfig, Guid> configs, ConfigVal
 
         if (!SettingsScope.IsOwnedBy(config, owner))
         {
-            return Error.Denied(SettingsErrors.OtherSide, SettingsMessages.OtherSide, MessageArguments.Of(("id", request.Id)));
+            return Error.Denied(SettingsErrors.OtherSide, SettingsMessages.OtherSide, MessageArguments.Of(("id", request.Id), ("name", config.Key)));
         }
 
         if (config.IsBuiltIn && request.DataType != config.DataType)
         {
-            return Error.Conflict(SettingsErrors.BuiltInProtected, SettingsMessages.BuiltInProtected, MessageArguments.Of(("id", request.Id)));
+            return Error.Conflict(SettingsErrors.BuiltInProtected, SettingsMessages.BuiltInProtected, MessageArguments.Of(("id", request.Id), ("name", config.Key)));
         }
 
         var provided = string.IsNullOrEmpty(request.Value) ? null : request.Value;
@@ -61,6 +63,12 @@ public sealed class UpdateConfig(IRepository<SysConfig, Guid> configs, ConfigVal
             return valid.Error!;
         }
 
+        var accepted = values.Accept(config.Key, plan.Plaintext.ValueOr(string.Empty));
+        if (accepted.IsFailure)
+        {
+            return accepted.Error!;
+        }
+
         config.Name = request.Name.Trim();
         config.Group = string.IsNullOrWhiteSpace(request.Group) ? null : request.Group.Trim();
         config.Value = plan.Stored;
@@ -72,7 +80,13 @@ public sealed class UpdateConfig(IRepository<SysConfig, Guid> configs, ConfigVal
         config.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
         config.Status = request.Status;
         var updated = await configs.UpdateAsync(config, context.CancellationToken).ConfigureAwait(false);
-        return updated.IsFailure ? updated.Error! : ConfigResponse.From(config);
+        if (updated.IsFailure)
+        {
+            return updated.Error!;
+        }
+
+        await entries.InvalidateAsync(config.OwnerTenantId, config.Key, context.CancellationToken).ConfigureAwait(false);
+        return ConfigResponse.From(config);
     }
 
     /// <summary>

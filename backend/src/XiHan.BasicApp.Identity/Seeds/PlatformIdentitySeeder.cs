@@ -18,7 +18,7 @@ namespace XiHan.BasicApp.Identity.Seeds;
 /// 平台身份种子
 /// </summary>
 /// <remarks>
-/// 号段 100。初始超级管理员 <c>superadmin</c>（平台账号，密码来自 <c>BasicApp:Seed:SuperAdminPassword</c>）与它的全局授予 <c>*</c>
+/// 号段 100。初始超级管理员 <c>superadmin</c>（平台账号，密码来自 <c>BasicApp:Seed:SuperAdminPassword</c>）与它的平台授予 <c>*</c>
 /// 运营数据只首写：账号已存在时不改密码；授予缺失时补上。角色与授权快照随 Access 包落地后改为经角色授予
 /// </remarks>
 /// <param name="users">用户仓储</param>
@@ -79,26 +79,31 @@ public sealed class PlatformIdentitySeeder(
                 return Error.Validation(IdentityErrors.SuperAdminPasswordMissing, IdentityMessages.SuperAdminPasswordMissing);
             }
 
-            var set = await accounts.SetPasswordAsync(security, options.SuperAdminPassword, mustChange: true, context.CancellationToken).ConfigureAwait(false);
+            var set = await accounts.SetPasswordAsync(security, options.SuperAdminPassword, mustChange: true, context).ConfigureAwait(false);
             if (set.IsFailure)
             {
                 return set;
             }
         }
 
-        // 全局授予 *：平台主体没有租户，授予行的租户列为空串
+        // 平台授予 *：平台主体没有租户
         var subject = GrantSubject.ForUser(admin.Id.ToString("D"));
-        var current = await grants.ListAsync(subject, tenantId: null, skip: 0, take: 10, context.CancellationToken).ConfigureAwait(false);
-        if (current.Any(static g => string.Equals(g.Permission, PermissionGrant.All, StringComparison.Ordinal)))
+        var listed = await grants.ListAsync(new PermissionGrantQuery { Subject = subject, Tenant = GrantTenantFilter.Platform, Take = 10 }, context.CancellationToken).ConfigureAwait(false);
+        if (!listed.TryGetValue(out var current))
+        {
+            return listed.Error!;
+        }
+
+        if (current.Items.Any(static g => string.Equals(g.Permission, PermissionGrant.All, StringComparison.Ordinal)))
         {
             return Result.Success();
         }
 
         foreach (var outcome in await grants.GrantAsync([new PermissionGrant(subject, PermissionGrant.All)], context.CancellationToken).ConfigureAwait(false))
         {
-            if (outcome.Outcome.IsFailure)
+            if (outcome.IsFailure)
             {
-                return outcome.Outcome;
+                return outcome;
             }
         }
 

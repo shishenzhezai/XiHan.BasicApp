@@ -44,8 +44,14 @@ public sealed class EffectivePermissions(IPermissionGrantStore store, Permission
             return Result.Success<IReadOnlySet<string>>(tenant is null ? held : await NarrowAsync(held, tenant, cancellationToken).ConfigureAwait(false));
         }
 
+        // 匿名主体没有授予
+        if (security.Principal.Id is not { } principalId)
+        {
+            return Result.Success<IReadOnlySet<string>>(new HashSet<string>(StringComparer.Ordinal));
+        }
+
         // 授予存储读不到时把失败原样返回，不当作没有授予
-        var own = await store.GetGrantsAsync(GrantSubject.ForUser(security.Principal.Id), tenant, cancellationToken).ConfigureAwait(false);
+        var own = await store.GetGrantsAsync(GrantSubject.ForUser(principalId), tenant, cancellationToken).ConfigureAwait(false);
         if (!own.TryGetValue(out var granted))
         {
             return own.Error!;
@@ -66,6 +72,27 @@ public sealed class EffectivePermissions(IPermissionGrantStore store, Permission
         var all = grants.Contains(PermissionGrant.All);
         var effective = side.Where(p => all || grants.Contains(p.Code)).Select(static p => p.Code).ToHashSet(StringComparer.Ordinal);
         return Result.Success<IReadOnlySet<string>>(tenant is null ? effective : await NarrowAsync(effective, tenant, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// 某一侧可授予的权限目录
+    /// </summary>
+    /// <remarks>
+    /// 平台侧是 Platform / Both，租户侧是 Tenant / Both；调用方在租户里时再按该租户的套餐白名单收窄（授予了也不会生效的不列出）
+    /// </remarks>
+    /// <param name="platformSide">是否平台侧</param>
+    /// <param name="tenantId">调用方所在租户；在平台上下文时为空，不收窄</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    public async Task<IReadOnlyList<PermissionDescriptor>> CatalogAsync(bool platformSide, string? tenantId, CancellationToken cancellationToken)
+    {
+        var items = catalog.ForSide(platformSide);
+        if (tenantId is null)
+        {
+            return items;
+        }
+
+        var allowed = await NarrowAsync(items.Select(static p => p.Code).ToHashSet(StringComparer.Ordinal), tenantId, cancellationToken).ConfigureAwait(false);
+        return items.Where(p => allowed.Contains(p.Code)).ToList();
     }
 
     /// <summary>

@@ -9,17 +9,12 @@ import {
   APP_TIMEZONE_KEY,
   CHECK_UPDATES_INTERVAL_KEY,
   CHECK_UPDATES_KEY,
-  COPYRIGHT_DATE_KEY,
-  COPYRIGHT_ENABLE_KEY,
-  COPYRIGHT_ICP_KEY,
-  COPYRIGHT_ICP_URL_KEY,
-  COPYRIGHT_NAME_KEY,
-  COPYRIGHT_SITE_KEY,
   DEFAULT_LOCALE,
   DYNAMIC_TITLE_KEY,
   FAVORITES_SYNC_KEY,
   FOOTER_ENABLE_KEY,
   FOOTER_FIXED_KEY,
+  FOOTER_SHOW_COPYRIGHT_KEY,
   FOOTER_SHOW_DEV_INFO_KEY,
   LEGACY_SEARCH_ENABLED_KEY,
   LEGACY_WIDGET_FULLSCREEN_KEY,
@@ -27,8 +22,10 @@ import {
   LEGACY_WIDGET_THEME_TOGGLE_KEY,
   LEGACY_WIDGET_TIMEZONE_KEY,
   LOCALE_KEY,
+  NOTIFY_DESKTOP_KEY,
   NOTIFY_SOUND_KEY,
   PREFERENCE_SYNC_KEY,
+  PRESET_SYNC_KEY,
   SEARCH_SYNC_KEY,
   SHORTCUT_ENABLE_KEY,
   SHORTCUT_LOCK_KEY,
@@ -75,16 +72,17 @@ function readWidgetPlacement(key: string, legacyKey: string): WidgetPlacement {
   return migrated
 }
 
-/** 通用偏好、Widget、快捷键、页脚版权相关状态 */
+/** 通用偏好、Widget、快捷键、底栏相关状态 */
 export function createPreferencesSlice() {
   const locale = ref<string>(resolveInitialLocale())
   const dynamicTitle = ref<boolean>(LocalStorage.get<boolean>(DYNAMIC_TITLE_KEY) ?? true)
   // 各类后端同步开关：默认开启（保存时上行后端并实时推送多端），关闭后仅本地存储
-  // 偏好、收藏、SchemaPage 的搜索 / 表格设置与看板布局都已接 Identity 的 user-settings，缺省开
+  // 偏好、收藏、SchemaPage 的搜索设置 / 表格设置 / 条件预设与看板布局都已接 Identity 的 user-settings，缺省开
   const preferenceSyncEnabled = ref<boolean>(LocalStorage.get<boolean>(PREFERENCE_SYNC_KEY) ?? true)
   const favoritesSyncEnabled = ref<boolean>(LocalStorage.get<boolean>(FAVORITES_SYNC_KEY) ?? true)
   const searchSyncEnabled = ref<boolean>(LocalStorage.get<boolean>(SEARCH_SYNC_KEY) ?? true)
   const tableSyncEnabled = ref<boolean>(LocalStorage.get<boolean>(TABLE_SYNC_KEY) ?? true)
+  const presetSyncEnabled = ref<boolean>(LocalStorage.get<boolean>(PRESET_SYNC_KEY) ?? true)
   const widgetsSyncEnabled = ref<boolean>(LocalStorage.get<boolean>(WIDGETS_SYNC_KEY) ?? true)
   // 表格行悬停速览（Peek & Pop）：悬停行浮出全字段详情卡，默认开启
   const tableRowPeek = ref<boolean>(LocalStorage.get<boolean>(TABLE_ROW_PEEK_KEY) ?? true)
@@ -115,24 +113,19 @@ export function createPreferencesSlice() {
   const widgetFavorites = ref<boolean>(LocalStorage.get<boolean>(WIDGET_FAVORITES_KEY) ?? true)
   const widgetDynamicIsland = ref<boolean>(LocalStorage.get<boolean>(WIDGET_DYNAMIC_ISLAND_KEY) ?? true)
   const notifySound = ref<boolean>(LocalStorage.get<boolean>(NOTIFY_SOUND_KEY) ?? true)
+  // 桌面通知缺省开：页面最小化时也收得到消息、通知与来电；浏览器授权借进入页面后的第一下操作申请
+  const notifyDesktop = ref<boolean>(LocalStorage.get<boolean>(NOTIFY_DESKTOP_KEY) ?? true)
   const widgetPreferencePosition = ref<PreferenceEntryPlacement>(
     LocalStorage.get<PreferenceEntryPlacement>(WIDGET_PREFERENCE_POSITION_KEY) ?? 'auto',
   )
 
-  // ---- 页脚与版权 ----
+  // ---- 底栏 ----
   const footerEnable = ref<boolean>(LocalStorage.get<boolean>(FOOTER_ENABLE_KEY) ?? true)
   const footerFixed = ref<boolean>(LocalStorage.get<boolean>(FOOTER_FIXED_KEY) ?? true)
   const footerShowDevInfo = ref<boolean>(
     LocalStorage.get<boolean>(FOOTER_SHOW_DEV_INFO_KEY) ?? true,
   )
-  const copyrightEnable = ref<boolean>(LocalStorage.get<boolean>(COPYRIGHT_ENABLE_KEY) ?? true)
-  const copyrightName = ref<string>(LocalStorage.get<string>(COPYRIGHT_NAME_KEY) ?? 'XiHanFun')
-  const copyrightSite = ref<string>(
-    LocalStorage.get<string>(COPYRIGHT_SITE_KEY) ?? 'https://www.xihanfun.com',
-  )
-  const copyrightDate = ref<string>(LocalStorage.get<string>(COPYRIGHT_DATE_KEY) ?? '2016')
-  const copyrightIcp = ref<string>(LocalStorage.get<string>(COPYRIGHT_ICP_KEY) ?? '')
-  const copyrightIcpUrl = ref<string>(LocalStorage.get<string>(COPYRIGHT_ICP_URL_KEY) ?? '')
+  const footerShowCopyright = ref<boolean>(LocalStorage.get<boolean>(FOOTER_SHOW_COPYRIGHT_KEY) ?? true)
 
   // ---- 快捷键 ----
   const shortcutEnable = ref<boolean>(LocalStorage.get<boolean>(SHORTCUT_ENABLE_KEY) ?? true)
@@ -151,6 +144,7 @@ export function createPreferencesSlice() {
   bindPersist(FAVORITES_SYNC_KEY, favoritesSyncEnabled, true)
   bindPersist(SEARCH_SYNC_KEY, searchSyncEnabled, true)
   bindPersist(TABLE_SYNC_KEY, tableSyncEnabled, true)
+  bindPersist(PRESET_SYNC_KEY, presetSyncEnabled, true)
   bindPersist(WIDGETS_SYNC_KEY, widgetsSyncEnabled, true)
   bindPersist(TABLE_ROW_PEEK_KEY, tableRowPeek, true)
   bindPersist(APP_TIMEZONE_KEY, appTimezone, 'Asia/Shanghai')
@@ -169,16 +163,12 @@ export function createPreferencesSlice() {
   bindPersist(WIDGET_FAVORITES_KEY, widgetFavorites, true)
   bindPersist(WIDGET_DYNAMIC_ISLAND_KEY, widgetDynamicIsland, true)
   bindPersist(NOTIFY_SOUND_KEY, notifySound, true)
+  bindPersist(NOTIFY_DESKTOP_KEY, notifyDesktop, true)
   bindPersist(WIDGET_PREFERENCE_POSITION_KEY, widgetPreferencePosition, 'auto')
   bindPersist(FOOTER_ENABLE_KEY, footerEnable, true)
   bindPersist(FOOTER_FIXED_KEY, footerFixed, true)
   bindPersist(FOOTER_SHOW_DEV_INFO_KEY, footerShowDevInfo, true)
-  bindPersist(COPYRIGHT_ENABLE_KEY, copyrightEnable, true)
-  bindPersist(COPYRIGHT_NAME_KEY, copyrightName, 'XiHanFun')
-  bindPersist(COPYRIGHT_SITE_KEY, copyrightSite, 'https://www.xihanfun.com')
-  bindPersist(COPYRIGHT_DATE_KEY, copyrightDate, '2016')
-  bindPersist(COPYRIGHT_ICP_KEY, copyrightIcp, '')
-  bindPersist(COPYRIGHT_ICP_URL_KEY, copyrightIcpUrl, '')
+  bindPersist(FOOTER_SHOW_COPYRIGHT_KEY, footerShowCopyright, true)
   bindPersist(SHORTCUT_ENABLE_KEY, shortcutEnable, true)
   bindPersist(SHORTCUT_SEARCH_KEY, shortcutSearch, true)
   bindPersist(SHORTCUT_LOGOUT_KEY, shortcutLogout, true)
@@ -213,6 +203,9 @@ export function createPreferencesSlice() {
   }
   function setTableSyncEnabled(v: boolean) {
     save(TABLE_SYNC_KEY, tableSyncEnabled, v)
+  }
+  function setPresetSyncEnabled(v: boolean) {
+    save(PRESET_SYNC_KEY, presetSyncEnabled, v)
   }
   function setWidgetsSyncEnabled(v: boolean) {
     save(WIDGETS_SYNC_KEY, widgetsSyncEnabled, v)
@@ -265,6 +258,9 @@ export function createPreferencesSlice() {
   function setNotifySound(v: boolean) {
     save(NOTIFY_SOUND_KEY, notifySound, v)
   }
+  function setNotifyDesktop(v: boolean) {
+    save(NOTIFY_DESKTOP_KEY, notifyDesktop, v)
+  }
   function setWidgetPreferencePosition(v: PreferenceEntryPlacement) {
     save(WIDGET_PREFERENCE_POSITION_KEY, widgetPreferencePosition, v)
   }
@@ -277,23 +273,8 @@ export function createPreferencesSlice() {
   function setFooterShowDevInfo(v: boolean) {
     save(FOOTER_SHOW_DEV_INFO_KEY, footerShowDevInfo, v)
   }
-  function setCopyrightEnable(v: boolean) {
-    save(COPYRIGHT_ENABLE_KEY, copyrightEnable, v)
-  }
-  function setCopyrightName(v: string) {
-    save(COPYRIGHT_NAME_KEY, copyrightName, v)
-  }
-  function setCopyrightSite(v: string) {
-    save(COPYRIGHT_SITE_KEY, copyrightSite, v)
-  }
-  function setCopyrightDate(v: string) {
-    save(COPYRIGHT_DATE_KEY, copyrightDate, v)
-  }
-  function setCopyrightIcp(v: string) {
-    save(COPYRIGHT_ICP_KEY, copyrightIcp, v)
-  }
-  function setCopyrightIcpUrl(v: string) {
-    save(COPYRIGHT_ICP_URL_KEY, copyrightIcpUrl, v)
+  function setFooterShowCopyright(v: boolean) {
+    save(FOOTER_SHOW_COPYRIGHT_KEY, footerShowCopyright, v)
   }
   function setShortcutEnable(v: boolean) {
     save(SHORTCUT_ENABLE_KEY, shortcutEnable, v)
@@ -318,6 +299,7 @@ export function createPreferencesSlice() {
     favoritesSyncEnabled,
     searchSyncEnabled,
     tableSyncEnabled,
+    presetSyncEnabled,
     widgetsSyncEnabled,
     tableRowPeek,
     appTimezone,
@@ -335,16 +317,12 @@ export function createPreferencesSlice() {
     widgetFavorites,
     widgetDynamicIsland,
     notifySound,
+    notifyDesktop,
     widgetPreferencePosition,
     footerEnable,
     footerFixed,
     footerShowDevInfo,
-    copyrightEnable,
-    copyrightName,
-    copyrightSite,
-    copyrightDate,
-    copyrightIcp,
-    copyrightIcpUrl,
+    footerShowCopyright,
     shortcutEnable,
     shortcutSearch,
     shortcutLogout,
@@ -356,6 +334,7 @@ export function createPreferencesSlice() {
     setFavoritesSyncEnabled,
     setSearchSyncEnabled,
     setTableSyncEnabled,
+    setPresetSyncEnabled,
     setWidgetsSyncEnabled,
     setTableRowPeek,
     setAppTimezone,
@@ -373,16 +352,12 @@ export function createPreferencesSlice() {
     setWidgetFavorites,
     setWidgetDynamicIsland,
     setNotifySound,
+    setNotifyDesktop,
     setWidgetPreferencePosition,
     setFooterEnable,
     setFooterFixed,
     setFooterShowDevInfo,
-    setCopyrightEnable,
-    setCopyrightName,
-    setCopyrightSite,
-    setCopyrightDate,
-    setCopyrightIcp,
-    setCopyrightIcpUrl,
+    setFooterShowCopyright,
     setShortcutEnable,
     setShortcutSearch,
     setShortcutLogout,

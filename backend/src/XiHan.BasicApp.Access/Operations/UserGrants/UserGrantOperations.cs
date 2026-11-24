@@ -9,7 +9,6 @@ using XiHan.BasicApp.Contracts.Auditing;
 using XiHan.BasicApp.Identity.Domain.Services;
 using XiHan.Framework.Kernel.Operations;
 using XiHan.Framework.Primitives;
-using XiHan.Framework.Security.Database.Grants;
 
 namespace XiHan.BasicApp.Access.Operations.UserGrants;
 
@@ -22,7 +21,7 @@ namespace XiHan.BasicApp.Access.Operations.UserGrants;
 /// <param name="users">这一侧的用户</param>
 /// <param name="grants">用户直接授予</param>
 /// <param name="rules">授予规则</param>
-[Operation(Id, Stability = Stability.Preview, ReadOnly = true, Expose = Expose.Http, Permission = AccessPermissions.UserGrantsRead)]
+[Operation(Id, ReadOnly = true, Expose = Expose.Http, Permission = AccessPermissions.UserGrantsRead)]
 public sealed class ListUserGrants(SideUsers users, Infrastructure.UserGrants grants, PermissionRuleWriter rules) : IOperation<UserGrantsRequest, UserGrantsResponse>
 {
     /// <summary>
@@ -42,7 +41,12 @@ public sealed class ListUserGrants(SideUsers users, Infrastructure.UserGrants gr
             return found.Error!;
         }
 
-        var granted = await grants.ListAsync(user.Id, owner, context.CancellationToken).ConfigureAwait(false);
+        var listed = await grants.ListAsync(user.Id, owner, context.CancellationToken).ConfigureAwait(false);
+        if (!listed.TryGetValue(out var granted))
+        {
+            return listed.Error!;
+        }
+
         var ruleRows = (await rules.ListAsync(owner, GrantSubjectKind.User, user.Id, context.CancellationToken).ConfigureAwait(false)).ToDictionary(static r => r.Permission, StringComparer.Ordinal);
         var items = granted
             .Select(p => ruleRows.TryGetValue(p, out var rule) && rule.Action == PermissionAction.Grant
@@ -60,10 +64,12 @@ public sealed class ListUserGrants(SideUsers users, Infrastructure.UserGrants gr
 /// </summary>
 /// <remarks>
 /// <c>POST /api/user-grants:grant</c>。权限码须在目录里且作用侧相符；已有的授予算成功。带有效期或原因时写 Grant 规则（原来的 Deny 一并改成授予）
+/// 触犯「需审批」约束规则的权限码不授予，替该用户发起授权申请，在结果里记为 <c>ACCESS_CONFLICT_019</c>（已转审批）
 /// </remarks>
 /// <param name="grants">直授</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Permission = AccessPermissions.UserGrantsGrant)]
-public sealed class GrantUser(UserGrantService grants) : IOperation<UserPermissionsRequest, PermissionBatchResult>
+/// <param name="approvals">转审批</param>
+[Operation(Id, Expose = Expose.Http, Permission = AccessPermissions.UserGrantsGrant)]
+public sealed class GrantUser(UserGrantService grants, ConstraintApprovalRouter approvals) : IOperation<UserPermissionsRequest, PermissionBatchResult>
 {
     /// <summary>
     /// 操作 ID
@@ -72,7 +78,11 @@ public sealed class GrantUser(UserGrantService grants) : IOperation<UserPermissi
 
     /// <inheritdoc />
     public async ValueTask<Result<PermissionBatchResult>> HandleAsync(UserPermissionsRequest request, InvocationContext context)
-        => await grants.GrantAsync(request, context).ConfigureAwait(false);
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var granted = await grants.GrantAsync(request, context).ConfigureAwait(false);
+        return granted.TryGetValue(out var result) ? await approvals.RouteAsync(request, result, context).ConfigureAwait(false) : granted.Error!;
+    }
 }
 
 /// <summary>
@@ -86,7 +96,7 @@ public sealed class GrantUser(UserGrantService grants) : IOperation<UserPermissi
 /// <param name="grants">用户直接授予</param>
 /// <param name="rules">授予规则</param>
 /// <param name="conditions">权限条件（绑定没了连同删除）</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Permission = AccessPermissions.UserGrantsGrant)]
+[Operation(Id, Expose = Expose.Http, Permission = AccessPermissions.UserGrantsGrant)]
 public sealed class DenyUser(SideUsers users, PermissionCatalog catalog, Infrastructure.UserGrants grants, PermissionRuleWriter rules, PermissionConditionService conditions) : IOperation<UserPermissionsRequest, PermissionBatchResult>
 {
     /// <summary>
@@ -110,7 +120,7 @@ public sealed class DenyUser(SideUsers users, PermissionCatalog catalog, Infrast
             await grants.RevokeAsync(user.Id, owner, permissions, ct).ConfigureAwait(false);
             (await rules.SetAsync(owner, GrantSubjectKind.User, user.Id, permissions, PermissionAction.Deny, request.EffectiveAt, request.ExpiresAt, request.Reason, ct).ConfigureAwait(false)).ThrowIfFailure();
             (await conditions.RemoveBindingsAsync(owner, GrantSubjectKind.User, user.Id, permissions, PermissionAction.Grant, ct).ConfigureAwait(false)).ThrowIfFailure();
-            return permissions.Select(p => new PermissionGrantResult(new XiHan.Framework.Security.Abstractions.Permissions.PermissionGrant(Infrastructure.UserGrants.SubjectOf(user.Id), p, Infrastructure.UserGrants.TenantOf(owner)), Result.Success())).ToList();
+            return permissions.Select(p => new PermissionOutcome(new XiHan.Framework.Security.Abstractions.Permissions.PermissionGrant(Infrastructure.UserGrants.SubjectOf(user.Id), p, Infrastructure.UserGrants.TenantOf(owner)), Result.Success())).ToList();
         }).ConfigureAwait(false);
     }
 }
@@ -126,7 +136,7 @@ public sealed class DenyUser(SideUsers users, PermissionCatalog catalog, Infrast
 /// <param name="grants">用户直接授予</param>
 /// <param name="rules">授予规则</param>
 /// <param name="conditions">权限条件（绑定没了连同删除）</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Permission = AccessPermissions.UserGrantsGrant)]
+[Operation(Id, Expose = Expose.Http, Permission = AccessPermissions.UserGrantsGrant)]
 public sealed class RevokeUser(SideUsers users, PermissionCatalog catalog, Infrastructure.UserGrants grants, PermissionRuleWriter rules, PermissionConditionService conditions) : IOperation<UserPermissionsRequest, PermissionBatchResult>
 {
     /// <summary>

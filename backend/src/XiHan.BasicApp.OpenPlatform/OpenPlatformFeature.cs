@@ -22,6 +22,7 @@ using XiHan.Framework.Persistence.Abstractions;
 using XiHan.Framework.Primitives;
 using XiHan.Framework.Primitives.Manifests;
 using XiHan.Framework.Scheduling.Abstractions;
+using XiHan.Framework.Scheduling.Abstractions.Jobs;
 using XiHan.Framework.Scheduling.Abstractions.Schedules;
 using XiHan.Framework.Security.Abstractions;
 using XiHan.Framework.Security.Abstractions.Authentication;
@@ -34,7 +35,7 @@ namespace XiHan.BasicApp.OpenPlatform;
 /// <remarks>
 /// Tier 2：签名开放接口（<c>open.*</c> 操作）。宿主在 <c>UseXiHan()</c> 之前装 <see cref="OpenApiRequestBuffer.UseOpenApiRequestBuffer"/> 留下请求体原文，
 /// Authenticate 阶段的 <see cref="RequestSigningMiddleware"/> 验签、解密与加密响应，凭证经 Contracts 的 <see cref="Contracts.Security.IApiCredentialDirectory"/> 取（Identity 实现），
-/// 开放接口日志经 <see cref="Contracts.Auditing.OpenApiLogEntry"/> 交给 Auditing 落库。OAuth 应用（平台库实体）：平台的「应用管理」与个人中心的「我的应用」；OAuth 2.0 / OIDC 服务端（宿主映射 <see cref="OAuthEndpoints.MapOAuthServer"/>，同意经 <c>oauth-consents.*</c>，令牌只用于身份）
+/// 开放接口日志经 <see cref="Contracts.Auditing.OpenApiLogEntry"/> 交给 Auditing 落库。OAuth 应用（平台库实体）：平台的「应用管理」与个人中心的「我的应用」；OAuth 2.0 / OIDC 服务端（宿主映射 <see cref="OAuthEndpoints.MapOAuthServer"/>，同意经 <c>oauth-consents.*</c>，令牌只用于身份，id_token 的签名密钥经 <c>oauth-signing-keys.*</c> 轮换与停用）
 /// </remarks>
 public sealed class OpenPlatformFeature : IFeature
 {
@@ -45,7 +46,7 @@ public sealed class OpenPlatformFeature : IFeature
         Package = "XiHan.BasicApp.OpenPlatform",
         Version = AppInfo.Version,
         Primitives = 1,
-        Stability = Stability.Preview,
+        Stability = Stability.Stable,
         Kind = ManifestKind.Capability,
         Provides = [new CapabilityDeclaration(OpenPlatformCapabilities.OpenPlatform, OpenPlatformCapabilities.Version)],
         Requires =
@@ -61,7 +62,7 @@ public sealed class OpenPlatformFeature : IFeature
         Contributes = new Contributions
         {
             Permissions = OpenPlatformPermissions.All.Select(static p => p.Code).ToList(),
-            Pipeline = [new PipelineContribution(typeof(RequestSigningMiddleware).FullName!, PipelineStage.Authenticate, After: [typeof(AuthenticationMiddleware).FullName!])],
+            Pipeline = [new PipelineContribution(typeof(RequestSigningMiddleware).FullName!, PipelineStage.Authenticate) { After = [typeof(AuthenticationMiddleware).FullName!] }],
         },
         Entry = typeof(OpenPlatformFeature).FullName,
     };
@@ -79,7 +80,8 @@ public sealed class OpenPlatformFeature : IFeature
         context.Services.AddScoped<OAuthAuthorizer>();
         context.Services.AddScoped<OAuthTokenService>();
         context.Services.AddSingleton<OAuthSigningKeys>();
-        context.Services.AddJob<OAuthCleanupJob>(OAuthCleanupJob.Name, JobSchedule.FromCron("30 3 * * *"));
+        context.Services.AddScoped<OAuthSigningKeyService>();
+        context.Services.AddJob<OAuthCleanupJob>(new JobName(OAuthCleanupJob.Name), JobSchedule.FromCron("30 3 * * *"));
         context.Services.AddPermissionCatalog("openplatform", OpenPlatformPermissions.All);
         // 字段安全：实体由响应类型生成，读、建、改的规则由 Access 的中间件统一套用
         OpenPlatformFieldSecurity.Register(context.Services);

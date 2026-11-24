@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using XiHan.BasicApp.Contracts;
+using XiHan.BasicApp.Contracts.Caching;
 using XiHan.BasicApp.Contracts.Organization;
 using XiHan.BasicApp.Contracts.Pages;
 using XiHan.BasicApp.Contracts.Security;
@@ -43,7 +44,7 @@ public sealed class OrganizationFeature : IFeature
         Package = "XiHan.BasicApp.Organization",
         Version = AppInfo.Version,
         Primitives = 1,
-        Stability = Stability.Preview,
+        Stability = Stability.Stable,
         Kind = ManifestKind.Capability,
         Provides = [new CapabilityDeclaration(OrganizationCapabilities.Organization, OrganizationCapabilities.Version)],
         Requires =
@@ -71,6 +72,8 @@ public sealed class OrganizationFeature : IFeature
         context.Services.AddGeneratedRepositories();
         context.Services.AddScoped<DepartmentService>();
         context.Services.AddScoped<MembershipService>();
+        context.Services.AddScoped<DepartmentSnapshots>();
+        context.Services.AddCacheNamespace("organization", editable: false);
         context.Services.AddScoped<PositionQueries>();
         context.Services.AddScoped<MembershipQueries>();
         // 第一个领域事件（方案 D7）：部门归属的加入与移出随写入进发件箱，信封的 subject 是用户
@@ -78,6 +81,7 @@ public sealed class OrganizationFeature : IFeature
         // 通知按部门找人（含下级部门）
         context.Services.AddScoped<IRecipientSource, DepartmentRecipientSource>();
         context.Services.AddScoped<IOrganizationDirectory, OrganizationDirectory>();
+        context.Services.AddScoped<IUserImportExtension, DepartmentUserImport>();
         context.Services.AddSeeder<DemoOrganizationSeeder>();
         context.Services.AddPermissionCatalog("organization", OrganizationPermissions.All);
         // 字段安全：实体由响应类型生成，读、建、改的规则由 Access 的中间件统一套用

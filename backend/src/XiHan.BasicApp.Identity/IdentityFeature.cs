@@ -8,6 +8,7 @@ using XiHan.BasicApp.Contracts.Caching;
 using XiHan.BasicApp.Contracts.Notification;
 using XiHan.BasicApp.Contracts.Pages;
 using XiHan.BasicApp.Contracts.Security;
+using XiHan.BasicApp.Contracts.Settings;
 using XiHan.BasicApp.Contracts.Users;
 using XiHan.BasicApp.Contracts.Workbench;
 using XiHan.BasicApp.Identity.Domain.Services;
@@ -48,7 +49,7 @@ public sealed class IdentityFeature : IFeature
         Package = "XiHan.BasicApp.Identity",
         Version = AppInfo.Version,
         Primitives = 1,
-        Stability = Stability.Preview,
+        Stability = Stability.Stable,
         Kind = ManifestKind.Capability,
         Provides = [new CapabilityDeclaration(IdentityCapabilities.Identity, IdentityCapabilities.Version)],
         Requires =
@@ -63,7 +64,7 @@ public sealed class IdentityFeature : IFeature
         ],
         Contributes = new Contributions
         {
-            Pipeline = [new PipelineContribution(typeof(SessionGateMiddleware).FullName!, PipelineStage.Authenticate, After: [typeof(AuthenticationMiddleware).FullName!])],
+            Pipeline = [new PipelineContribution(typeof(SessionGateMiddleware).FullName!, PipelineStage.Authenticate) { After = [typeof(AuthenticationMiddleware).FullName!] }],
             Permissions = IdentityPermissions.All.Select(static p => p.Code).ToList(),
         },
         Entry = typeof(IdentityFeature).FullName,
@@ -79,6 +80,7 @@ public sealed class IdentityFeature : IFeature
         context.Services.AddGeneratedRepositories();
         context.Services.AddSingleton<AccessTokenIssuer>();
         context.Services.AddSingleton<SessionGate>();
+        context.Services.AddSingleton<UserSettingEntries>();
         context.Services.AddSingleton<LoginAttempts>();
         context.Services.TryAddSingleton<ICaptchaCodeSource, RandomCaptchaCodes>();
         context.Services.AddSingleton<Captchas>();
@@ -106,6 +108,7 @@ public sealed class IdentityFeature : IFeature
         context.Services.AddScoped<INotificationPreferences, NotificationPreferences>();
         context.Services.AddScoped<ApiCredentialService>();
         context.Services.AddScoped<ProfileAvatars>();
+        context.Services.AddScoped<PasskeyCeremonies>();
         context.Services.AddSingleton(ExternalLoginOptions.FromConfiguration(context.Configuration));
         context.Services.AddHttpClient(ExternalLoginFlow.HttpClientName, static client =>
         {
@@ -126,6 +129,8 @@ public sealed class IdentityFeature : IFeature
         // 缓存管理只开放登记过的命名空间；验证码、会话与两步验证的缓存，属鉴权数据，只许删、不许改写
         context.Services.AddCacheNamespace("identity", editable: false);
         context.Services.AddPageCatalog("identity", IdentityPages.All);
+        // 内建参数：Settings 据此写参数种子
+        context.Services.AddConfigCatalog("identity", [LoginMethods.Config, PasswordSettings.Config, ImpersonationSettings.Config]);
         IdentityFieldSecurity.Register(context.Services);
         // 权限码先登记，操作契约才能引用；未登记的权限码在装配时报错
         foreach (var permission in IdentityPermissions.All)

@@ -570,6 +570,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth:begin-passkey-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin passkey sign-in
+         * @description Begin a passkey sign-in: returns the request options for the browser and a one-time ticket, with no account entered first. Requires passkeys to be configured on the host and passkey listed in the system parameter identity.login-methods.
+         */
+        post: operations["auth.begin-passkey-login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth:captcha": {
         parameters: {
             query?: never;
@@ -666,6 +686,26 @@ export interface paths {
          * @description Sign in with the code received by email or phone; accounts with two-factor still need the second step.
          */
         post: operations["auth.login-by-code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth:login-by-passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with a passkey
+         * @description Sign in with a passkey assertion to the account's home: throttling, tenant, account status and lockout apply as with password sign-in; when the authenticator verified the user, two-factor is not asked again.
+         */
+        post: operations["auth.login-by-passkey"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1224,6 +1264,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chat-audit:list-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Audit call records
+         * @description Pages through the calls of every conversation on the caller's side without membership: who started each one, who took part, their statuses, the outcome and the duration, never the call content; filterable by conversation, initiator, participant, media, status, end reason and start time.
+         *
+         *     Requires permission chat.chat-audit.read (Audit chat messages).
+         */
+        post: operations["chat-audit.list-calls"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chat-audit:members": {
         parameters: {
             query?: never;
@@ -1240,6 +1302,204 @@ export interface paths {
         get: operations["chat-audit.members"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat-calls:accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept call
+         * @description Accepts an incoming call that is still waiting for the caller's answer; when several devices accept at once only the first succeeds.
+         *
+         *     Requires permission chat.chat-calls.call (Make voice and video calls).
+         */
+        post: operations["chat-calls.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat-calls:active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current call
+         * @description Returns the call the caller is in right now (ringing or ongoing), or nothing.
+         *
+         *     Requires permission chat.chat-calls.read (Read chat calls).
+         */
+        get: operations["chat-calls.active"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat-calls:hangup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hang up call
+         * @description Hangs up a call: the initiator hanging up before anyone answers cancels it, hanging up during the call leaves it, and the call ends when too few people remain; a call that has already ended still succeeds.
+         *
+         *     Requires permission chat.chat-calls.call (Make voice and video calls).
+         */
+        post: operations["chat-calls.hangup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat-calls:ice-servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Call ICE servers
+         * @description Returns the STUN and TURN servers used to connect a call; the TURN credential is issued for the caller and expires.
+         *
+         *     Requires permission chat.chat-calls.read (Read chat calls).
+         */
+        get: operations["chat-calls.ice-servers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat-calls:join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join call
+         * @description Lets a conversation member join a multi-party call that has not ended: members who were not invited, declined, missed it or left can all come in; refused when the call is full.
+         *
+         *     Requires permission chat.chat-calls.call (Make voice and video calls).
+         */
+        post: operations["chat-calls.join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat-calls:ongoing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Call in a conversation
+         * @description Returns the ringing or ongoing call of a conversation, or nothing; only members of the conversation can see it.
+         *
+         *     Requires permission chat.chat-calls.read (Read chat calls).
+         */
+        get: operations["chat-calls.ongoing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat-calls:reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject call
+         * @description Rejects an incoming call that is still waiting for the caller's answer; once no invitee is coming the call ends and leaves a record in the conversation.
+         *
+         *     Requires permission chat.chat-calls.call (Make voice and video calls).
+         */
+        post: operations["chat-calls.reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat-calls:settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Call settings
+         * @description Returns the ring seconds and the participant limits of voice and video calls.
+         *
+         *     Requires permission chat.chat-calls.read (Read chat calls).
+         */
+        get: operations["chat-calls.settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat-calls:start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start call
+         * @description Starts a voice call, a video call or a screen share and begins ringing: a direct conversation calls the other person, a group or department conversation invites the named members; refused when the caller is already in a call or no invitee can be rung.
+         *
+         *     Requires permission chat.chat-calls.call (Make voice and video calls).
+         */
+        post: operations["chat-calls.start"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1334,6 +1594,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chat-conversations:dissolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dissolve group chat
+         * @description The owner dissolves a group chat: every member is removed and it disappears from all conversation lists; the messages are kept and stay visible to chat audit.
+         *
+         *     Requires permission chat.chat-conversations.manage (Manage group chats).
+         */
+        post: operations["chat-conversations.dissolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat-conversations:hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide conversation
+         * @description Hides or shows a conversation for the caller only, synced to their other devices; a hidden conversation comes back to the list when a new message arrives.
+         *
+         *     Requires permission chat.chat-conversations.read (Use chat conversations).
+         */
+        post: operations["chat-conversations.hide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chat-conversations:leave": {
         parameters: {
             query?: never;
@@ -1345,7 +1649,7 @@ export interface paths {
         put?: never;
         /**
          * Leave group chat
-         * @description Leaves a group chat; group chats only, the owner must transfer ownership first.
+         * @description Leaves a group chat; group chats only, the owner must transfer ownership or dissolve the group first.
          *
          *     Requires permission chat.chat-conversations.read (Use chat conversations).
          */
@@ -1673,11 +1977,33 @@ export interface paths {
         };
         /**
          * User options
-         * @description Lists active accounts on the caller's side by keyword for starting chats and adding members: platform accounts on the platform, home users and members in a tenant.
+         * @description Pages through active accounts on the caller's side by keyword and department (including its descendants), with each user's primary department, for starting chats and adding members: platform accounts on the platform, home users and members in a tenant.
          *
          *     Requires permission chat.chat-conversations.read (Use chat conversations).
          */
         get: operations["chat-conversations.user-options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat-conversations:user-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Member profile
+         * @description Shows what chat knows about a person on the caller's side: names, avatar, primary department and presence, plus the groups the caller shares with them; no contact details.
+         *
+         *     Requires permission chat.chat-conversations.read (Use chat conversations).
+         */
+        get: operations["chat-conversations.user-profile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1761,7 +2087,7 @@ export interface paths {
         put?: never;
         /**
          * Forward message
-         * @description Forwards a message to one or more conversations, copying its type, text and attachments without a forwarded-from mark; assistant replies go out as text; each conversation succeeds or fails on its own.
+         * @description Forwards one or more messages of a conversation to one or more conversations: one by one it copies type, text and attachments without a forwarded-from mark, assistant replies going out as text; merged, they become a single chat record; each conversation succeeds or fails on its own.
          *
          *     Requires permission chat.chat-messages.send (Send chat messages).
          */
@@ -1786,6 +2112,28 @@ export interface paths {
          *     Requires permission chat.chat-messages.read (Read chat messages).
          */
         get: operations["chat-messages.history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat-messages:media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Images and files of a conversation
+         * @description Lists the image messages or file messages of a conversation that have not been recalled, newest first; members only.
+         *
+         *     Requires permission chat.chat-messages.read (Read chat messages).
+         */
+        get: operations["chat-messages.media"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1948,6 +2296,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chat-messages:search-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search all conversations
+         * @description Finds messages by keyword across every conversation the caller belongs to: matches text and attachments, skips recalled messages, newest first.
+         *
+         *     Requires permission chat.chat-messages.read (Read chat messages).
+         */
+        get: operations["chat-messages.search-all"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chat-messages:send": {
         parameters: {
             query?: never;
@@ -1959,7 +2329,7 @@ export interface paths {
         put?: never;
         /**
          * Send message
-         * @description Sends a text, image, voice or file message; members not silenced; checks sensitive words, attachment ownership, mentions and replies, then pushes it to all members.
+         * @description Sends a text, image, voice or file message; members not silenced; checks sensitive words, attachment ownership, mentions and replies, and lets only the owner and administrators of a group mention everyone; then pushes it to all members.
          *
          *     Requires permission chat.chat-messages.send (Send chat messages).
          */
@@ -3912,6 +4282,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/files/{id}:copy-storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy to another storage
+         * @description Copy a file from its primary copy into another storage configuration after checking the content, giving a normal, verified non-primary copy; making it primary completes a move.
+         *
+         *     Requires permission files.files.update (Update files).
+         */
+        post: operations["files.copy-storage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files/{id}:presign": {
         parameters: {
             query?: never;
@@ -5077,7 +5469,7 @@ export interface paths {
         };
         /**
          * List menu tree
-         * @description List the whole menu tree (including hidden and disabled nodes, operator-created directories and links, and the customization flag of page nodes). Platform side only.
+         * @description List the whole menu tree (including hidden and disabled nodes, operator-created directories, links and embedded pages, and the customization flag of page nodes). Platform side only.
          *
          *     Requires permission access.menus.read (Read menus).
          */
@@ -5085,7 +5477,7 @@ export interface paths {
         put?: never;
         /**
          * Create menu
-         * @description Create an operator node: a directory or an external link (http / https), either at the top level or inside a directory; page nodes come from page registrations and cannot be created.
+         * @description Create an operator node: a directory, an external link or an embedded page (http / https; an embedded page opens inside the app in an iframe at /embed/<name>), either at the top level or inside a directory; page nodes come from page registrations and cannot be created.
          *
          *     Requires permission access.menus.create (Create menus).
          */
@@ -5118,7 +5510,7 @@ export interface paths {
         get: operations["menus.get"];
         /**
          * Update menu
-         * @description Update a menu node: page nodes only change their presentation (title, icon, order, directory, visibility, keep-alive, affix, badge) and become customized; operator nodes can also change the link and the permission.
+         * @description Update a menu node: page nodes only change their presentation (title, icon, order, directory, visibility, keep-alive, affix, badge) and become customized; operator nodes can also change the external address and the permission.
          *
          *     Requires permission access.menus.update (Update menus).
          */
@@ -5261,7 +5653,7 @@ export interface paths {
         };
         /**
          * Get upgrade record
-         * @description Get one upgrade script record by ID, including the failure reason.
+         * @description Get one upgrade step with the SQL it ran (the script text, or the statements issued while adding tables and columns from the entities) and the reason of a failure.
          *
          *     Requires permission maintenance.migrations.read (Read upgrade records).
          */
@@ -5285,7 +5677,7 @@ export interface paths {
         put?: never;
         /**
          * List upgrade records
-         * @description List upgrade script records page by page (successes and failures), newest first by default, filterable by version, script, node, outcome and time.
+         * @description List the upgrade steps of one database (scripts and adding tables and columns from the entities, successes and failures), newest first by default; pick the database with database and filter by run, version, script, node, outcome and time.
          *
          *     Requires permission maintenance.migrations.read (Read upgrade records).
          */
@@ -5540,6 +5932,84 @@ export interface paths {
          *     Requires sign-in.
          */
         post: operations["my-oauth-apps.reset-secret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My passkeys
+         * @description List your registered passkeys.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["my-passkeys.list"];
+        put?: never;
+        /**
+         * Register passkey
+         * @description Verify the credential the browser created, register it and send you a security notice. Not available in impersonation sessions.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["my-passkeys.create"];
+        /**
+         * Delete passkeys
+         * @description Delete your passkeys; they can no longer be used to sign in. Not available in impersonation sessions.
+         *
+         *     Requires sign-in.
+         */
+        delete: operations["my-passkeys.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-passkeys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename passkey
+         * @description Rename one of your passkeys. Not available in impersonation sessions.
+         *
+         *     Requires sign-in.
+         */
+        put: operations["my-passkeys.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-passkeys:begin-create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin passkey registration
+         * @description Check your current password, then return the creation options and a one-time ticket; up to 10 per person. Not available in impersonation sessions.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["my-passkeys.begin-create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6088,6 +6558,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/oauth-signing-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List signing keys
+         * @description List the id_token signing keys (retired ones included, newest first) with their status: signing, pending, retained or retired; private keys are never shown.
+         *
+         *     Requires permission openplatform.oauth-signing-keys.read (Read signing keys).
+         */
+        get: operations["oauth-signing-keys.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/oauth-signing-keys/{id}:retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retire signing key
+         * @description Retire a key that no longer signs: JWKS stops publishing it and the id_tokens it signed no longer validate. The key that signs now cannot be retired.
+         *
+         *     Requires permission openplatform.oauth-signing-keys.retire (Retire signing keys).
+         */
+        post: operations["oauth-signing-keys.retire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/oauth-signing-keys:rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate signing key
+         * @description Generate a new id_token signing key: it is published in JWKS at once and takes over signing after a lead (rotationLeadSeconds in the response), while the old key stays published to validate the id_tokens it signed. Not allowed while another key is pending.
+         *
+         *     Requires permission openplatform.oauth-signing-keys.rotate (Rotate signing keys).
+         */
+        post: operations["oauth-signing-keys.rotate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/open-api-logs/{id}": {
         parameters: {
             query?: never;
@@ -6415,7 +6951,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a permission request
-         * @description Request a role or a permission code (or both) for yourself and start its approval in the same transaction; not available when approval is not enabled.
+         * @description Request either a role or a permission code (not both) for yourself and start its approval in the same transaction; not available when approval is not enabled.
          *
          *     Requires permission access.permission-requests.create (Submit permission requests).
          */
@@ -6447,6 +6983,28 @@ export interface paths {
          *     Requires permission access.permission-requests.update (Resubmit permission requests).
          */
         put: operations["permission-requests.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/permission-requests:candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List permission request candidates
+         * @description List what can be requested in the request dialog: the active roles and the grantable permissions of the caller's side (narrowed by the edition on the tenant side); holding the permission to submit or to resubmit requests is enough, reading roles or the permission catalog is not required.
+         *
+         *     Requires policy access.permission-request-candidates.
+         */
+        get: operations["permission-requests.candidates"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -7936,6 +8494,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get site settings
+         * @description For the settings page: the platform gets the site settings; a tenant gets its own branding and the platform settings it inherits.
+         *
+         *     Requires permission settings.site.read (Read site settings).
+         */
+        get: operations["site.get"];
+        /**
+         * Update site settings
+         * @description Replace the caller's side as a whole: the platform edits the site settings, a tenant edits its own branding (blank fields inherit the platform's). Images can only be kept or removed; upload a new one through the upload endpoint.
+         *
+         *     Requires permission settings.site.update (Update site settings).
+         */
+        put: operations["site.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/site/assets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a site image anonymously, so the sign-in page can show it before anyone signs in. */
+        get: operations["site.asset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/site/assets/{slot}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the caller's side's logo or favicon (PNG, JPEG, WebP or ICO, at most 2 MB) with an image uploaded as multipart form data (field `file`).
+         * @description Requires permission settings.site.update (Update site settings).
+         */
+        post: operations["site.upload-asset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/site:resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resolve the site settings
+         * @description Anonymous: signed in, it uses the tenant in the token; signed out, it finds the tenant bound to the visited domain. Returns the effective site name, images and footer. Display only; it never decides identity.
+         */
+        get: operations["site.resolve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sms": {
         parameters: {
             query?: never;
@@ -9136,6 +9779,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users:import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import users
+         * @description Create users on the current side in bulk with a shared initial password marked for change; each row is checked by the create-user rules and may also join a department and get roles. Rows with problems fail; the rest are imported.
+         *
+         *     Requires permission identity.users.create (Create users).
+         */
+        post: operations["users.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users:list": {
         parameters: {
             query?: never;
@@ -9233,13 +9898,79 @@ export interface paths {
         };
         /**
          * Get version
-         * @description Get one version ledger row by ID.
+         * @description Get the version ledger of one database by name (platform for the platform database, the tenant ID for a dedicated database).
          *
          *     Requires permission maintenance.versions.read (Read versions).
          */
         get: operations["versions.get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/versions/{id}:plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview upgrade
+         * @description Read-only preview of the schema changes a database still needs for the current application version: the scripts to run (with their text), the tables to create, the columns to add and the indexes to create; nothing is applied.
+         *
+         *     Requires permission maintenance.versions.read (Read versions).
+         */
+        get: operations["versions.plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/versions/{id}:release-lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release upgrade lock
+         * @description Release an upgrade lock by hand when the node holding it is gone; it is released only while the given node still holds it, so a lock just taken by another node is never taken away.
+         *
+         *     Requires permission maintenance.versions.release-lock (Release upgrade locks).
+         */
+        post: operations["versions.release-lock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/versions/{id}:upgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry upgrade
+         * @description Upgrade a dedicated tenant database again: only its own ledger row is locked and other calls are not affected; the tenant becomes available once it succeeds. The platform database is upgraded when a node starts and cannot be retried here.
+         *
+         *     Requires permission maintenance.versions.upgrade (Retry tenant database upgrades).
+         */
+        post: operations["versions.upgrade"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9257,7 +9988,7 @@ export interface paths {
         put?: never;
         /**
          * List versions
-         * @description List each database's version ledger page by page: schema version, the app version and time of the last upgrade, and whether an upgrade is running; maintained by the upgrade runner, read-only.
+         * @description List the version ledger of each database: provider, schema status, schema version, the application version and time of the last upgrade, the upgrade lock and the reason of the last failure.
          *
          *     Requires permission maintenance.versions.read (Read versions).
          */
@@ -10452,6 +11183,58 @@ export interface components {
             /** @description 附件；秒传没命中为空，前端再走普通上传（POST /api/chat-messages/attachments，总有值） */
             attachment?: components["schemas"]["ChatAttachmentResponse"] | null;
         };
+        /** @description 审计里的一通电话 */
+        ChatAuditCallResponse: {
+            /**
+             * Format: uuid
+             * @description 通话
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description 会话
+             */
+            conversationId: string;
+            /** @description 会话名称（单聊为空） */
+            conversationName?: string | null;
+            /** @description 会话类型 */
+            conversationType: components["schemas"]["ChatConversationType"];
+            /**
+             * Format: uuid
+             * @description 发起人
+             */
+            initiatorUserId: string;
+            /** @description 发起人的用户名 */
+            initiatorUserName?: string | null;
+            /** @description 媒体 */
+            media: components["schemas"]["ChatCallMedia"];
+            /** @description 状态 */
+            status: components["schemas"]["ChatCallStatus"];
+            /** @description 结束的原因；没结束为空 */
+            endReason?: components["schemas"]["ChatCallEndReason"] | null;
+            /**
+             * Format: date-time
+             * @description 发起时间（UTC）
+             */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description 接通时间（UTC）；没接通为空
+             */
+            answeredAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 结束时间（UTC）；没结束为空
+             */
+            endedAt?: string | null;
+            /**
+             * Format: int32
+             * @description 通话时长（秒）；没接通或还没结束为空
+             */
+            durationSeconds?: number | null;
+            /** @description 参与者（发起人在前） */
+            participants: components["schemas"]["ChatCallParticipantItem"][];
+        };
         /** @description 审计里的会话 */
         ChatAuditConversationResponse: {
             /**
@@ -10490,6 +11273,11 @@ export interface components {
              * @description 最后一条消息的时间（UTC）
              */
             lastMessageAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 解散的时间（UTC）；没解散为空
+             */
+            dissolvedAt?: string | null;
         };
         /** @description 审计里的一条消息 */
         ChatAuditMessageResponse: {
@@ -10532,6 +11320,124 @@ export interface components {
              * @description 发送时间（UTC）
              */
             createdAt: string;
+        };
+        /**
+         * @description 通话结束的原因
+         * @enum {string}
+         */
+        ChatCallEndReason: "Completed" | "Cancelled" | "Rejected" | "Missed" | "Interrupted";
+        /** @description 一次通话 */
+        ChatCallItem: {
+            /**
+             * Format: uuid
+             * @description 通话
+             */
+            callId: string;
+            /**
+             * Format: uuid
+             * @description 会话
+             */
+            conversationId: string;
+            /** @description 会话类型：单聊是一对一通话，群聊与部门群是多人通话 */
+            conversationType: components["schemas"]["ChatConversationType"];
+            /** @description 会话名称（单聊为空） */
+            conversationName?: string | null;
+            /**
+             * Format: uuid
+             * @description 发起人
+             */
+            initiatorUserId: string;
+            /** @description 媒体 */
+            media: components["schemas"]["ChatCallMedia"];
+            /** @description 状态 */
+            status: components["schemas"]["ChatCallStatus"];
+            /** @description 结束的原因；没结束为空 */
+            endReason?: components["schemas"]["ChatCallEndReason"] | null;
+            /**
+             * Format: date-time
+             * @description 发起时间（UTC）
+             */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description 响铃到几时（UTC），过了还没人接即未接听
+             */
+            ringExpiresAt: string;
+            /**
+             * Format: date-time
+             * @description 接通时间（UTC）
+             */
+            answeredAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 结束时间（UTC）
+             */
+            endedAt?: string | null;
+            /** @description 参与者（发起人在前） */
+            participants: components["schemas"]["ChatCallParticipantItem"][];
+        };
+        /**
+         * @description 通话的媒体
+         * @enum {string}
+         */
+        ChatCallMedia: "Voice" | "Video" | "Screen";
+        /** @description 通话的参与者 */
+        ChatCallParticipantItem: {
+            /**
+             * Format: uuid
+             * @description 用户
+             */
+            userId: string;
+            /** @description 用户名 */
+            userName?: string | null;
+            /** @description 显示名 */
+            displayName?: string | null;
+            /**
+             * Format: uuid
+             * @description 头像文件（前端按它换签名地址显示）
+             */
+            avatarFileId?: string | null;
+            /** @description 在通话里的状态 */
+            status: components["schemas"]["ChatCallParticipantStatus"];
+            /**
+             * Format: date-time
+             * @description 加入时间（UTC）
+             */
+            joinedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 离开时间（UTC）
+             */
+            leftAt?: string | null;
+        };
+        /**
+         * @description 参与者在通话里的状态
+         * @enum {string}
+         */
+        ChatCallParticipantStatus: "Invited" | "Joined" | "Rejected" | "Missed" | "Left";
+        /**
+         * @description 通话的状态
+         * @enum {string}
+         */
+        ChatCallStatus: "Ringing" | "Ongoing" | "Ended";
+        /** @description 与某个人都在的群 */
+        ChatCommonGroup: {
+            /**
+             * Format: uuid
+             * @description 会话
+             */
+            conversationId: string;
+            /** @description 群聊还是部门群 */
+            conversationType: components["schemas"]["ChatConversationType"];
+            /** @description 群名 */
+            conversationName: string;
+            /** @description 群头像 */
+            avatar?: string | null;
+            /**
+             * Format: int32
+             * @description 成员数
+             */
+            memberCount: number;
         };
         /** @description 我的会话列表项 */
         ChatConversationListItem: {
@@ -10577,6 +11483,8 @@ export interface components {
             isMuted: boolean;
             /** @description 我置顶了它 */
             isPinned: boolean;
+            /** @description 我隐藏了它，且隐藏之后还没有新消息 */
+            isHidden: boolean;
             /** @description 我被禁言 */
             isSilenced: boolean;
             /** @description 群公告 */
@@ -10595,6 +11503,8 @@ export interface components {
              * @description 最大消息序号
              */
             lastSeq: number;
+            /** @description 单聊的对端此刻在线；别的会话类型恒为假 */
+            peerOnline: boolean;
         };
         /**
          * @description 会话类型
@@ -10613,6 +11523,20 @@ export interface components {
             /** @description 下级部门 */
             children: components["schemas"]["ChatDepartmentNode"][];
         };
+        /** @description 一组 ICE 服务器 */
+        ChatIceServer: {
+            /** @description 地址（stun:、turn: 或 turns:） */
+            urls: string[];
+            /** @description TURN 的用户名；STUN 为空 */
+            username?: string | null;
+            /** @description TURN 的凭据；STUN 为空 */
+            credential?: string | null;
+        };
+        /**
+         * @description 会话里的附件按哪一类汇总
+         * @enum {string}
+         */
+        ChatMediaKind: "Image" | "File";
         /** @description 会话成员 */
         ChatMemberItem: {
             /**
@@ -10633,6 +11557,13 @@ export interface components {
              * @description 入会时间（UTC）
              */
             joinedAt: string;
+            /**
+             * Format: uuid
+             * @description 头像文件（前端按它换签名地址显示）
+             */
+            avatarFileId?: string | null;
+            /** @description 此刻在线 */
+            isOnline: boolean;
         };
         /**
          * @description 成员角色
@@ -10712,6 +11643,8 @@ export interface components {
             editedAt?: string | null;
             /** @description 提及的用户 */
             mentionedUserIds: string[];
+            /** @description 提及了所有人 */
+            mentionAll: boolean;
             /** @description 已置顶 */
             isPinned: boolean;
             /** @description 表情回应（历史里带，推送与搜索不带） */
@@ -10721,7 +11654,7 @@ export interface components {
          * @description 消息类型
          * @enum {string}
          */
-        ChatMessageType: "Text" | "Image" | "Voice" | "File" | "Assistant" | "System";
+        ChatMessageType: "Text" | "Image" | "Voice" | "File" | "Assistant" | "Call" | "Record" | "System";
         /** @description 表情回应 */
         ChatReactionItem: {
             /** @description 表情 */
@@ -10768,6 +11701,10 @@ export interface components {
              * @description 头像文件（前端按它换签名地址显示）
              */
             avatarFileId?: string | null;
+            /** @description 主部门的名称；没有任职或在平台一侧为空 */
+            departmentName?: string | null;
+            /** @description 此刻在线 */
+            isOnline: boolean;
         };
         /**
          * @description 数据源的数据库类型
@@ -11560,10 +12497,7 @@ export interface components {
          * @enum {string}
          */
         ConditionVerdict: "NotGranted" | "Unconditional" | "Granted" | "Denied";
-        /**
-         * @description 参数值的数据类型：保存时按它校验值与缺省值
-         * @enum {string}
-         */
+        /** @enum {string} */
         ConfigDataType: "Text" | "Number" | "Boolean" | "Json" | "Array";
         /** @description 参数的网络契约 */
         ConfigResponse: {
@@ -12269,7 +13203,7 @@ export interface components {
         };
         /** @description 导出的一列（请求） */
         ExportColumnRequest: {
-            /** @description 字段名（列表响应里的属性名） */
+            /** @description 字段在列表响应一行里的路径：属性名，深一层用点号接，数组用下标（如 last.startedAt、triggers.0.kind）；| 分隔几条备选，取第一条有文字的 */
             key: string;
             /** @description 表头 */
             title: string;
@@ -12678,6 +13612,61 @@ export interface components {
              * @description 导入时间
              */
             createdAt: string;
+        };
+        /** @description 不能导入的一行 */
+        ImportUserFailure: {
+            /**
+             * Format: int32
+             * @description 行在请求里的序号（从 0 开始）
+             */
+            index: number;
+            /** @description 出问题的字段（行里的字段名）；整行的问题为空 */
+            field?: string | null;
+            /** @description 错误码 */
+            code: string;
+            /** @description 按请求语言本地化的说明 */
+            message: string;
+        };
+        /** @description 导入的一行 */
+        ImportUserRow: {
+            /** @description 登录名 */
+            userName?: string | null;
+            /** @description 显示名 */
+            displayName?: string | null;
+            /** @description 邮箱，可空 */
+            email?: string | null;
+            /** @description 手机号，可空 */
+            phoneNumber?: string | null;
+            /** @description 真实姓名，可空 */
+            realName?: string | null;
+            /** @description 性别；不填即未设置 */
+            gender?: components["schemas"]["UserGender"] | null;
+            /**
+             * Format: date-time
+             * @description 生日，可空
+             */
+            birthday?: string | null;
+            /** @description 国家或地区，可空 */
+            country?: string | null;
+            /** @description 备注，可空 */
+            remark?: string | null;
+            /** @description 要加入的部门编码，成为主部门；部门只在租户侧，导入人要有加入部门的权限 */
+            departmentCode?: string | null;
+            /** @description 要指派的角色码；导入人要有指派角色的权限，新成员照常过约束规则 */
+            roleCodes?: string[] | null;
+        };
+        /** @description 导入成功的一行 */
+        ImportedUser: {
+            /**
+             * Format: int32
+             * @description 行在请求里的序号（从 0 开始）
+             */
+            index: number;
+            /**
+             * Format: uuid
+             * @description 新用户的 ID
+             */
+            id: string;
         };
         /** @description 收件箱的一条（本人的，带通知的展示字段） */
         InboxItemResponse: {
@@ -13217,16 +14206,16 @@ export interface components {
          * @description 菜单节点的种类
          * @enum {string}
          */
-        MenuKind: "Page" | "Directory" | "Link";
+        MenuKind: "Page" | "Directory" | "Link" | "Embed";
         /** @description 菜单节点 */
         MenuNode: {
             /** @description 节点编码（页面码或 custom.<名>） */
             code: string;
             /** @description 种类 */
             kind: components["schemas"]["MenuKind"];
-            /** @description 路由路径；目录与外链为空 */
+            /** @description 路由路径；目录与外链为空，内嵌是 /embed/<名> */
             route: string;
-            /** @description 组件路径（<包>/<路径>/index）；目录与外链为空 */
+            /** @description 组件路径（<包>/<路径>/index）；只有页面节点有 */
             component: string;
             /** @description 标题文案键；运营建的节点为空 */
             titleKey: string;
@@ -13241,7 +14230,7 @@ export interface components {
             order: number;
             /** @description 所需权限码 */
             permission?: string | null;
-            /** @description 外链地址；只有外链节点有 */
+            /** @description 外部地址；只有外链与内嵌节点有 */
             externalUrl?: string | null;
             /** @description 导航里不显示（页面仍可直接访问） */
             hidden: boolean;
@@ -13276,9 +14265,9 @@ export interface components {
              * @description 上级
              */
             parentId?: string | null;
-            /** @description 路由路径；目录与外链为空 */
+            /** @description 路由路径；目录与外链为空，内嵌是 /embed/<名> */
             route: string;
-            /** @description 组件路径；目录与外链为空 */
+            /** @description 组件路径；只有页面节点有 */
             component: string;
             /** @description 标题文案键；运营建的节点为空 */
             titleKey: string;
@@ -13293,7 +14282,7 @@ export interface components {
             order: number;
             /** @description 所需权限码 */
             permission?: string | null;
-            /** @description 外链地址 */
+            /** @description 外部地址；只有外链与内嵌节点有 */
             externalUrl?: string | null;
             /** @description 是否在导航里显示 */
             isVisible: boolean;
@@ -13367,16 +14356,23 @@ export interface components {
              */
             modifiedAt?: string | null;
         };
-        /** @description 一个升级脚本的执行记录 */
+        /** @description 一步结构升级的执行记录 */
         MigrationResponse: {
             /**
              * Format: uuid
              * @description 记录 ID
              */
             id: string;
-            /** @description 脚本所在的版本目录 */
+            /** @description 记录所在的库：平台库为 platform，独立库为租户 ID */
+            database: string;
+            /**
+             * Format: uuid
+             * @description 所属的一次升级（同一次升级里各库的步骤相同；更早的记录为空）
+             */
+            runId?: string | null;
+            /** @description 这一步所属的版本 */
             version: string;
-            /** @description 脚本文件名 */
+            /** @description 脚本名，按实体建表补列为 orm-sync */
             scriptName: string;
             /**
              * Format: date-time
@@ -13394,6 +14390,8 @@ export interface components {
             nodeName?: string | null;
             /** @description 失败的原因 */
             errorMessage?: string | null;
+            /** @description 是否记下了执行的 SQL（取单条时带原文） */
+            hasSql: boolean;
         };
         /** @description 本人的一个开放接口凭证（密钥不回显） */
         MyApiCredentialResponse: {
@@ -13449,6 +14447,32 @@ export interface components {
             device?: string | null;
             /** @description 是否别人模仿本人时记下的 */
             impersonated: boolean;
+        };
+        /** @description 本人的一个通行密钥 */
+        MyPasskeyResponse: {
+            /**
+             * Format: uuid
+             * @description 通行密钥 ID
+             */
+            id: string;
+            /** @description 名字 */
+            name: string;
+            /** @description 能否在设备之间同步 */
+            backupEligible: boolean;
+            /** @description 是否已同步备份 */
+            backedUp: boolean;
+            /** @description 认证器支持的传输方式 */
+            transports: string[];
+            /**
+             * Format: date-time
+             * @description 登记时间
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description 最近一次用它登录的时间
+             */
+            lastUsedAt?: string | null;
         };
         /** @description 本人的一台登录设备（一个有效会话） */
         MySessionResponse: {
@@ -13852,6 +14876,38 @@ export interface components {
              */
             grantedAt: string;
         };
+        /** @description 一把签名密钥（私钥不回显） */
+        OAuthSigningKeyResponse: {
+            /**
+             * Format: uuid
+             * @description 密钥行 ID
+             */
+            id: string;
+            /** @description 密钥 ID（JWKS 的 kid） */
+            keyId: string;
+            /** @description 状态 */
+            status: components["schemas"]["OAuthSigningKeyStatus"];
+            /**
+             * Format: date-time
+             * @description 开始签名的时间
+             */
+            signsFrom: string;
+            /**
+             * Format: date-time
+             * @description 生成时间
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description 停用时间
+             */
+            retiredAt?: string | null;
+        };
+        /**
+         * @description 签名密钥的状态
+         * @enum {string}
+         */
+        OAuthSigningKeyStatus: "Signing" | "Pending" | "Retained" | "Retired";
         /** @description 在线用户列表的一行：一个有效会话（同一用户多端登录即多行） */
         OnlineSessionResponse: {
             /**
@@ -14055,6 +15111,24 @@ export interface components {
             field: string;
             descending?: boolean;
         };
+        /** @description 设新密码的规则 */
+        PasswordPolicyResponse: {
+            /**
+             * Format: int32
+             * @description 最短长度
+             */
+            minLength: number;
+            /** @description 须含字母 */
+            requireLetter: boolean;
+            /** @description 须含数字 */
+            requireDigit: boolean;
+            /** @description 须含大写字母 */
+            requireUppercase: boolean;
+            /** @description 须含小写字母 */
+            requireLowercase: boolean;
+            /** @description 须含字母与数字以外的字符 */
+            requireSymbol: boolean;
+        };
         /**
          * @description 授予规则的动作
          * @enum {string}
@@ -14175,6 +15249,13 @@ export interface components {
             /** @description 显示名 */
             displayName: string;
         };
+        /** @description 可申请的权限 */
+        PermissionRequestPermissionCandidate: {
+            /** @description 权限码 */
+            code: string;
+            /** @description 显示名（按调用方区域） */
+            displayName: string;
+        };
         /** @description 授权申请的审批进度 */
         PermissionRequestProgress: {
             /**
@@ -14271,6 +15352,18 @@ export interface components {
              * @description 最后修改时间
              */
             modifiedAt?: string | null;
+        };
+        /** @description 可申请的角色 */
+        PermissionRequestRoleCandidate: {
+            /**
+             * Format: uuid
+             * @description 角色 ID
+             */
+            id: string;
+            /** @description 角色码 */
+            code: string;
+            /** @description 角色名 */
+            name: string;
         };
         /**
          * @description 授权申请的状态
@@ -14641,6 +15734,40 @@ export interface components {
             /** Format: double */
             processCpuUsagePercent?: number | null;
         };
+        /** @description 一个要建或要加的列 */
+        SchemaPlanColumnResponse: {
+            /** @description 列名 */
+            column: string;
+            /** @description 列类型（按这个库的类型名，带长度） */
+            type: string;
+            /** @description 是否可空 */
+            isNullable: boolean;
+        };
+        /** @description 一个要建的索引 */
+        SchemaPlanIndexResponse: {
+            /** @description 所在的表 */
+            table: string;
+            /** @description 索引名 */
+            index: string;
+        };
+        /** @description 一个要执行的升级脚本 */
+        SchemaPlanScriptResponse: {
+            /** @description 所属的版本 */
+            version: string;
+            /** @description 脚本名（库类型目录起的相对路径） */
+            script: string;
+            /** @description 脚本原文 */
+            sql: string;
+        };
+        /** @description 一张要建的表，或一张已有的表上要加的列 */
+        SchemaPlanTableResponse: {
+            /** @description 表名 */
+            table: string;
+            /** @description 是否新表（是即列为全部列） */
+            isNew: boolean;
+            /** @description 要建或要加的列 */
+            columns: components["schemas"]["SchemaPlanColumnResponse"][];
+        };
         /** @description 一个库的版本台账 */
         SchemaVersionResponse: {
             /**
@@ -14650,13 +15777,19 @@ export interface components {
             id: string;
             /** @description 哪个库：平台库为 platform */
             database: string;
+            /** @description 库类型；读不到台账时为空 */
+            provider?: string | null;
+            /** @description 结构状态 */
+            status: components["schemas"]["SchemaVersionStatus"];
             /** @description 最近一次升级这个库的应用版本 */
             appVersion: string;
-            /** @description 库的结构版本；还没执行过基线为 null */
+            /** @description 库的结构版本；新库还没升级为 null */
             dbVersion?: string | null;
-            /** @description 是否正在升级 */
+            /** @description 应用带的结构版本 */
+            targetVersion?: string | null;
+            /** @description 是否持着升级锁（过期的锁也算，可以手动释放） */
             isUpgrading: boolean;
-            /** @description 持有升级锁的节点 */
+            /** @description 持有升级锁、或最近一次持锁的节点 */
             upgradeNode?: string | null;
             /**
              * Format: date-time
@@ -14668,9 +15801,21 @@ export interface components {
              * @description 最近一次升级完成的时间
              */
             upgradedAt?: string | null;
+            /** @description 最近一次升级失败的原因；成功后清空 */
+            lastError?: string | null;
+            /**
+             * Format: date-time
+             * @description 最近一次升级失败的时间
+             */
+            lastFailedAt?: string | null;
             /** @description 读不到这个库的台账时的原因（其余列为空） */
             error?: string | null;
         };
+        /**
+         * @description 库的结构状态
+         * @enum {string}
+         */
+        SchemaVersionStatus: "Current" | "Behind" | "Upgrading" | "Failed" | "Unreachable";
         /** @description 一个后端依赖 */
         ServerPackageResponse: {
             /** @description 程序集名 */
@@ -14759,6 +15904,51 @@ export interface components {
              * @description 到期时间
              */
             expiresAt: string;
+        };
+        /** @description 一张站点图片 */
+        SiteAssetResponse: {
+            /**
+             * Format: uuid
+             * @description 文件 ID
+             */
+            id: string;
+            /** @description 匿名可读的地址（站内相对路径） */
+            url: string;
+        };
+        /** @description 站点设置的内容 */
+        SiteProfileResponse: {
+            /** @description 系统名 */
+            name?: string | null;
+            /** @description 登录页的标语 */
+            subtitle?: string | null;
+            /** @description 登录页的说明 */
+            description?: string | null;
+            /** @description Logo */
+            logo?: components["schemas"]["SiteAssetResponse"] | null;
+            /** @description 浏览器图标 */
+            favicon?: components["schemas"]["SiteAssetResponse"] | null;
+            /** @description 页脚的版权方 */
+            copyrightOwner?: string | null;
+            /** @description 版权方的链接 */
+            copyrightUrl?: string | null;
+            /** @description 版权起始年份 */
+            copyrightSince?: string | null;
+            /** @description 备案号 */
+            icp?: string | null;
+            /** @description 备案号的链接 */
+            icpUrl?: string | null;
+        };
+        /**
+         * SiteSettingsResponse
+         * @description 设置页看到的站点设置
+         */
+        SiteSettingsResponse: {
+            /** @description 调用方是不是平台：平台改的是站点设置，租户改的是自己的品牌 */
+            isPlatform: boolean;
+            /** @description 这一侧自己存着的（租户没设的字段为空） */
+            own: components["schemas"]["SiteProfileResponse"];
+            /** @description 租户沿用的平台设置；平台为空 */
+            inherited?: components["schemas"]["SiteProfileResponse"] | null;
         };
         /** @description 一个短信配置（访问密钥不回显） */
         SmsConfigResponse: {
@@ -15129,6 +16319,8 @@ export interface components {
             databaseStatus: components["schemas"]["TenantDatabaseStatus"];
             /** @description 最近一次初始化失败的原因 */
             databaseError?: string | null;
+            /** @description 自定义域名；没有绑定为空 */
+            domain?: string | null;
         };
         /**
          * @description 租户状态
@@ -15492,6 +16684,72 @@ export interface components {
              * @description 在线时长（秒）
              */
             onlineSeconds: number;
+        };
+        WebAuthnAssertionResponse: {
+            clientDataJSON: string;
+            authenticatorData: string;
+            signature: string;
+            userHandle?: string | null;
+        };
+        WebAuthnAttestationResponse: {
+            clientDataJSON: string;
+            attestationObject: string;
+            transports?: string[] | null;
+        };
+        WebAuthnAuthenticationResponse: {
+            id: string;
+            rawId: string;
+            type: string;
+            response: components["schemas"]["WebAuthnAssertionResponse"];
+        };
+        WebAuthnAuthenticatorSelection: {
+            residentKey: string;
+            requireResidentKey: boolean;
+            userVerification: string;
+        };
+        WebAuthnCreationOptions: {
+            rp: components["schemas"]["WebAuthnRelyingParty"];
+            user: components["schemas"]["WebAuthnUserEntity"];
+            challenge: string;
+            pubKeyCredParams: components["schemas"]["WebAuthnCredentialParameter"][];
+            /** Format: int64 */
+            timeout: number;
+            excludeCredentials: components["schemas"]["WebAuthnCredentialDescriptor"][];
+            authenticatorSelection: components["schemas"]["WebAuthnAuthenticatorSelection"];
+            attestation: string;
+        };
+        WebAuthnCredentialDescriptor: {
+            type: string;
+            id: string;
+            transports?: string[] | null;
+        };
+        WebAuthnCredentialParameter: {
+            type: string;
+            /** Format: int32 */
+            alg: number;
+        };
+        WebAuthnRegistrationResponse: {
+            id: string;
+            rawId: string;
+            type: string;
+            response: components["schemas"]["WebAuthnAttestationResponse"];
+        };
+        WebAuthnRelyingParty: {
+            id: string;
+            name: string;
+        };
+        WebAuthnRequestOptions: {
+            challenge: string;
+            /** Format: int64 */
+            timeout: number;
+            rpId: string;
+            allowCredentials: components["schemas"]["WebAuthnCredentialDescriptor"][];
+            userVerification: string;
+        };
+        WebAuthnUserEntity: {
+            id: string;
+            name: string;
+            displayName: string;
         };
         WorkbenchItem: {
             id: string;
@@ -18228,6 +19486,45 @@ export interface operations {
             };
         };
     };
+    "auth.begin-passkey-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description auth.begin-passkey-login 的请求 */
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description 通行密钥登录的请求选项 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 一次性票据，登录时带回 */
+                        ticket: string;
+                        /** @description 交给浏览器 navigator.credentials.get 的选项（WebAuthn JSON 形态） */
+                        options: components["schemas"]["WebAuthnRequestOptions"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "auth.captcha": {
         parameters: {
             query?: never;
@@ -18285,6 +19582,8 @@ export interface operations {
                 "application/json": {
                     /** @description 第三方登录回调发给前端的一次性票据 */
                     ticket: string;
+                    /** @description 设备标识（前端的设备指纹），用来判断这台设备以前登录过没有；不报即当作新设备 */
+                    deviceId?: string | null;
                 };
             };
         };
@@ -18380,6 +19679,8 @@ export interface operations {
                     captchaId?: string | null;
                     /** @description 图形验证码 */
                     captchaCode?: string | null;
+                    /** @description 设备标识（前端的设备指纹），用来判断这台设备以前登录过没有；不报即当作新设备。开了双因素时这一步不开会话，第二步再报 */
+                    deviceId?: string | null;
                 };
             };
         };
@@ -18428,6 +19729,54 @@ export interface operations {
                     code: string;
                     /** @description 注册地租户；平台账号留空 */
                     tenant?: string | null;
+                    /** @description 设备标识（前端的设备指纹），用来判断这台设备以前登录过没有；不报即当作新设备 */
+                    deviceId?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description auth.login 的响应 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 令牌对与会话；需要第二步时为 null */
+                        token?: components["schemas"]["TokenResponse"] | null;
+                        /** @description 第二步的挑战；不需要时为 null */
+                        twoFactor?: components["schemas"]["TwoFactorChallengeResponse"] | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "auth.login-by-passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description auth.login-by-passkey 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 发起登录时给的票据 */
+                    ticket: string;
+                    /** @description 浏览器给的断言（PublicKeyCredential.toJSON()） */
+                    credential: components["schemas"]["WebAuthnAuthenticationResponse"];
+                    /** @description 设备标识（前端的设备指纹），用来判断这台设备以前登录过没有；不报即当作新设备 */
+                    deviceId?: string | null;
                 };
             };
         };
@@ -18466,7 +19815,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 登录页的配置：可用的登录方式、第三方登录、是否要求图形验证码与是否开放注册 */
+            /** @description 登录页的配置：登录方式、第三方登录、验证码、注册与密码规则 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -18481,6 +19830,8 @@ export interface operations {
                         captchaEnabled: boolean;
                         /** @description 是否开放自助注册（BasicApp:Auth:SelfRegistrationEnabled） */
                         registrationEnabled: boolean;
+                        /** @description 设新密码的规则（注册、找回与改密的表单据此提示） */
+                        passwordPolicy: components["schemas"]["PasswordPolicyResponse"];
                     };
                 };
             };
@@ -19090,6 +20441,8 @@ export interface operations {
                     method: components["schemas"]["TwoFactorMethod"];
                     /** @description 验证码 */
                     code: string;
+                    /** @description 设备标识（前端的设备指纹），用来判断这台设备以前登录过没有；不报即当作新设备 */
+                    deviceId?: string | null;
                 };
             };
         };
@@ -19879,6 +21232,8 @@ export interface operations {
                         attachments: components["schemas"]["ChatMessageAttachment"][];
                         /** @description 提及的用户 */
                         mentionedUserIds: string[];
+                        /** @description 提及了所有人 */
+                        mentionAll: boolean;
                         /**
                          * Format: uuid
                          * @description 回复的消息
@@ -19959,6 +21314,49 @@ export interface operations {
             };
         };
     };
+    "chat-audit.list-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    page?: components["schemas"]["PageInfo"];
+                    filters?: components["schemas"]["PageFilter"][];
+                    keyword?: string | null;
+                    sorts?: components["schemas"]["PageSort"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ChatAuditCallResponse"][];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "chat-audit.members": {
         parameters: {
             query: {
@@ -19980,8 +21378,611 @@ export interface operations {
                     "application/json": {
                         /** @description 会话 */
                         conversation: components["schemas"]["ChatAuditConversationResponse"];
-                        /** @description 现有成员（按角色再按入会时间） */
+                        /** @description 现有成员，已解散的群是解散时的成员（按角色再按入会时间） */
                         items: components["schemas"]["ChatMemberItem"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-calls.accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 按通话的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 通话
+                     */
+                    callId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 一次通话 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 通话
+                         */
+                        callId: string;
+                        /**
+                         * Format: uuid
+                         * @description 会话
+                         */
+                        conversationId: string;
+                        /** @description 会话类型：单聊是一对一通话，群聊与部门群是多人通话 */
+                        conversationType: components["schemas"]["ChatConversationType"];
+                        /** @description 会话名称（单聊为空） */
+                        conversationName?: string | null;
+                        /**
+                         * Format: uuid
+                         * @description 发起人
+                         */
+                        initiatorUserId: string;
+                        /** @description 媒体 */
+                        media: components["schemas"]["ChatCallMedia"];
+                        /** @description 状态 */
+                        status: components["schemas"]["ChatCallStatus"];
+                        /** @description 结束的原因；没结束为空 */
+                        endReason?: components["schemas"]["ChatCallEndReason"] | null;
+                        /**
+                         * Format: date-time
+                         * @description 发起时间（UTC）
+                         */
+                        startedAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 响铃到几时（UTC），过了还没人接即未接听
+                         */
+                        ringExpiresAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 接通时间（UTC）
+                         */
+                        answeredAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 结束时间（UTC）
+                         */
+                        endedAt?: string | null;
+                        /** @description 参与者（发起人在前） */
+                        participants: components["schemas"]["ChatCallParticipantItem"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-calls.active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description chat-calls.active 与 chat-calls.ongoing 的响应 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 还没结束的那一通（响铃中或通话中）；没有为空 */
+                        call?: components["schemas"]["ChatCallItem"] | null;
+                        /**
+                         * Format: date-time
+                         * @description 服务端此刻的时间（UTC）：端上据它算响铃还剩多久，不靠本机的钟
+                         */
+                        now: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-calls.hangup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 按通话的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 通话
+                     */
+                    callId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 一次通话 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 通话
+                         */
+                        callId: string;
+                        /**
+                         * Format: uuid
+                         * @description 会话
+                         */
+                        conversationId: string;
+                        /** @description 会话类型：单聊是一对一通话，群聊与部门群是多人通话 */
+                        conversationType: components["schemas"]["ChatConversationType"];
+                        /** @description 会话名称（单聊为空） */
+                        conversationName?: string | null;
+                        /**
+                         * Format: uuid
+                         * @description 发起人
+                         */
+                        initiatorUserId: string;
+                        /** @description 媒体 */
+                        media: components["schemas"]["ChatCallMedia"];
+                        /** @description 状态 */
+                        status: components["schemas"]["ChatCallStatus"];
+                        /** @description 结束的原因；没结束为空 */
+                        endReason?: components["schemas"]["ChatCallEndReason"] | null;
+                        /**
+                         * Format: date-time
+                         * @description 发起时间（UTC）
+                         */
+                        startedAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 响铃到几时（UTC），过了还没人接即未接听
+                         */
+                        ringExpiresAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 接通时间（UTC）
+                         */
+                        answeredAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 结束时间（UTC）
+                         */
+                        endedAt?: string | null;
+                        /** @description 参与者（发起人在前） */
+                        participants: components["schemas"]["ChatCallParticipantItem"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-calls.ice-servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description chat-calls.ice-servers 的响应 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description ICE 服务器；没配为空，只有同一网段或能直连的两端打得通 */
+                        iceServers: components["schemas"]["ChatIceServer"][];
+                        /**
+                         * Format: date-time
+                         * @description TURN 凭据的到期时间（UTC）；没配 TURN 为空
+                         */
+                        expiresAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-calls.join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 按通话的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 通话
+                     */
+                    callId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 一次通话 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 通话
+                         */
+                        callId: string;
+                        /**
+                         * Format: uuid
+                         * @description 会话
+                         */
+                        conversationId: string;
+                        /** @description 会话类型：单聊是一对一通话，群聊与部门群是多人通话 */
+                        conversationType: components["schemas"]["ChatConversationType"];
+                        /** @description 会话名称（单聊为空） */
+                        conversationName?: string | null;
+                        /**
+                         * Format: uuid
+                         * @description 发起人
+                         */
+                        initiatorUserId: string;
+                        /** @description 媒体 */
+                        media: components["schemas"]["ChatCallMedia"];
+                        /** @description 状态 */
+                        status: components["schemas"]["ChatCallStatus"];
+                        /** @description 结束的原因；没结束为空 */
+                        endReason?: components["schemas"]["ChatCallEndReason"] | null;
+                        /**
+                         * Format: date-time
+                         * @description 发起时间（UTC）
+                         */
+                        startedAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 响铃到几时（UTC），过了还没人接即未接听
+                         */
+                        ringExpiresAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 接通时间（UTC）
+                         */
+                        answeredAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 结束时间（UTC）
+                         */
+                        endedAt?: string | null;
+                        /** @description 参与者（发起人在前） */
+                        participants: components["schemas"]["ChatCallParticipantItem"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-calls.ongoing": {
+        parameters: {
+            query: {
+                /** @description 会话 */
+                conversationId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description chat-calls.active 与 chat-calls.ongoing 的响应 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 还没结束的那一通（响铃中或通话中）；没有为空 */
+                        call?: components["schemas"]["ChatCallItem"] | null;
+                        /**
+                         * Format: date-time
+                         * @description 服务端此刻的时间（UTC）：端上据它算响铃还剩多久，不靠本机的钟
+                         */
+                        now: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-calls.reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 按通话的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 通话
+                     */
+                    callId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 一次通话 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 通话
+                         */
+                        callId: string;
+                        /**
+                         * Format: uuid
+                         * @description 会话
+                         */
+                        conversationId: string;
+                        /** @description 会话类型：单聊是一对一通话，群聊与部门群是多人通话 */
+                        conversationType: components["schemas"]["ChatConversationType"];
+                        /** @description 会话名称（单聊为空） */
+                        conversationName?: string | null;
+                        /**
+                         * Format: uuid
+                         * @description 发起人
+                         */
+                        initiatorUserId: string;
+                        /** @description 媒体 */
+                        media: components["schemas"]["ChatCallMedia"];
+                        /** @description 状态 */
+                        status: components["schemas"]["ChatCallStatus"];
+                        /** @description 结束的原因；没结束为空 */
+                        endReason?: components["schemas"]["ChatCallEndReason"] | null;
+                        /**
+                         * Format: date-time
+                         * @description 发起时间（UTC）
+                         */
+                        startedAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 响铃到几时（UTC），过了还没人接即未接听
+                         */
+                        ringExpiresAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 接通时间（UTC）
+                         */
+                        answeredAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 结束时间（UTC）
+                         */
+                        endedAt?: string | null;
+                        /** @description 参与者（发起人在前） */
+                        participants: components["schemas"]["ChatCallParticipantItem"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-calls.settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description chat-calls.settings 的响应 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: int32
+                         * @description 响铃秒数
+                         */
+                        ringSeconds: number;
+                        /**
+                         * Format: int32
+                         * @description 语音通话的人数上限（含发起人）
+                         */
+                        maxVoiceParticipants: number;
+                        /**
+                         * Format: int32
+                         * @description 视频通话与屏幕共享的人数上限（含发起人）
+                         */
+                        maxVideoParticipants: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-calls.start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description chat-calls.start 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 会话（单聊、群聊或部门群）
+                     */
+                    conversationId: string;
+                    /** @description 媒体：语音、视频或屏幕共享 */
+                    media: components["schemas"]["ChatCallMedia"];
+                    /** @description 邀请的成员：群聊与部门群必填，单聊不用给（就是对方） */
+                    inviteeUserIds?: string[] | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 一次通话 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 通话
+                         */
+                        callId: string;
+                        /**
+                         * Format: uuid
+                         * @description 会话
+                         */
+                        conversationId: string;
+                        /** @description 会话类型：单聊是一对一通话，群聊与部门群是多人通话 */
+                        conversationType: components["schemas"]["ChatConversationType"];
+                        /** @description 会话名称（单聊为空） */
+                        conversationName?: string | null;
+                        /**
+                         * Format: uuid
+                         * @description 发起人
+                         */
+                        initiatorUserId: string;
+                        /** @description 媒体 */
+                        media: components["schemas"]["ChatCallMedia"];
+                        /** @description 状态 */
+                        status: components["schemas"]["ChatCallStatus"];
+                        /** @description 结束的原因；没结束为空 */
+                        endReason?: components["schemas"]["ChatCallEndReason"] | null;
+                        /**
+                         * Format: date-time
+                         * @description 发起时间（UTC）
+                         */
+                        startedAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 响铃到几时（UTC），过了还没人接即未接听
+                         */
+                        ringExpiresAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 接通时间（UTC）
+                         */
+                        answeredAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 结束时间（UTC）
+                         */
+                        endedAt?: string | null;
+                        /** @description 参与者（发起人在前） */
+                        participants: components["schemas"]["ChatCallParticipantItem"][];
                     };
                 };
             };
@@ -20142,6 +22143,97 @@ export interface operations {
                     "application/json": {
                         /** @description 顶层部门 */
                         items: components["schemas"]["ChatDepartmentNode"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-conversations.dissolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 按会话的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 会话
+                     */
+                    conversationId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 做完了的会话 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 会话
+                         */
+                        conversationId: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-conversations.hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description chat-conversations.hide 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 会话
+                     */
+                    conversationId: string;
+                    /** @description 隐藏为真，重新显示为假 */
+                    isHidden: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description 个人开关的新状态 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 开为真 */
+                        isOn: boolean;
                     };
                 };
             };
@@ -20713,6 +22805,13 @@ export interface operations {
                          * @description 入会时间（UTC）
                          */
                         joinedAt: string;
+                        /**
+                         * Format: uuid
+                         * @description 头像文件（前端按它换签名地址显示）
+                         */
+                        avatarFileId?: string | null;
+                        /** @description 此刻在线 */
+                        isOnline: boolean;
                     };
                 };
             };
@@ -20886,6 +22985,10 @@ export interface operations {
                 keyword?: string | null;
                 /** @description 条数上限，缺省 50 */
                 limit?: number | null;
+                /** @description 只看这个部门及其全部下级里的人 */
+                departmentId?: string | null;
+                /** @description 跳过前面的条数，缺省 0 */
+                skip?: number | null;
             };
             header?: never;
             path?: never;
@@ -20902,6 +23005,61 @@ export interface operations {
                     "application/json": {
                         /** @description 用户 */
                         items: components["schemas"]["ChatUserOption"][];
+                        /** @description 后面还有 */
+                        hasMore: boolean;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-conversations.user-profile": {
+        parameters: {
+            query: {
+                /** @description 用户 */
+                userId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 聊天里看到的一个人的资料 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 用户
+                         */
+                        userId: string;
+                        /** @description 用户名 */
+                        userName: string;
+                        /** @description 显示名 */
+                        displayName: string;
+                        /**
+                         * Format: uuid
+                         * @description 头像文件
+                         */
+                        avatarFileId?: string | null;
+                        /** @description 主部门的名称；没有任职或在平台一侧为空 */
+                        departmentName?: string | null;
+                        /** @description 此刻在线 */
+                        isOnline: boolean;
+                        /** @description 调用方与他都在的群聊与部门群（看自己的资料时为空） */
+                        commonGroups: components["schemas"]["ChatCommonGroup"][];
                     };
                 };
             };
@@ -21032,6 +23190,8 @@ export interface operations {
                         editedAt?: string | null;
                         /** @description 提及的用户 */
                         mentionedUserIds: string[];
+                        /** @description 提及了所有人 */
+                        mentionAll: boolean;
                         /** @description 已置顶 */
                         isPinned: boolean;
                         /** @description 表情回应（历史里带，推送与搜索不带） */
@@ -21107,13 +23267,12 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /**
-                     * Format: uuid
-                     * @description 要转发的消息
-                     */
-                    messageId: string;
+                    /** @description 要转发的消息：同一个会话里的一条或多条 */
+                    messageIds: string[];
                     /** @description 转到的会话 */
                     conversationIds: string[];
+                    /** @description 合并成一条聊天记录转发；否则按原来的先后逐条转发 */
+                    merge?: boolean;
                 };
             };
         };
@@ -21166,7 +23325,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description 消息（历史按序号正序，搜索按时间倒序） */
+                        /** @description 消息（历史按序号正序，搜索与附件汇总按时间倒序） */
+                        items: components["schemas"]["ChatMessageItem"][];
+                        /** @description 还有更早的 */
+                        hasMore: boolean;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-messages.media": {
+        parameters: {
+            query: {
+                /** @description 会话 */
+                conversationId: string;
+                /** @description 图片还是文件 */
+                kind: components["schemas"]["ChatMediaKind"];
+                /** @description 取这条之前的 */
+                beforeMessageId?: string | null;
+                /** @description 条数，1 到 100，缺省 30 */
+                take?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 一页消息 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 消息（历史按序号正序，搜索与附件汇总按时间倒序） */
                         items: components["schemas"]["ChatMessageItem"][];
                         /** @description 还有更早的 */
                         hasMore: boolean;
@@ -21473,7 +23675,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description 消息（历史按序号正序，搜索按时间倒序） */
+                        /** @description 消息（历史按序号正序，搜索与附件汇总按时间倒序） */
+                        items: components["schemas"]["ChatMessageItem"][];
+                        /** @description 还有更早的 */
+                        hasMore: boolean;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "chat-messages.search-all": {
+        parameters: {
+            query?: {
+                /** @description 关键字（匹配正文与附件名，不含已撤回的） */
+                keyword?: string | null;
+                /** @description 跳过前面的条数，缺省 0 */
+                skip?: number | null;
+                /** @description 条数，1 到 50，缺省 20 */
+                take?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 一页消息 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 消息（历史按序号正序，搜索与附件汇总按时间倒序） */
                         items: components["schemas"]["ChatMessageItem"][];
                         /** @description 还有更早的 */
                         hasMore: boolean;
@@ -21522,6 +23765,8 @@ export interface operations {
                     replyToMessageId?: string | null;
                     /** @description 提及的成员 */
                     mentionedUserIds?: string[] | null;
+                    /** @description 提及所有人（只有群聊的群主与管理员能用） */
+                    mentionAll?: boolean;
                 };
             };
         };
@@ -21584,6 +23829,8 @@ export interface operations {
                         editedAt?: string | null;
                         /** @description 提及的用户 */
                         mentionedUserIds: string[];
+                        /** @description 提及了所有人 */
+                        mentionAll: boolean;
                         /** @description 已置顶 */
                         isPinned: boolean;
                         /** @description 表情回应（历史里带，推送与搜索不带） */
@@ -23387,7 +25634,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 模板详情：列表项加正文、路径表达式与备注 */
+            /** @description 模板详情：列表项加正文、资源路径、路径表达式与备注 */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -23398,6 +25645,8 @@ export interface operations {
                         template: components["schemas"]["CodegenTemplateResponse"];
                         /** @description 正文（Scriban） */
                         templateContent?: string | null;
+                        /** @description 内置模板的嵌入资源名（Templates/…），自定义模板为空 */
+                        templatePath?: string | null;
                         /** @description 文件名表达式 */
                         fileNameExpression?: string | null;
                         /** @description 目录表达式（相对那一侧的根目录） */
@@ -23465,7 +25714,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 模板详情：列表项加正文、路径表达式与备注 */
+            /** @description 模板详情：列表项加正文、资源路径、路径表达式与备注 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -23476,6 +25725,8 @@ export interface operations {
                         template: components["schemas"]["CodegenTemplateResponse"];
                         /** @description 正文（Scriban） */
                         templateContent?: string | null;
+                        /** @description 内置模板的嵌入资源名（Templates/…），自定义模板为空 */
+                        templatePath?: string | null;
                         /** @description 文件名表达式 */
                         fileNameExpression?: string | null;
                         /** @description 目录表达式（相对那一侧的根目录） */
@@ -23550,7 +25801,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 模板详情：列表项加正文、路径表达式与备注 */
+            /** @description 模板详情：列表项加正文、资源路径、路径表达式与备注 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -23561,6 +25812,8 @@ export interface operations {
                         template: components["schemas"]["CodegenTemplateResponse"];
                         /** @description 正文（Scriban） */
                         templateContent?: string | null;
+                        /** @description 内置模板的嵌入资源名（Templates/…），自定义模板为空 */
+                        templatePath?: string | null;
                         /** @description 文件名表达式 */
                         fileNameExpression?: string | null;
                         /** @description 目录表达式（相对那一侧的根目录） */
@@ -23610,7 +25863,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 模板详情：列表项加正文、路径表达式与备注 */
+            /** @description 模板详情：列表项加正文、资源路径、路径表达式与备注 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -23621,6 +25874,8 @@ export interface operations {
                         template: components["schemas"]["CodegenTemplateResponse"];
                         /** @description 正文（Scriban） */
                         templateContent?: string | null;
+                        /** @description 内置模板的嵌入资源名（Templates/…），自定义模板为空 */
+                        templatePath?: string | null;
                         /** @description 文件名表达式 */
                         fileNameExpression?: string | null;
                         /** @description 目录表达式（相对那一侧的根目录） */
@@ -28686,6 +30941,91 @@ export interface operations {
             };
         };
     };
+    "files.copy-storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 文件 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description files.copy-storage 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 文件 ID
+                     */
+                    id: string;
+                    /**
+                     * Format: uuid
+                     * @description 目标存储配置 ID：这一侧或平台的启用配置
+                     */
+                    storageConfigId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 一个文件副本 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 副本 ID
+                         */
+                        id: string;
+                        /**
+                         * Format: uuid
+                         * @description 存储配置 ID
+                         */
+                        storageConfigId: string;
+                        /** @description 存储配置编码；配置已删为空 */
+                        storageConfigCode?: string | null;
+                        /** @description 存储配置名称 */
+                        storageConfigName?: string | null;
+                        /** @description 写入时的存储类型 */
+                        storageType: components["schemas"]["StorageType"];
+                        /** @description 桶名 */
+                        bucket: string;
+                        /** @description 对象键 */
+                        key: string;
+                        /** @description 是否主副本 */
+                        isPrimary: boolean;
+                        /** @description 状态 */
+                        status: components["schemas"]["FileStorageStatus"];
+                        /**
+                         * Format: date-time
+                         * @description 最近一次校验时间
+                         */
+                        verifiedAt?: string | null;
+                        /** @description 备注（校验失败的原因：missing 内容缺失、hash-mismatch 内容不符） */
+                        remark?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 写入时间
+                         */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "files.presign": {
         parameters: {
             query?: {
@@ -31891,7 +34231,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description 种类：Directory 或 Link */
+                    /** @description 种类：Directory、Link 或 Embed */
                     kind: components["schemas"]["MenuKind"];
                     /** @description 名称：小写字母开头，只含小写字母、数字与 -，2 到 32 个字符；存为 custom.<名>，创建后不可改 */
                     code: string;
@@ -31909,12 +34249,14 @@ export interface operations {
                      * @description 上级：空即顶层，否则须是某个目录（目录下可以再建目录）
                      */
                     parentId?: string | null;
-                    /** @description 外链地址（http / https 绝对地址）；外链必填，目录不填 */
+                    /** @description 外部地址（http / https 绝对地址）；外链与内嵌必填，目录不填 */
                     externalUrl?: string | null;
                     /** @description 所需权限码，可空；须在权限目录里 */
                     permission?: string | null;
                     /** @description 是否在导航里显示 */
                     isVisible?: boolean;
+                    /** @description 是否固定在标签栏（页面与内嵌才有标签） */
+                    isAffix?: boolean;
                     /** @description 启停状态 */
                     status?: components["schemas"]["MenuStatus"];
                     /** @description 徽标文字，可空，最多 50 个字符 */
@@ -31950,9 +34292,9 @@ export interface operations {
                          * @description 上级
                          */
                         parentId?: string | null;
-                        /** @description 路由路径；目录与外链为空 */
+                        /** @description 路由路径；目录与外链为空，内嵌是 /embed/<名> */
                         route: string;
-                        /** @description 组件路径；目录与外链为空 */
+                        /** @description 组件路径；只有页面节点有 */
                         component: string;
                         /** @description 标题文案键；运营建的节点为空 */
                         titleKey: string;
@@ -31967,7 +34309,7 @@ export interface operations {
                         order: number;
                         /** @description 所需权限码 */
                         permission?: string | null;
-                        /** @description 外链地址 */
+                        /** @description 外部地址；只有外链与内嵌节点有 */
                         externalUrl?: string | null;
                         /** @description 是否在导航里显示 */
                         isVisible: boolean;
@@ -32071,9 +34413,9 @@ export interface operations {
                          * @description 上级
                          */
                         parentId?: string | null;
-                        /** @description 路由路径；目录与外链为空 */
+                        /** @description 路由路径；目录与外链为空，内嵌是 /embed/<名> */
                         route: string;
-                        /** @description 组件路径；目录与外链为空 */
+                        /** @description 组件路径；只有页面节点有 */
                         component: string;
                         /** @description 标题文案键；运营建的节点为空 */
                         titleKey: string;
@@ -32088,7 +34430,7 @@ export interface operations {
                         order: number;
                         /** @description 所需权限码 */
                         permission?: string | null;
-                        /** @description 外链地址 */
+                        /** @description 外部地址；只有外链与内嵌节点有 */
                         externalUrl?: string | null;
                         /** @description 是否在导航里显示 */
                         isVisible: boolean;
@@ -32161,7 +34503,7 @@ export interface operations {
                     keepAlive?: boolean;
                     /** @description 是否固定在标签栏 */
                     isAffix?: boolean;
-                    /** @description 外链地址：外链必填，其余为空 */
+                    /** @description 外部地址：外链与内嵌必填，其余为空 */
                     externalUrl?: string | null;
                     /** @description 所需权限码：运营节点可选，页面节点为空 */
                     permission?: string | null;
@@ -32198,9 +34540,9 @@ export interface operations {
                          * @description 上级
                          */
                         parentId?: string | null;
-                        /** @description 路由路径；目录与外链为空 */
+                        /** @description 路由路径；目录与外链为空，内嵌是 /embed/<名> */
                         route: string;
-                        /** @description 组件路径；目录与外链为空 */
+                        /** @description 组件路径；只有页面节点有 */
                         component: string;
                         /** @description 标题文案键；运营建的节点为空 */
                         titleKey: string;
@@ -32215,7 +34557,7 @@ export interface operations {
                         order: number;
                         /** @description 所需权限码 */
                         permission?: string | null;
-                        /** @description 外链地址 */
+                        /** @description 外部地址；只有外链与内嵌节点有 */
                         externalUrl?: string | null;
                         /** @description 是否在导航里显示 */
                         isVisible: boolean;
@@ -32295,9 +34637,9 @@ export interface operations {
                          * @description 上级
                          */
                         parentId?: string | null;
-                        /** @description 路由路径；目录与外链为空 */
+                        /** @description 路由路径；目录与外链为空，内嵌是 /embed/<名> */
                         route: string;
-                        /** @description 组件路径；目录与外链为空 */
+                        /** @description 组件路径；只有页面节点有 */
                         component: string;
                         /** @description 标题文案键；运营建的节点为空 */
                         titleKey: string;
@@ -32312,7 +34654,7 @@ export interface operations {
                         order: number;
                         /** @description 所需权限码 */
                         permission?: string | null;
-                        /** @description 外链地址 */
+                        /** @description 外部地址；只有外链与内嵌节点有 */
                         externalUrl?: string | null;
                         /** @description 是否在导航里显示 */
                         isVisible: boolean;
@@ -32394,9 +34736,9 @@ export interface operations {
                          * @description 上级
                          */
                         parentId?: string | null;
-                        /** @description 路由路径；目录与外链为空 */
+                        /** @description 路由路径；目录与外链为空，内嵌是 /embed/<名> */
                         route: string;
-                        /** @description 组件路径；目录与外链为空 */
+                        /** @description 组件路径；只有页面节点有 */
                         component: string;
                         /** @description 标题文案键；运营建的节点为空 */
                         titleKey: string;
@@ -32411,7 +34753,7 @@ export interface operations {
                         order: number;
                         /** @description 所需权限码 */
                         permission?: string | null;
-                        /** @description 外链地址 */
+                        /** @description 外部地址；只有外链与内嵌节点有 */
                         externalUrl?: string | null;
                         /** @description 是否在导航里显示 */
                         isVisible: boolean;
@@ -32800,7 +35142,10 @@ export interface operations {
     };
     "migrations.get": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 记录所在的库：不填为平台库，独立库为租户 ID */
+                database?: string | null;
+            };
             header?: never;
             path: {
                 /** @description 记录 ID */
@@ -32810,38 +35155,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 一个升级脚本的执行记录 */
+            /** @description 一步结构升级的执行记录与执行的 SQL */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /**
-                         * Format: uuid
-                         * @description 记录 ID
-                         */
-                        id: string;
-                        /** @description 脚本所在的版本目录 */
-                        version: string;
-                        /** @description 脚本文件名 */
-                        scriptName: string;
-                        /**
-                         * Format: date-time
-                         * @description 开始执行的时间
-                         */
-                        executedAt: string;
-                        /**
-                         * Format: int64
-                         * @description 耗时（毫秒）
-                         */
-                        durationMs: number;
-                        /** @description 是否成功 */
-                        success: boolean;
-                        /** @description 执行的节点 */
-                        nodeName?: string | null;
-                        /** @description 失败的原因 */
-                        errorMessage?: string | null;
+                        /** @description 执行记录 */
+                        migration: components["schemas"]["MigrationResponse"];
+                        /** @description 执行的 SQL：脚本原文，或按实体建表补列实际发出的语句；没有记下为空 */
+                        sqlText?: string | null;
                     };
                 };
             };
@@ -33692,6 +36016,249 @@ export interface operations {
                         clientType: components["schemas"]["OAuthClientType"];
                         /** @description 密钥明文 */
                         clientSecret?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-passkeys.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 本人的全部通行密钥 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 通行密钥 */
+                        items: components["schemas"]["MyPasskeyResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-passkeys.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description my-passkeys.create 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 发起登记时给的票据 */
+                    ticket: string;
+                    /** @description 名字；留空即缺省名 */
+                    name?: string | null;
+                    /** @description 浏览器创建的凭据（PublicKeyCredential.toJSON()） */
+                    credential: components["schemas"]["WebAuthnRegistrationResponse"];
+                };
+            };
+        };
+        responses: {
+            /** @description 本人的一个通行密钥 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 通行密钥 ID
+                         */
+                        id: string;
+                        /** @description 名字 */
+                        name: string;
+                        /** @description 能否在设备之间同步 */
+                        backupEligible: boolean;
+                        /** @description 是否已同步备份 */
+                        backedUp: boolean;
+                        /** @description 认证器支持的传输方式 */
+                        transports: string[];
+                        /**
+                         * Format: date-time
+                         * @description 登记时间
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 最近一次用它登录的时间
+                         */
+                        lastUsedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-passkeys.delete": {
+        parameters: {
+            query: {
+                /** @description 通行密钥 ID */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-passkeys.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 通行密钥 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description my-passkeys.update 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 通行密钥 ID
+                     */
+                    id: string;
+                    /** @description 新名字 */
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 本人的一个通行密钥 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 通行密钥 ID
+                         */
+                        id: string;
+                        /** @description 名字 */
+                        name: string;
+                        /** @description 能否在设备之间同步 */
+                        backupEligible: boolean;
+                        /** @description 是否已同步备份 */
+                        backedUp: boolean;
+                        /** @description 认证器支持的传输方式 */
+                        transports: string[];
+                        /**
+                         * Format: date-time
+                         * @description 登记时间
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 最近一次用它登录的时间
+                         */
+                        lastUsedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-passkeys.begin-create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description my-passkeys.begin-create 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 当前密码 */
+                    currentPassword: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 登记通行密钥的创建选项 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 一次性票据，确认登记时带回 */
+                        ticket: string;
+                        /** @description 交给浏览器 navigator.credentials.create 的选项（WebAuthn JSON 形态） */
+                        options: components["schemas"]["WebAuthnCreationOptions"];
                     };
                 };
             };
@@ -35861,6 +38428,136 @@ export interface operations {
             };
         };
     };
+    "oauth-signing-keys.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 全部签名密钥（含停用的，新的在前） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 密钥 */
+                        items: components["schemas"]["OAuthSigningKeyResponse"][];
+                        /**
+                         * Format: int32
+                         * @description 轮换出的新密钥从公布到接替签名的秒数
+                         */
+                        rotationLeadSeconds: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "oauth-signing-keys.retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 密钥行 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 按 ID 停用一把签名密钥的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 密钥行 ID
+                     */
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 全部签名密钥（含停用的，新的在前） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 密钥 */
+                        items: components["schemas"]["OAuthSigningKeyResponse"][];
+                        /**
+                         * Format: int32
+                         * @description 轮换出的新密钥从公布到接替签名的秒数
+                         */
+                        rotationLeadSeconds: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "oauth-signing-keys.rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description oauth-signing-keys.list 与 oauth-signing-keys.rotate 的请求：没有输入 */
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description 全部签名密钥（含停用的，新的在前） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 密钥 */
+                        items: components["schemas"]["OAuthSigningKeyResponse"][];
+                        /**
+                         * Format: int32
+                         * @description 轮换出的新密钥从公布到接替签名的秒数
+                         */
+                        rotationLeadSeconds: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "open-api-logs.get": {
         parameters: {
             query?: never;
@@ -37195,6 +39892,40 @@ export interface operations {
                          * @description 最后修改时间
                          */
                         modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "permission-requests.candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 授权申请可选的对象 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 这一侧启用的角色 */
+                        roles: components["schemas"]["PermissionRequestRoleCandidate"][];
+                        /** @description 这一侧可授予的权限（租户侧按套餐收窄） */
+                        permissions: components["schemas"]["PermissionRequestPermissionCandidate"][];
                     };
                 };
             };
@@ -41425,6 +44156,209 @@ export interface operations {
             };
         };
     };
+    "site.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 设置页看到的站点设置 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "site.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description site.update 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 系统名 */
+                    name?: string | null;
+                    /** @description 登录页的标语 */
+                    subtitle?: string | null;
+                    /** @description 登录页的说明 */
+                    description?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description Logo：现在的文件 ID 即保留，为空即去掉
+                     */
+                    logo?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description 浏览器图标：现在的文件 ID 即保留，为空即去掉
+                     */
+                    favicon?: string | null;
+                    /** @description 页脚的版权方 */
+                    copyrightOwner?: string | null;
+                    /** @description 版权方的链接（http 或 https） */
+                    copyrightUrl?: string | null;
+                    /** @description 版权起始年份 */
+                    copyrightSince?: string | null;
+                    /** @description 备案号 */
+                    icp?: string | null;
+                    /** @description 备案号的链接（http 或 https） */
+                    icpUrl?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 设置页看到的站点设置 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 调用方是不是平台：平台改的是站点设置，租户改的是自己的品牌 */
+                        isPlatform: boolean;
+                        /** @description 这一侧自己存着的（租户没设的字段为空） */
+                        own: components["schemas"]["SiteProfileResponse"];
+                        /** @description 租户沿用的平台设置；平台为空 */
+                        inherited?: components["schemas"]["SiteProfileResponse"] | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "site.asset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "site.upload-asset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slot: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "site.resolve": {
+        parameters: {
+            query?: {
+                /** @description 前端访问的主机名（可以带端口）：没登录时按它找绑定了这个域名的租户 */
+                host?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 前端壳层用的生效设置 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 生效的设置：租户的叠在平台的之上 */
+                        profile: components["schemas"]["SiteProfileResponse"];
+                        /** @description 没登录时按域名找到的租户（登录页预填）；登录了或没找到为空 */
+                        tenantId?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "sms.delete": {
         parameters: {
             query: {
@@ -43550,6 +46484,8 @@ export interface operations {
                      * @description 租户自己的存储空间上限（MB），覆盖套餐的；为空即沿用套餐
                      */
                     storageLimitMb?: number | null;
+                    /** @description 自定义域名（如 acme.example.com）：登录前按它显示租户的品牌、预填租户；为空即不绑定 */
+                    domain?: string | null;
                 };
             };
         };
@@ -43617,6 +46553,8 @@ export interface operations {
                         databaseStatus: components["schemas"]["TenantDatabaseStatus"];
                         /** @description 最近一次初始化失败的原因 */
                         databaseError?: string | null;
+                        /** @description 自定义域名；没有绑定为空 */
+                        domain?: string | null;
                     };
                 };
             };
@@ -43753,6 +46691,8 @@ export interface operations {
                      * @description 租户自己的存储空间上限（MB），覆盖套餐的；为空即沿用套餐
                      */
                     storageLimitMb?: number | null;
+                    /** @description 自定义域名（如 acme.example.com）：登录前按它显示租户的品牌、预填租户；为空即不绑定 */
+                    domain?: string | null;
                 };
             };
         };
@@ -43820,6 +46760,8 @@ export interface operations {
                         databaseStatus: components["schemas"]["TenantDatabaseStatus"];
                         /** @description 最近一次初始化失败的原因 */
                         databaseError?: string | null;
+                        /** @description 自定义域名；没有绑定为空 */
+                        domain?: string | null;
                     };
                 };
             };
@@ -43925,6 +46867,8 @@ export interface operations {
                         databaseStatus: components["schemas"]["TenantDatabaseStatus"];
                         /** @description 最近一次初始化失败的原因 */
                         databaseError?: string | null;
+                        /** @description 自定义域名；没有绑定为空 */
+                        domain?: string | null;
                     };
                 };
             };
@@ -44031,6 +46975,8 @@ export interface operations {
                         databaseStatus: components["schemas"]["TenantDatabaseStatus"];
                         /** @description 最近一次初始化失败的原因 */
                         databaseError?: string | null;
+                        /** @description 自定义域名；没有绑定为空 */
+                        domain?: string | null;
                     };
                 };
             };
@@ -44208,6 +47154,8 @@ export interface operations {
                         databaseStatus: components["schemas"]["TenantDatabaseStatus"];
                         /** @description 最近一次初始化失败的原因 */
                         databaseError?: string | null;
+                        /** @description 自定义域名；没有绑定为空 */
+                        domain?: string | null;
                     };
                 };
             };
@@ -44313,6 +47261,8 @@ export interface operations {
                         databaseStatus: components["schemas"]["TenantDatabaseStatus"];
                         /** @description 最近一次初始化失败的原因 */
                         databaseError?: string | null;
+                        /** @description 自定义域名；没有绑定为空 */
+                        domain?: string | null;
                     };
                 };
             };
@@ -45638,6 +48588,50 @@ export interface operations {
             };
         };
     };
+    "users.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description users.import 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 要导入的用户，一次至多 200 行 */
+                    rows: components["schemas"]["ImportUserRow"][];
+                    /** @description 这批用户共用的初始密码，账号标记为须改密 */
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description users.import 的响应 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 导入成功的行 */
+                        succeeded: components["schemas"]["ImportedUser"][];
+                        /** @description 不能导入的行与原因，按行序；同一行可能有多条 */
+                        failed: components["schemas"]["ImportUserFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "users.list": {
         parameters: {
             query?: never;
@@ -45827,13 +48821,19 @@ export interface operations {
                         id: string;
                         /** @description 哪个库：平台库为 platform */
                         database: string;
+                        /** @description 库类型；读不到台账时为空 */
+                        provider?: string | null;
+                        /** @description 结构状态 */
+                        status: components["schemas"]["SchemaVersionStatus"];
                         /** @description 最近一次升级这个库的应用版本 */
                         appVersion: string;
-                        /** @description 库的结构版本；还没执行过基线为 null */
+                        /** @description 库的结构版本；新库还没升级为 null */
                         dbVersion?: string | null;
-                        /** @description 是否正在升级 */
+                        /** @description 应用带的结构版本 */
+                        targetVersion?: string | null;
+                        /** @description 是否持着升级锁（过期的锁也算，可以手动释放） */
                         isUpgrading: boolean;
-                        /** @description 持有升级锁的节点 */
+                        /** @description 持有升级锁、或最近一次持锁的节点 */
                         upgradeNode?: string | null;
                         /**
                          * Format: date-time
@@ -45845,8 +48845,201 @@ export interface operations {
                          * @description 最近一次升级完成的时间
                          */
                         upgradedAt?: string | null;
+                        /** @description 最近一次升级失败的原因；成功后清空 */
+                        lastError?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 最近一次升级失败的时间
+                         */
+                        lastFailedAt?: string | null;
                         /** @description 读不到这个库的台账时的原因（其余列为空） */
                         error?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "versions.plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 哪个库：平台库为 platform，独立库为租户 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 一个库升到当前应用版本还要做的结构变更 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 库名 */
+                        database: string;
+                        /** @description 库类型 */
+                        provider: string;
+                        /** @description 台账上的结构版本；新库为 null */
+                        from?: string | null;
+                        /** @description 应用带的结构版本 */
+                        to: string;
+                        /** @description 这次升级会不会按实体建表补列：新库、有脚本要执行或应用版本变了才做 */
+                        syncDue: boolean;
+                        /** @description 要执行的脚本，按执行顺序 */
+                        scripts: components["schemas"]["SchemaPlanScriptResponse"][];
+                        /** @description 要建的表与要加的列 */
+                        tables: components["schemas"]["SchemaPlanTableResponse"][];
+                        /** @description 要建的索引 */
+                        indexes: components["schemas"]["SchemaPlanIndexResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "versions.release-lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 哪个库：平台库为 platform，独立库为租户 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 手动释放升级锁的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 哪个库：平台库为 platform，独立库为租户 ID */
+                    id: string;
+                    /** @description 持锁的节点（版本台账上显示的）：锁还在它手里才释放 */
+                    node: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 一个库的版本台账 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 台账行 ID
+                         */
+                        id: string;
+                        /** @description 哪个库：平台库为 platform */
+                        database: string;
+                        /** @description 库类型；读不到台账时为空 */
+                        provider?: string | null;
+                        /** @description 结构状态 */
+                        status: components["schemas"]["SchemaVersionStatus"];
+                        /** @description 最近一次升级这个库的应用版本 */
+                        appVersion: string;
+                        /** @description 库的结构版本；新库还没升级为 null */
+                        dbVersion?: string | null;
+                        /** @description 应用带的结构版本 */
+                        targetVersion?: string | null;
+                        /** @description 是否持着升级锁（过期的锁也算，可以手动释放） */
+                        isUpgrading: boolean;
+                        /** @description 持有升级锁、或最近一次持锁的节点 */
+                        upgradeNode?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 这一轮升级的开始时间
+                         */
+                        upgradeStartedAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 最近一次升级完成的时间
+                         */
+                        upgradedAt?: string | null;
+                        /** @description 最近一次升级失败的原因；成功后清空 */
+                        lastError?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 最近一次升级失败的时间
+                         */
+                        lastFailedAt?: string | null;
+                        /** @description 读不到这个库的台账时的原因（其余列为空） */
+                        error?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "versions.upgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 哪个库：平台库为 platform，独立库为租户 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 指定一个库的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 哪个库：平台库为 platform，独立库为租户 ID */
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 重试升级一个租户独立库的结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 库名（租户 ID） */
+                        database: string;
+                        /**
+                         * Format: uuid
+                         * @description 这次升级的批次号（升级记录里按它筛）
+                         */
+                        runId: string;
+                        /** @description 升级前的结构版本 */
+                        from?: string | null;
+                        /** @description 升级后的结构版本 */
+                        to?: string | null;
+                        /** @description 执行了的步骤 */
+                        applied: string[];
                     };
                 };
             };

@@ -10,6 +10,7 @@ using XiHan.BasicApp.Access.Operations.Policies;
 using XiHan.BasicApp.Access.Operations.Roles;
 using XiHan.BasicApp.Access.Queries;
 using XiHan.BasicApp.Access.Seeds;
+using XiHan.BasicApp.Contracts.Settings;
 using XiHan.BasicApp.Contracts;
 using XiHan.BasicApp.Contracts.Caching;
 using XiHan.BasicApp.Contracts.Pages;
@@ -23,6 +24,7 @@ using XiHan.BasicApp.Runtime.Seeding;
 using XiHan.Framework.Kernel;
 using XiHan.Framework.Kernel.Hosting;
 using XiHan.Framework.Kernel.Operations;
+using XiHan.Framework.Kernel.Security;
 using XiHan.Framework.Localization.Abstractions;
 using XiHan.Framework.MultiTenancy.Abstractions;
 using XiHan.Framework.MultiTenancy.Abstractions.Resolution;
@@ -53,7 +55,7 @@ public sealed class AccessFeature : IFeature
         Package = "XiHan.BasicApp.Access",
         Version = AppInfo.Version,
         Primitives = 1,
-        Stability = Stability.Preview,
+        Stability = Stability.Stable,
         Kind = ManifestKind.Capability,
         Provides = [new CapabilityDeclaration(AccessCapabilities.Access, AccessCapabilities.Version)],
         Requires =
@@ -69,8 +71,8 @@ public sealed class AccessFeature : IFeature
         {
             Pipeline =
             [
-                new PipelineContribution(typeof(AccessPolicyMiddleware).FullName!, PipelineStage.Tenant, After: [typeof(TenantResolutionMiddleware).FullName!]),
-                new PipelineContribution(typeof(PermissionConditionMiddleware).FullName!, PipelineStage.Authorize, After: [typeof(AuthorizationMiddleware).FullName!]),
+                new PipelineContribution(typeof(AccessPolicyMiddleware).FullName!, PipelineStage.Tenant) { After = [typeof(TenantResolutionMiddleware).FullName!] },
+                new PipelineContribution(typeof(PermissionConditionMiddleware).FullName!, PipelineStage.Authorize) { After = [typeof(AuthorizationMiddleware).FullName!] },
             ],
             Permissions = AccessPermissions.All.Select(static p => p.Code).ToList(),
         },
@@ -89,6 +91,7 @@ public sealed class AccessFeature : IFeature
         context.Services.AddScoped<PermissionConditionService>();
         context.Services.AddScoped<ConditionInsightService>();
         context.Services.AddSingleton<AccessPolicies>();
+        context.Services.AddSingleton<IPolicy, PermissionRequestCandidatesPolicy>();
         context.Services.AddSingleton<AccessPolicyEvaluator>();
         context.Services.AddScoped<AccessPolicyService>();
         context.Services.AddScoped<AccessPolicyTrialService>();
@@ -137,6 +140,7 @@ public sealed class AccessFeature : IFeature
         // 授权申请：提交即经审批业务服务发起流程（Workflow 关掉时没有服务，列表照常、提交报审批未启用），结论与中止经审批业务处理器回写
         context.Services.AddScoped<PermissionRequestStore>();
         context.Services.AddScoped<PermissionRequestService>();
+        context.Services.AddScoped<ConstraintApprovalRouter>();
         context.Services.AddWorkflowBusiness<PermissionRequestApprovalHandler>();
         // 上级角色与委托给出的授予（存储没命中时框架来问），之后照常经下面的过滤器收窄
         context.Services.AddSingleton<IPermissionGrantSource, AccessGrantSource>();
@@ -150,6 +154,7 @@ public sealed class AccessFeature : IFeature
         // 通知按角色找人（此刻有效的直接指派）
         context.Services.AddScoped<IRecipientSource, RoleRecipientSource>();
         context.Services.AddScoped<IRoleMemberDirectory, RoleMemberDirectory>();
+        context.Services.AddScoped<IUserImportExtension, RoleUserImport>();
         context.Services.AddScoped<ITenantInitializer, TenantRoleInitializer>();
         context.Services.AddSeeder<PlatformRoleSeeder>();
         context.Services.AddSeeder<MenuSeeder>();
@@ -163,6 +168,7 @@ public sealed class AccessFeature : IFeature
         context.Services.AddCacheNamespace("access", editable: false);
         context.Services.AddPageCatalog("access", AccessPages.All);
         context.Services.AddPageCatalog(AccessPages.AboutPackage, AccessPages.About);
+        context.Services.AddConfigCatalog("access", [LoginAutoBanSettings.Config]);
         foreach (var permission in AccessPermissions.All)
         {
             context.AddPermission(permission.ToDefinition());

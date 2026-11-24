@@ -22,7 +22,7 @@ public sealed class ForcePasswordChangeTests : IDisposable
 {
     private const string Reason = "PasswordChangeRequired";
 
-    private readonly SqliteDatabase _database = new();
+    private readonly TestDatabase _database = new();
 
     public void Dispose() => _database.Dispose();
 
@@ -45,11 +45,10 @@ public sealed class ForcePasswordChangeTests : IDisposable
         return (server, (await AuthFlowTests.LoginAsync(server, "superadmin", "SuperAdmin@123")).GetProperty("accessToken").GetString()!);
     }
 
-    private static async Task<string> ConfigureAsync(BasicAppTestServer server, string superadmin, string value, string dataType = "Json")
+    private static async Task ConfigureAsync(BasicAppTestServer server, string superadmin, string value)
     {
-        var (created, createdBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/configs", JsonSerializer.Serialize(new { key = PasswordSettings.ConfigKey, name = "Password", dataType, value }), superadmin));
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        return createdBody.GetProperty("id").GetString()!;
+        var (updated, _) = await SettingsTestHost.SetBuiltInConfigAsync(server, superadmin, PasswordSettings.ConfigKey, value);
+        Assert.Equal(HttpStatusCode.OK, updated);
     }
 
     private static async Task<string> CreateUserAsync(BasicAppTestServer server, string superadmin, string userName, string password)
@@ -64,7 +63,7 @@ public sealed class ForcePasswordChangeTests : IDisposable
         var (me, meBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Get, "/api/auth:me", token: token, acceptLanguage: "en-US"));
         Assert.Equal(HttpStatusCode.Forbidden, me.StatusCode);
         Assert.Equal(("IDENTITY_DENIED_002", Reason), (meBody.GetProperty("code").GetString(), meBody.GetProperty("details").GetProperty("reason").GetString()));
-        Assert.Equal("Your password was set by an administrator; change it first.", meBody.GetProperty("detail").GetString());
+        Assert.Equal("The platform's password rules require you to change your password first.", meBody.GetProperty("detail").GetString());
     }
 
     [Fact]
@@ -123,7 +122,7 @@ public sealed class ForcePasswordChangeTests : IDisposable
             Assert.Equal(HttpStatusCode.OK, me.StatusCode);
             var (inbox, inboxBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/inbox:list", "{}", token, "en-US"));
             Assert.Equal(HttpStatusCode.OK, inbox.StatusCode);
-            var notice = Assert.Single(inboxBody.GetProperty("items").EnumerateArray());
+            var notice = Assert.Single(inboxBody.GetProperty("items").EnumerateArray(), static n => !SecurityNoticeTests.IsSignInNotice(n) && n.GetProperty("title").GetString() != "Your password was changed");
             Assert.Equal("Security", notice.GetProperty("notificationType").GetString());
 
             // 之后再登录不再要求
@@ -183,8 +182,8 @@ public sealed class ForcePasswordChangeTests : IDisposable
         var superadmin = (await AuthFlowTests.LoginAsync(server, "superadmin", "SuperAdmin@123")).GetProperty("accessToken").GetString()!;
         var (mailConfig, _) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/email-configs", JsonSerializer.Serialize(new { code = "primary", name = "Primary", smtpHost = "smtp.example.com", smtpPort = 465, fromEmail = "noreply@example.com", userName = "noreply", password = "s3cret-pass" }), superadmin));
         Assert.Equal(HttpStatusCode.Created, mailConfig.StatusCode);
-        var (methods, _) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/configs", JsonSerializer.Serialize(new { key = LoginMethods.ConfigKey, name = "Login methods", dataType = "Text", value = "email" }), superadmin));
-        Assert.Equal(HttpStatusCode.Created, methods.StatusCode);
+        var (methods, _) = await SettingsTestHost.SetBuiltInConfigAsync(server, superadmin, LoginMethods.ConfigKey, """["email"]""");
+        Assert.Equal(HttpStatusCode.OK, methods);
         var (ann, _) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/users", """{"userName":"ann","displayName":"Ann","password":"Pass@123456","email":"ann@example.com"}""", superadmin));
         Assert.Equal(HttpStatusCode.Created, ann.StatusCode);
         await CreateUserAsync(server, superadmin, "tess", "Tess@123456");
@@ -217,21 +216,21 @@ public sealed class ForcePasswordChangeTests : IDisposable
     }
 
     [Fact]
-    public async Task AWrongValue_StopsOnlyThePasswordLoginsItWouldLock_AndScreenLockStaysStrict()
+    public async Task AWrongValue_IsRejectedWhenSaved_AndScreenLockStaysStrict()
     {
         var (server, superadmin) = await StartAsync();
         await using (server)
         {
-            // 本人改过密码的账号不读这个参数，照常登录；有标记的账号报错（看不懂的参数不当缺省用）
+            // 写错的值保存时即拒绝，参数还是缺省值，登录照常（库里的值被改坏的情形见 PasswordPolicyTests）
             await CreateUserAsync(server, superadmin, "changed", "Changed@123456");
             var changedLogin = await AuthFlowTests.LoginAsync(server, "changed", "Changed@123456");
             var changedToken = changedLogin.GetProperty("accessToken").GetString()!;
             var (selfChanged, _) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/profile:change-password", """{"currentPassword":"Changed@123456","newPassword":"Changed@654321"}""", changedToken));
             Assert.Equal(HttpStatusCode.OK, selfChanged.StatusCode);
             await CreateUserAsync(server, superadmin, "created", "Created@123456");
-            await ConfigureAsync(server, superadmin, "yes please", "Text");
-            var (rejected, rejectedBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/auth:login", """{"userName":"created","password":"Created@123456"}"""));
-            Assert.Equal((HttpStatusCode.BadRequest, "IDENTITY_VALIDATION_025"), (rejected.StatusCode, rejectedBody.GetProperty("code").GetString()));
+            var (rejected, rejectedBody) = await SettingsTestHost.SetBuiltInConfigAsync(server, superadmin, PasswordSettings.ConfigKey, """{"forceChange":"yes please"}""");
+            Assert.Equal((HttpStatusCode.BadRequest, "SETTINGS_VALIDATION_011"), (rejected, rejectedBody.GetProperty("code").GetString()));
+            Assert.False((await AuthFlowTests.LoginAsync(server, "created", "Created@123456")).GetProperty("mustChangePassword").GetBoolean());
             await AuthFlowTests.LoginAsync(server, "changed", "Changed@654321");
 
             // 锁屏不因此放宽：锁屏的会话不能靠改密绕过

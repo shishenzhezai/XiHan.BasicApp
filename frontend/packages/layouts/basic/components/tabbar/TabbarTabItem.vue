@@ -8,7 +8,6 @@ import type { TabItem } from '~/types'
 import { XhButton, XhSortableItem } from '@xihan-ui/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { HOME_PATH } from '~/constants'
 import { Icon } from '~/iconify'
 
 interface Props {
@@ -146,7 +145,7 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
           </svg>
         </div>
         <div
-          class="chrome-tab__main relative z-[2] mx-[12px] flex h-full min-w-[60px] items-center gap-1 pr-1"
+          class="chrome-tab__main relative z-[2] mx-(--xh-space-3) flex h-full min-w-17 items-center gap-1 pr-1"
         >
           <span v-if="showIcon && item.meta?.icon" class="flex-shrink-0 opacity-70" style="display: inline-flex; font-size: var(--xh-glyph-size-text)">
             <Icon :icon="resolveIcon(item.meta.icon as string)" />
@@ -172,7 +171,7 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
             <Icon icon="lucide:x" />
           </XhButton>
           <XhButton
-            v-else-if="item.pinned && item.path !== HOME_PATH"
+            v-else-if="item.pinned && !item.affix"
             variant="ghost"
             size="sm"
             icon-only
@@ -183,9 +182,9 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
           >
             <Icon icon="lucide:pin" />
           </XhButton>
-          <!-- 首页固定标签：只读锁图标（强制固定、不可取消，纯展示不触发 togglePin） -->
+          <!-- 菜单固定的标签：只读锁图标（由菜单决定、不可取消，纯展示不触发 togglePin） -->
           <span
-            v-else-if="item.pinned && item.path === HOME_PATH"
+            v-else-if="item.affix"
             class="chrome-tab__lock chrome-tab__action flex h-5 w-5 items-center justify-center rounded-full"
             :aria-label="t('tabbar.pinned')"
             :title="t('tabbar.pinned')"
@@ -223,7 +222,7 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
           <Icon icon="lucide:x" />
         </XhButton>
         <XhButton
-          v-else-if="item.pinned && item.path !== HOME_PATH"
+          v-else-if="item.pinned && !item.affix"
           variant="ghost"
           size="sm"
           icon-only
@@ -234,9 +233,9 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
         >
           <Icon icon="lucide:pin" />
         </XhButton>
-        <!-- 首页固定标签：只读锁图标（强制固定、不可取消，纯展示不触发 togglePin） -->
+        <!-- 菜单固定的标签：只读锁图标（由菜单决定、不可取消，纯展示不触发 togglePin） -->
         <span
-          v-else-if="item.pinned && item.path === HOME_PATH"
+          v-else-if="item.affix"
           class="flat-tab__lock flat-tab__action flex h-5 w-5 items-center justify-center rounded-full"
           :aria-label="t('tabbar.pinned')"
           :title="t('tabbar.pinned')"
@@ -286,8 +285,9 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
   transition: fill var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
 }
 
+/* 未选中的标签字取正文色的 85%：字形细，用更淡的次要色在换了主题色、底色带色时看不清 */
 .chrome-tab__main {
-  color: var(--xh-fg-muted);
+  color: color-mix(in srgb, var(--xh-fg-default) 85%, transparent);
   border-radius: var(--xh-shape-control);
   transition:
     color var(--xh-motion-duration-micro) var(--xh-motion-ease-sweep),
@@ -370,7 +370,7 @@ ${parts.join(t('tabbar.tab_hint_sep'))}`
   font-size: var(--xh-font-size-sm);
   font-weight: var(--xh-font-weight-medium);
   cursor: default;
-  color: var(--xh-fg-muted);
+  color: color-mix(in srgb, var(--xh-fg-default) 85%, transparent);
 }
 
 .flat-tab__inner {

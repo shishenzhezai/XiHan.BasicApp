@@ -3,12 +3,14 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using XiHan.BasicApp.Contracts;
+using XiHan.BasicApp.Contracts.Caching;
 using XiHan.BasicApp.Contracts.Pages;
 using XiHan.BasicApp.Contracts.Security;
 using XiHan.BasicApp.Contracts.Settings;
 using XiHan.BasicApp.Runtime;
 using XiHan.BasicApp.Runtime.Seeding;
 using XiHan.BasicApp.Settings.Domain.Services;
+using XiHan.BasicApp.Settings.Infrastructure;
 using XiHan.BasicApp.Settings.Queries;
 using XiHan.BasicApp.Settings.Seeds;
 using XiHan.Framework.Kernel;
@@ -38,7 +40,7 @@ public sealed class SettingsFeature : IFeature
         Package = "XiHan.BasicApp.Settings",
         Version = AppInfo.Version,
         Primitives = 1,
-        Stability = Stability.Preview,
+        Stability = Stability.Stable,
         Kind = ManifestKind.Capability,
         Provides = [new CapabilityDeclaration(SettingsCapabilities.Settings, SettingsCapabilities.Version)],
         Requires =
@@ -63,15 +65,24 @@ public sealed class SettingsFeature : IFeature
         context.Services.AddMessageCatalog(SettingsMessages.Catalog);
         context.Services.AddGeneratedRepositories();
         context.Services.AddScoped<ConfigValues>();
+        context.Services.AddSingleton<ConfigEntries>();
+        context.Services.AddSingleton<DictOptionSets>();
+        context.Services.AddSingleton<DictCatalog>();
+        context.Services.AddCacheNamespace("settings", editable: false);
         context.Services.AddScoped<IConfigValueReader, ConfigValueReader>();
         context.Services.AddScoped<DictService>();
         context.Services.AddScoped<NumberingRuleService>();
         context.Services.AddScoped<INumberGenerator, NumberGenerator>();
         context.Services.AddScoped<ConfigQueries>();
+        context.Services.AddScoped<SiteProfiles>();
+        context.Services.AddScoped<ISiteBrand, SiteBrand>();
+        context.Services.AddConfigCatalog("settings", [SiteSettings.Config]);
         context.Services.AddScoped<DictQueries>();
         context.Services.AddScoped<DictItemQueries>();
         context.Services.AddScoped<NumberingRuleQueries>();
         context.Services.AddScoped<NumberingAllocationQueries>();
+        context.Services.AddSeeder<ConfigCatalogSeeder>();
+        context.Services.AddSeeder<DictCatalogSeeder>();
         context.Services.AddSeeder<DemoDictSeeder>();
         context.Services.AddPermissionCatalog("settings", SettingsPermissions.All);
         // 字段安全：实体由响应类型生成，读、建、改的规则由 Access 的中间件统一套用

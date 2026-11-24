@@ -9,8 +9,10 @@ import type {
   ChatMessageAttachment,
 } from '../types'
 import type { ChatConversationType, ChatMessageType } from '~/contracts'
+import { $t } from '~/locales'
 import { ApiError } from '~/request'
 import { formatDateTime, getDisplayTimeZone } from '~/utils'
+import { callRecordLabel } from '../call/call-helpers'
 
 type Translate = (key: string, named?: Record<string, unknown>) => string
 
@@ -63,22 +65,29 @@ export function messageBodyLabel(message: {
   messageType: ChatMessageType
   attachments?: ChatMessageAttachment[] | null
 }): string {
+  // 通话记录与聊天记录的正文是 JSON，不当文字显示
+  if (message.messageType === 'Call') {
+    return callRecordLabel(message.content)
+  }
+  if (message.messageType === 'Record') {
+    return $t('chat.preview.record')
+  }
   if (message.content) {
     return message.content
   }
   const count = message.attachments?.length ?? 0
   if (message.messageType === 'Image') {
     return count > 1
-      ? `[图片] ${count}张`
-      : '[图片]'
+      ? $t('chat.preview.images', { count })
+      : $t('chat.preview.image')
   }
   if (message.messageType === 'Voice') {
-    return `[语音] ${message.attachments?.[0]?.durationSeconds ?? 0}"`
+    return $t('chat.preview.voice', { seconds: message.attachments?.[0]?.durationSeconds ?? 0 })
   }
   if (count > 0) {
     return count > 1
-      ? `[文件] ${count}个`
-      : `[文件] ${message.attachments?.[0]?.fileName ?? ''}`.trimEnd()
+      ? $t('chat.preview.files', { count })
+      : $t('chat.preview.file', { name: message.attachments?.[0]?.fileName ?? '' }).trimEnd()
   }
   return ''
 }
@@ -137,6 +146,89 @@ export function formatMessageTime(time?: null | string): string {
   return formatDateTime(time, zone, day.slice(0, 4) === today.slice(0, 4)
     ? 'M/D HH:mm'
     : 'YYYY/M/D HH:mm')
+}
+
+/** 浏览器里通常能直接播放的视频扩展名 */
+const VIDEO_EXTENSIONS = new Set(['m4v', 'mov', 'mp4', 'ogv', 'webm'])
+
+/** 按文件名认视频：认出来的在气泡里就地播放，放不了再退回按普通文件显示 */
+export function isChatVideoFile(fileName?: null | string): boolean {
+  if (!fileName) {
+    return false
+  }
+  const dot = fileName.lastIndexOf('.')
+  return dot > 0 && VIDEO_EXTENSIONS.has(fileName.slice(dot + 1).toLowerCase())
+}
+
+/** 拖进来的文件；文件夹不收（它没有内容可传） */
+export function droppedFiles(transfer: DataTransfer | null | undefined): File[] {
+  if (!transfer) {
+    return []
+  }
+  const items = [...transfer.items]
+  if (!items.length) {
+    return [...transfer.files]
+  }
+  return items.flatMap((item) => {
+    if (item.kind !== 'file' || item.webkitGetAsEntry()?.isDirectory) {
+      return []
+    }
+    const file = item.getAsFile()
+    return file
+      ? [file]
+      : []
+  })
+}
+
+/** 正文里的一段：带 userId 的是点到某个人的「@名字」，其余是普通文字 */
+export interface ChatTextSegment {
+  text: string
+  userId?: string
+}
+
+/**
+ * 把正文按「@名字」切段：消息只带被提及的用户 ID，名字由调用方给（userId → 名字）
+ * 名字对不上的（改过名、已不在名单里）照普通文字留着；一个名字是另一个的开头时先认长的
+ */
+export function splitMentionText(content: string, mentionedUserIds: readonly string[], names: Readonly<Record<string, string>>): ChatTextSegment[] {
+  const targets = mentionedUserIds
+    .map(userId => ({ userId, token: `@${names[userId] ?? ''}` }))
+    .filter(target => target.token.length > 1)
+    .sort((left, right) => right.token.length - left.token.length)
+  if (!content) {
+    return []
+  }
+  if (!targets.length) {
+    return [
+      { text: content },
+    ]
+  }
+
+  const segments: ChatTextSegment[] = []
+  let plainStart = 0
+  let cursor = content.indexOf('@')
+  while (cursor !== -1) {
+    const at = cursor
+    const hit = targets.find(target => content.startsWith(target.token, at))
+    if (hit) {
+      if (at > plainStart) {
+        segments.push({
+          text: content.slice(plainStart, at),
+        })
+      }
+      segments.push({ text: hit.token, userId: hit.userId })
+      plainStart = at + hit.token.length
+    }
+    cursor = content.indexOf('@', hit
+      ? plainStart
+      : at + 1)
+  }
+  if (plainStart < content.length) {
+    segments.push({
+      text: content.slice(plainStart),
+    })
+  }
+  return segments
 }
 
 /** 文件大小：B/KB/MB/GB（保留一位小数） */

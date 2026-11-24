@@ -67,6 +67,56 @@ public sealed class SearchChatMessages(ChatQueries queries) : IOperation<ChatMes
 }
 
 /// <summary>
+/// 跨会话搜索
+/// </summary>
+/// <remarks>
+/// <c>GET /api/chat-messages:search-all?keyword=&amp;skip=&amp;take=</c>。在调用方所在的全部会话里找，匹配正文与附件、不含已撤回的，按时间倒序、按偏移翻页、不带回应
+/// </remarks>
+/// <param name="queries">聊天的查询</param>
+[Operation(Id, Stability = Stability.Preview, ReadOnly = true, Expose = Expose.Http, Permission = ChatPermissions.ChatMessagesRead)]
+public sealed class SearchAllChatMessages(ChatQueries queries) : IOperation<ChatMessageSearchAllRequest, ChatMessagePageResponse>
+{
+    /// <summary>
+    /// 操作 ID
+    /// </summary>
+    public const string Id = "chat-messages.search-all";
+
+    /// <inheritdoc />
+    public async ValueTask<Result<ChatMessagePageResponse>> HandleAsync(ChatMessageSearchAllRequest request, InvocationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        var caller = ChatCaller.Of(context);
+        return caller.TryGetValue(out var me) ? await queries.SearchAllAsync(context, me, request).ConfigureAwait(false) : caller.Error!;
+    }
+}
+
+/// <summary>
+/// 会话里的图片与文件
+/// </summary>
+/// <remarks>
+/// <c>GET /api/chat-messages:media?conversationId=&amp;kind=&amp;beforeMessageId=&amp;take=</c>。会话成员取这个会话里未撤回的图片消息或文件消息，最近的在前
+/// </remarks>
+/// <param name="queries">聊天的查询</param>
+[Operation(Id, Stability = Stability.Preview, ReadOnly = true, Expose = Expose.Http, Permission = ChatPermissions.ChatMessagesRead)]
+public sealed class ListChatMessageMedia(ChatQueries queries) : IOperation<ChatMessageMediaRequest, ChatMessagePageResponse>
+{
+    /// <summary>
+    /// 操作 ID
+    /// </summary>
+    public const string Id = "chat-messages.media";
+
+    /// <inheritdoc />
+    public async ValueTask<Result<ChatMessagePageResponse>> HandleAsync(ChatMessageMediaRequest request, InvocationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        var caller = ChatCaller.Of(context);
+        return caller.TryGetValue(out var me) ? await queries.MediaAsync(context, me, request).ConfigureAwait(false) : caller.Error!;
+    }
+}
+
+/// <summary>
 /// 会话里置顶的消息
 /// </summary>
 /// <remarks>
@@ -263,8 +313,8 @@ public sealed class UnpinChatMessage(ChatMessageService service) : IOperation<Ch
 /// 转发
 /// </summary>
 /// <remarks>
-/// <c>POST /api/chat-messages:forward</c>（方案 H1）。单条转发到一个或多个会话，原样复制类型、正文与附件，不带「转发自」，助手回复按文本转出；
-/// 逐个会话成功或失败
+/// <c>POST /api/chat-messages:forward</c>（方案 H1）。把同一个会话里的一条或多条消息转发到一个或多个会话，逐个会话成功或失败
+/// 逐条转发按原来的先后原样复制类型、正文与附件，不带「转发自」，助手回复按文本转出；<c>merge</c> 为真即合并成一条聊天记录转发
 /// </remarks>
 /// <param name="service">消息服务</param>
 [Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Permission = ChatPermissions.ChatMessagesSend)]
@@ -281,7 +331,7 @@ public sealed class ForwardChatMessage(ChatMessageService service) : IOperation<
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);
         var caller = ChatCaller.Of(context);
-        return caller.TryGetValue(out var me) ? await service.ForwardAsync(context, me, request.MessageId, request.ConversationIds).ConfigureAwait(false) : caller.Error!;
+        return caller.TryGetValue(out var me) ? await service.ForwardAsync(context, me, request).ConfigureAwait(false) : caller.Error!;
     }
 }
 

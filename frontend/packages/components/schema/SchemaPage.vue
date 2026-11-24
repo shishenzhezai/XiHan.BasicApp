@@ -7,26 +7,28 @@
 import type { MenuNode } from '@xihan-ui/headless'
 import type { ActionSchema, ListFieldSchema, PageSchema, SchemaActionPayload, SchemaColumn } from './types'
 import type { TableDensity } from './useTableSettings'
+import type { ViewSnapshot } from './useViewManager'
 import type { ApiId } from '~/types/contracts'
 import { XhButton, XhButtonIndicator, XhButtonLabel, XhCardContent, XhCardRoot, XhMenuRoot, XhSkeletonItem, XhSkeletonRoot } from '@xihan-ui/vue'
-import { computed, h, onMounted, ref, useSlots, watch } from 'vue'
+import { computed, onMounted, ref, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dialog, toast } from '~/composables'
 import { islandStart } from '~/composables/useDynamicIsland'
 import { usePermission } from '~/hooks'
 import { Icon } from '~/iconify'
 import { useAppContext, useAppStore } from '~/stores'
+import { deepClone } from '~/utils'
 import XIconButton from '../common/XIconButton.vue'
-import { actionMenuPrefix } from './action-menu'
-import { actionMenuTone } from './action-tone'
 import { formatFieldText } from './renderer'
+import { renderRowActionMenu } from './row-action-menu'
 import SchemaActionPanel from './SchemaActionPanel.vue'
 import SchemaImportDialog from './SchemaImportDialog.vue'
 import SchemaSearchPanel from './SchemaSearchPanel.vue'
 import SchemaSearchSettings from './SchemaSearchSettings.vue'
 import SchemaTablePanel from './SchemaTablePanel.vue'
 import SchemaTableSettings from './SchemaTableSettings.vue'
-import { queryFiltersFromSchema, toColumns, toExportFields, toImportFields } from './selectors'
+import SchemaViewMenu from './SchemaViewMenu.vue'
+import { indexColWidth, PREFIX_COL_W, queryFiltersFromSchema, toColumns, toExportFields, toImportFields } from './selectors'
 import { useSchemaDictionaries } from './useSchemaDictionaries'
 import { useSchemaExport } from './useSchemaExport'
 import { useSchemaTable } from './useSchemaTable'
@@ -99,25 +101,30 @@ const columnFields = computed<ListFieldSchema[]>(() =>
   resolvedFields.value.filter(f => f.visible !== false && (!f.permission || hasPermission(f.permission))),
 )
 
+/** 当前主体能读的全部字段（含表格隐藏列与只供搜索的字段） */
+const readableFields = computed<ListFieldSchema[]>(() =>
+  resolvedFields.value.filter(f => !f.permission || hasPermission(f.permission)),
+)
+
 /**
  * 悬停速览字段：全部可读字段（含表格隐藏列——速览的增量价值），脱敏已由服务端落地
  * 受偏好「表格悬停速览」开关控制：关闭时返回空列表，下游据此停用悬停行为
  */
 const peekFields = computed<ListFieldSchema[]>(() =>
   appStore.tableRowPeek
-    ? resolvedFields.value.filter(f => !f.permission || hasPermission(f.permission))
+    ? readableFields.value
     : [],
 )
 
 /** 列设置（显隐/顺序/固定/密度/风格/多选/序号/列宽/每列默认排序，按 pageCode 持久化）。多选默认打开 */
 const settings = useTableSettings(props.schema.pageCode, columnFields, { defaultSelectable: true })
 
-// 初始默认排序：来自列设置本地持久化（restore 同步执行）；用户列头排序/方案应用会覆盖本会话
+// 初始默认排序先取本地的（restore 同步执行），首次加载前等后端那份回来再取一次（见 onMounted）；列头排序与套用视图只改本次会话
 if (settings.defaultSorts.value.length) {
   sorts.value = [...settings.defaultSorts.value]
 }
 
-// 远端 hydrate 带来默认排序：仅当首屏已加载且用户尚未手动排序时应用并刷新（避免覆盖用户当前排序）
+// 首次加载之后其它设备推来默认排序：用户还没自己排序时才应用并刷新（避免覆盖用户当前排序）
 watch(() => settings.defaultSorts.value, (ds) => {
   if (ds.length && firstLoaded.value && !sorts.value.length) {
     changeSort([...ds])
@@ -180,19 +187,55 @@ function toggleFullscreen() {
 }
 
 /**
- * 搜索方案（个人视图）—— 作为接口暴露，不内置 UI
- * 当前持久化到本地（localStorage，按 pageCode）；后续可替换为后端按用户保存
- * 页面可通过模板 ref 调用 saveView / applyView / views 自定义方案入口
+ * 条件预设：把筛选、排序与每页条数存成命名方案，按 pageCode 存本地并随「条件预设」同步开关跨端同步
+ * 设了默认的视图在首次加载时套用；搜索区的视图按钮与模板 ref 上的 saveView / applyView 都走这里
  */
 const viewManager = useViewManager(props.schema.pageCode)
 
-/** 保存当前列表状态为命名方案 */
-function saveView(name: string) {
-  viewManager.addView(name, {
+/** 搜索区重置：清空筛选后回到默认排序 */
+function resetSearch() {
+  reset([...settings.defaultSorts.value])
+}
+
+/** 当前的筛选、排序与每页条数：条件预设浮层据此说明「保存的是什么」 */
+const currentConditions = computed<ViewSnapshot>(() => ({
+  filters: { ...filters },
+  sorts: sorts.value,
+  pageSize: pageSize.value,
+}))
+
+/** 当前列表状态的快照（深拷贝，之后改筛选不影响已存的视图） */
+function currentSnapshot(): ViewSnapshot {
+  return deepClone({
     filters: { ...filters },
     sorts: [...sorts.value],
     pageSize: pageSize.value,
   })
+}
+
+/** 保存当前列表状态为命名方案：同名的覆盖它的快照，并成为当前视图 */
+function saveView(name: string) {
+  const trimmed = name.trim()
+  const existing = viewManager.views.value.find(view => view.name === trimmed)
+  if (existing)
+    viewManager.updateView(existing.code, currentSnapshot())
+  const code = existing?.code ?? viewManager.addView(trimmed, currentSnapshot()).code
+  viewManager.applyView(code)
+}
+
+/** 把快照落到表格状态（不查询） */
+function restoreSnapshot(snapshot: ViewSnapshot) {
+  // 置 null 而非 delete：保持搜索控件受控，避免控件回退到自己的内部值而残留旧选择（同 reset）
+  for (const key of Object.keys(filters)) {
+    filters[key] = null
+  }
+  Object.assign(filters, deepClone(snapshot.filters))
+  sorts.value = snapshot.sorts
+    ? [...snapshot.sorts]
+    : []
+  if (snapshot.pageSize) {
+    pageSize.value = snapshot.pageSize
+  }
 }
 
 /** 应用方案：落地快照到表格状态并刷新 */
@@ -201,17 +244,7 @@ function applyView(code: string) {
   if (!snapshot) {
     return
   }
-  // 置 null 而非 delete：保持搜索控件受控，避免控件回退到自己的内部值而残留旧选择（同 reset）
-  for (const key of Object.keys(filters)) {
-    filters[key] = null
-  }
-  Object.assign(filters, snapshot.filters)
-  sorts.value = snapshot.sorts
-    ? [...snapshot.sorts]
-    : []
-  if (snapshot.pageSize) {
-    pageSize.value = snapshot.pageSize
-  }
+  restoreSnapshot(snapshot)
   search()
 }
 
@@ -264,44 +297,16 @@ function visibleRowActions(row: Row): ActionSchema<Row>[] {
 }
 
 function renderRowActions(row: Row) {
-  const actions = visibleRowActions(row)
-  const collection: MenuNode[] = actions.map(a => ({
-    value: a.key,
-    label: a.title,
+  const actions = visibleRowActions(row).map(a => ({
+    key: a.key,
+    title: a.title,
+    icon: a.icon,
+    tone: a.tone,
     disabled: a.disabled
       ? a.disabled(row)
       : false,
-    tone: actionMenuTone(a.tone),
   }))
-  if (collection.length === 0) {
-    return h('span', { class: 'text-foreground/30' }, '-')
-  }
-  const itemPrefix = actionMenuPrefix(actions)
-  return h(
-    XhMenuRoot,
-    {
-      collection,
-      // 借用下面那颗按钮当触发器。不借的话菜单根会自己包一颗裸 button，
-      // 而 menu 皮肤没有 trigger 这一部件，露出的是浏览器默认按钮样式
-      triggerAsChild: true,
-      // 按落定那一侧的可用高度铺开：组件库缺省的上限是 20rem，本应用根字号 14px 下只有 280px，八项就露不全
-      fitAvailableHeight: true,
-      onItemSelect: (details: { value: string }) => dispatchAction(details.value, { key: details.value, scope: 'row', row }),
-    },
-    {
-      trigger: () => h(
-        XhButton,
-        { variant: 'outline', size: 'sm' },
-        () => [
-          t('component.schema_page.more'),
-          h(Icon, { icon: 'lucide:chevron-down' }),
-        ],
-      ),
-      ...(itemPrefix
-        ? { 'item-prefix': itemPrefix }
-        : {}),
-    },
-  )
+  return renderRowActionMenu(actions, t('component.schema_page.more'), key => dispatchAction(key, { key, scope: 'row', row }))
 }
 
 /** 派发操作：声明了 confirm 的先二次确认再上抛，页面不必各自写确认框 */
@@ -498,20 +503,38 @@ const appContext = useAppContext()
 const canSubmitExport = computed(() => !!props.schema.resource.export)
 const submittingExport = ref(false)
 
+/** 导出中心的文件格式（与 exportTaskApi 的 format 同值） */
+const EXPORT_FORMATS = [
+  { format: 0, group: 'csv', label: 'component.schema_page.export_group_csv' },
+  { format: 1, group: 'xlsx', label: 'component.schema_page.export_group_xlsx' },
+] as const
+
+/** 导出中心的范围：0 当前页 / 1 查询结果 / 2 全部；一次返回整份的列表只有「全部」 */
+const exportScopes = computed(() => props.schema.resource.export?.wholeList
+  ? [
+      { scope: 2, label: 'component.schema_page.export_all' },
+    ]
+  : [
+      { scope: 1, label: 'component.schema_page.export_results' },
+      { scope: 0, label: 'component.schema_page.export_current_page' },
+      { scope: 2, label: 'component.schema_page.export_all' },
+    ])
+
+/** 菜单值 center:<范围>:<格式> */
 const exportMenuOptions = computed<MenuNode[]>(() => [
-  {
-    value: 'center:1',
-    label: t('component.schema_page.export_results'),
-  },
-  {
-    value: 'center:0',
-    label: t('component.schema_page.export_current_page'),
-  },
-  {
-    value: 'center:2',
-    label: t('component.schema_page.export_all'),
-  },
-  // 本地 CSV 与三档「提交到导出中心」不是一类事，条前画一条分隔线
+  // 每种格式一组、组内各档范围，组与组之间画分隔线
+  ...EXPORT_FORMATS.flatMap(({ format, group, label }, index) => exportScopes.value.map((item, position) => ({
+    value: `center:${item.scope}:${format}`,
+    label: t(item.label),
+    group,
+    ...(position === 0
+      ? {
+          groupLabel: t(label),
+          separatorBefore: index > 0,
+        }
+      : {}),
+  }))),
+  // 本地 CSV 与提交到导出中心不是一类事，条前画一条分隔线
   {
     value: 'local',
     label: t('component.schema_page.export_csv_local'),
@@ -519,10 +542,11 @@ const exportMenuOptions = computed<MenuNode[]>(() => [
   },
 ])
 
-/** 导出列定义：键/标题 + 枚举/字典 valueMap（原始值 → label，供服务端渲染） */
+/** 导出列定义：响应里的取值路径/标题 + 枚举/字典 valueMap（原始值 → label，供服务端渲染）；浏览器里算出来、没有路径的字段不导 */
 function buildExportColumns() {
-  return effectiveExportFields.value.map((field) => {
-    const column: { key: string, title: string, valueMap?: Record<string, string> } = { key: field.key, title: field.title }
+  const paths = props.schema.resource.export?.columnPaths ?? {}
+  return effectiveExportFields.value.filter(field => paths[field.key] !== null).map((field) => {
+    const column: { key: string, title: string, valueMap?: Record<string, string> } = { key: paths[field.key] ?? field.key, title: field.title }
     if (field.options?.length) {
       column.valueMap = Object.fromEntries(field.options.map(option => [
         String(option.value),
@@ -533,8 +557,8 @@ function buildExportColumns() {
   })
 }
 
-/** 提交导出任务到导出中心（scope：0 当前页 / 1 查询结果 / 2 全部） */
-async function submitExport(scope: number) {
+/** 提交导出任务到导出中心（scope：0 当前页 / 1 查询结果 / 2 全部；format：0 CSV / 1 XLSX） */
+async function submitExport(scope: number, format: number) {
   const cfg = props.schema.resource.export
   if (!cfg) {
     return
@@ -556,7 +580,7 @@ async function submitExport(scope: number) {
     await appContext.apis.exportTaskApi.submit({
       businessType: cfg.businessType,
       scope,
-      format: 0,
+      format,
       querySnapshot: JSON.stringify(query),
       columns: buildExportColumns(),
     })
@@ -578,18 +602,21 @@ function onExportSelect(key: string) {
     return
   }
   if (key.startsWith('center:')) {
-    void submitExport(Number(key.slice('center:'.length)))
+    const [, scope, format] = key.split(':')
+    void submitExport(Number(scope), Number(format))
   }
 }
 
 /** 导出按钮权限门控（严格）：仅在页面声明了 exportPermission 且当前用户拥有该权限时才显示导出 */
 const canExportPermitted = computed(() => !!props.schema.exportPermission && hasPermission(props.schema.exportPermission))
-/** 导入按钮权限门控：声明了 importPermission 则需有权限才显示（导入仅在 resource.create + importable 时存在） */
+/** 导入按钮权限门控：声明了 importPermission 则需有权限才显示（导入仅在有导入字段、resource.create 或 importMany 时存在） */
 const canImportPermitted = computed(() => !props.schema.importPermission || hasPermission(props.schema.importPermission))
 
-/** 导入：字段含 importable 且 resource.create 存在 + 导入权限通过时，工具栏出现内置导入按钮 */
+/** 导入：有导入字段（显式的 importFields 或 importable 字段）、resource.create 或 importMany 存在、导入权限通过时，工具栏出现内置导入按钮 */
 const importFields = computed(() => toImportFields(resolvedSchema.value, hasPermission))
-const canImport = computed(() => importFields.value.length > 0 && !!props.schema.resource.create && canImportPermitted.value)
+const canImport = computed(() => importFields.value.length > 0
+  && (!!props.schema.resource.create || !!props.schema.resource.importMany)
+  && canImportPermitted.value)
 const importVisible = ref(false)
 
 /** 导入完毕：有成功行则刷新列表 */
@@ -601,6 +628,15 @@ function onImportFinished(summary: { total: number, success: number, failed: num
 
 onMounted(async () => {
   void dictionaries.resolve()
+  // 首次加载用的排序：设了默认视图的按视图，否则按默认排序；开着同步时等后端的表格设置与视图都回来（同一条记录，不多等一趟）再定
+  await Promise.all([viewManager.settled, settings.settled])
+  sorts.value = [...settings.defaultSorts.value]
+  const preferred = viewManager.views.value.find(view => view.isDefault)
+  const snapshot = preferred
+    ? viewManager.applyView(preferred.code)
+    : undefined
+  if (snapshot)
+    restoreSnapshot(snapshot)
   await table.load()
   firstLoaded.value = true
 })
@@ -628,7 +664,7 @@ defineExpose({
   filters,
   // 当前页数据：主从页据此同步「当前行」（选中项被过滤掉时改选首条）
   rows,
-  // 搜索方案接口（无内置 UI，供页面自定义方案入口调用）
+  // 条件预设（搜索区有内置入口，页面也可以自己调）
   views: viewManager.views,
   activeViewCode: viewManager.activeCode,
   saveView,
@@ -662,7 +698,7 @@ const skeletonColumns = computed(() => {
   if (renderExpand.value) {
     prefix.push({
       key: '__expand__',
-      width: '40px',
+      width: `${PREFIX_COL_W}px`,
       control: true,
       fill: '',
     })
@@ -670,7 +706,7 @@ const skeletonColumns = computed(() => {
   if (settings.selectable.value) {
     prefix.push({
       key: '__select__',
-      width: '40px',
+      width: `${PREFIX_COL_W}px`,
       control: true,
       fill: '',
     })
@@ -678,7 +714,7 @@ const skeletonColumns = computed(() => {
   if (settings.showIndex.value) {
     prefix.push({
       key: '__index__',
-      width: '60px',
+      width: `${indexColWidth(Boolean(props.schema.tree))}px`,
       control: false,
       fill: '40%',
     })
@@ -714,7 +750,7 @@ const skeletonColumns = computed(() => {
             :advanced-fields="advancedFields"
             :common-fields="searchFields"
             :model="filters"
-            @reset="reset"
+            @reset="resetSearch"
             @search="search"
           >
             <template #settings>
@@ -725,6 +761,16 @@ const skeletonColumns = computed(() => {
                 @toggle-pin="searchSettings.togglePin"
                 @toggle-visible="searchSettings.toggleVisible"
                 @save="onSaveSearchSettings"
+              />
+              <SchemaViewMenu
+                :views="viewManager.views.value"
+                :active-code="viewManager.activeCode.value"
+                :fields="readableFields"
+                :current="currentConditions"
+                @apply="applyView"
+                @save="saveView"
+                @set-default="viewManager.setDefault"
+                @remove="viewManager.removeView"
               />
             </template>
           </SchemaSearchPanel>
@@ -757,14 +803,16 @@ const skeletonColumns = computed(() => {
             <!-- 导出按钮：仅在页面声明 exportPermission 且用户有该权限时显示（精准门控）；
                  已登记导出 Provider 的页面额外提供「提交到导出中心」异步入口，否则本地同步 CSV -->
             <template v-if="effectiveExportFields.length && canExportPermitted">
+              <!-- 两种格式各三档再加本地导出，超过组件库缺省的 20rem 上限：按落定那一侧的可用高度铺开 -->
               <XhMenuRoot
                 v-if="canSubmitExport"
                 trigger-as-child
+                fit-available-height
                 :collection="exportMenuOptions"
                 @item-select="(details: { value: string }) => onExportSelect(details.value)"
               >
                 <template #trigger>
-                  <XhButton class="x-icon-btn" variant="ghost" size="sm" icon-only :aria-label="t('component.schema_page.export_csv')">
+                  <XhButton class="x-icon-btn" variant="ghost" size="sm" icon-only :aria-label="t('component.schema_page.export_menu')">
                     <Icon icon="lucide:download" />
                   </XhButton>
                 </template>
@@ -823,7 +871,7 @@ const skeletonColumns = computed(() => {
                 class="xh-skel-cell"
                 :style="col.width ? { flex: `0 0 ${col.width}` } : { flex: '1 1 0' }"
               >
-                <XhSkeletonItem v-if="!col.control" class="xh-skel-bar" style="inline-size: 52%; block-size: 13px" />
+                <XhSkeletonItem v-if="!col.control" class="xh-skel-bar h-3.5" style="inline-size: 52%" />
               </div>
             </div>
             <div
@@ -838,8 +886,8 @@ const skeletonColumns = computed(() => {
                 class="xh-skel-cell"
                 :style="col.width ? { flex: `0 0 ${col.width}` } : { flex: '1 1 0' }"
               >
-                <XhSkeletonItem v-if="col.control" class="xh-skel-bar xh-skel-bar--square" style="inline-size: 16px; block-size: 16px" />
-                <XhSkeletonItem v-else class="xh-skel-bar" :style="{ inlineSize: col.fill, blockSize: '15px' }" />
+                <XhSkeletonItem v-if="col.control" class="xh-skel-bar xh-skel-bar--square size-4.5" />
+                <XhSkeletonItem v-else class="xh-skel-bar h-4.5" :style="{ inlineSize: col.fill }" />
               </div>
             </div>
           </XhSkeletonRoot>
@@ -935,12 +983,18 @@ const skeletonColumns = computed(() => {
     <SchemaImportDialog
       v-if="canImport"
       v-model:show="importVisible"
-      :create="schema.resource.create!"
+      :create="schema.resource.create"
+      :import-many="schema.resource.importMany"
+      :ready="schema.importReady"
       :fields="importFields"
       :page-code="schema.pageCode"
       :resource-code="schema.resourceCode"
       @finished="onImportFinished"
-    />
+    >
+      <template v-if="$slots['import-options']" #options>
+        <slot name="import-options" />
+      </template>
+    </SchemaImportDialog>
 
     <!-- 默认插槽：承载页面自有弹窗/抽屉 -->
     <slot :reload="reload" />

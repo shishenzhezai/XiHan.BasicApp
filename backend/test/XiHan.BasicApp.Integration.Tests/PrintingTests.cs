@@ -27,7 +27,7 @@ public sealed class PrintingTests : IDisposable
     private const string User = "printing-user";
     private const string Reader = "printing-reader";
 
-    private readonly SqliteDatabase _database = new();
+    private readonly TestDatabase _database = new();
 
     public void Dispose() => _database.Dispose();
 
@@ -41,10 +41,10 @@ public sealed class PrintingTests : IDisposable
         var server = await BasicAppTestServer.StartAsync(_database.ConnectionString, settings: settings);
         await server.SeedDefaultsAsync();
         await server.SeedAsync([], [
-            .. PrintingPermissions.All.Select(static p => new PermissionGrant(GrantSubject.ForRole(Admin), p.Code)),
-            .. PrintingPermissions.All.Where(static p => p.Code != PrintingPermissions.PrintTemplatesGlobalManage).Select(static p => new PermissionGrant(GrantSubject.ForRole(Writer), p.Code)),
-            new PermissionGrant(GrantSubject.ForRole(User), PrintingPermissions.PrintTemplatesUse),
-            new PermissionGrant(GrantSubject.ForRole(Reader), PrintingPermissions.PrintTemplatesRead),
+            .. PrintingPermissions.All.SelectMany(static p => TestGrants.BothSides(GrantSubject.ForRole(Admin), p.Code)),
+            .. PrintingPermissions.All.Where(static p => p.Code != PrintingPermissions.PrintTemplatesGlobalManage).SelectMany(static p => TestGrants.BothSides(GrantSubject.ForRole(Writer), p.Code)),
+            TestGrants.AnyTenant(GrantSubject.ForRole(User), PrintingPermissions.PrintTemplatesUse),
+            TestGrants.AnyTenant(GrantSubject.ForRole(Reader), PrintingPermissions.PrintTemplatesRead),
         ]);
         return server;
     }
@@ -248,7 +248,7 @@ public sealed class PrintingTests : IDisposable
             var items = source.GetProperty("fields").EnumerateArray().Single(static f => f.GetProperty("key").GetString() == "items");
             Assert.Equal("table", items.GetProperty("kind").GetString());
             Assert.Equal(4, items.GetProperty("columns").GetArrayLength());
-            Assert.Equal(JsonValueKind.Object, JsonDocument.Parse(source.GetProperty("sampleDataJson").GetString()!).RootElement.ValueKind);
+            Assert.Equal(JsonValueKind.Object, JsonElement.Parse(source.GetProperty("sampleDataJson").GetString()!).ValueKind);
         }
 
         var (guest, guestBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Get, "/api/print-data-sources", token: TestTokens.Issue("ivy", "acme", "guest")));

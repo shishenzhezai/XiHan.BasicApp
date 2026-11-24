@@ -14,15 +14,17 @@ import { computed, reactive, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { deleteConfirmText, Icon, renderTag, SchemaPage, statusConfirmText, XCombobox, XDatePicker, XEditModal, XFieldLabel, XInput, XNumberInput, XSelect } from '~/components'
 import { toast } from '~/composables'
-import { NOT_SUPPORT_MEMBER_FILTER } from '~/constants'
+import { NOT_SUPPORT_MEMBER_FILTER, sideUserFilters } from '~/constants'
 import { constraintRules as constraintRulesApi, permissions as permissionsApi, policies as policiesApi, roles as rolesApi, users as usersApi } from '~/contracts'
 import { ApiError } from '~/request'
+import { useAuthStore } from '~/stores'
 import { formatDate } from '~/utils'
 import { findIncomplete, incompleteMessage, toConditions, toGroups } from '../policies/access-policy'
 import AccessPolicyConditionEditor from '../policies/components/AccessPolicyConditionEditor.vue'
 import { describeCondition } from '../roles/condition-labels'
 import {
   actionLabel,
+  actionsOf,
   actionTone,
   CONSTRAINT_ACTIONS,
   CONSTRAINT_STATUSES,
@@ -45,6 +47,7 @@ import {
 defineOptions({ name: 'AccessConstraintRulesView' })
 
 const { t } = useI18n()
+const auth = useAuthStore()
 const resource = constraintRuleResource()
 
 /** 编辑弹窗的保存钮靠这个 id 关联到表单，点它才会走整表提交 */
@@ -365,6 +368,7 @@ const modalTitle = computed(() => (form.id
   ? t('access.constraint_rules.edit_title')
   : t('access.constraint_rules.create_title')))
 const formTargetTypeOptions = computed(() => targetTypeOptions.value.filter(option => targetTypesOf(form.type).includes(option.value as ConstraintTargetType)))
+const formActionOptions = computed(() => actionOptions.value.filter(option => actionsOf(form.type).includes(option.value as ConstraintViolationAction)))
 
 async function ensureCatalog(): Promise<boolean> {
   if (catalog.value.length > 0)
@@ -431,11 +435,13 @@ async function openEdit(row: ConstraintRuleRow) {
   }
 }
 
-/** 换约束类型：目标类型不再适用即换成第一个可用的；换成条件类先取属性目录 */
+/** 换约束类型：目标类型、处理方式不再适用即换成第一个可用的；换成条件类先取属性目录 */
 async function changeType(value: unknown) {
   form.type = value as ConstraintType
   if (!targetTypesOf(form.type).includes(form.targetType))
     changeTargetType(targetTypesOf(form.type)[0]!)
+  if (!actionsOf(form.type).includes(form.violationAction))
+    form.violationAction = actionsOf(form.type)[0]!
   if (form.type === 'Condition')
     await ensureCatalog()
 }
@@ -559,7 +565,10 @@ async function searchTargets(keyword = '') {
       case 'User': {
         const page = await usersApi.list({
           page: { index: 1, size: 50 },
-          filters: [NOT_SUPPORT_MEMBER_FILTER],
+          filters: [
+            ...sideUserFilters(auth.tenantId === null),
+            NOT_SUPPORT_MEMBER_FILTER,
+          ],
           sorts: [],
           keyword: kw,
         })
@@ -619,7 +628,7 @@ async function removeRow(row: ConstraintRuleRow) {
   <SchemaPage ref="schemaPageRef" :schema="schema" @action="onAction">
     <!-- 详情 -->
     <XhDrawerRoot v-model:open="detailVisible" side="right">
-      <XhDrawerContent style="--xh-drawer-size: 820px">
+      <XhDrawerContent class="w-4xl">
         <XhDrawerHeader>
           <XhDrawerTitle>{{ detail?.name }}</XhDrawerTitle>
         </XhDrawerHeader>
@@ -702,7 +711,7 @@ async function removeRow(row: ConstraintRuleRow) {
     </XhDrawerRoot>
 
     <!-- 新建 / 编辑 -->
-    <XEditModal v-model:show="modalVisible" :title="modalTitle" :loading="submitting" :form-id="editFormId" width="1080px">
+    <XEditModal v-model:show="modalVisible" :title="modalTitle" :loading="submitting" :form-id="editFormId" width="7xl">
       <XhFormRoot :id="editFormId" class="xh-edit-form-grid" data-testid="constraint-rule-form" @submit="onSubmit">
         <XhFieldRoot required>
           <XhFieldLabel>{{ t('access.constraint_rules.fields.code') }}</XhFieldLabel>
@@ -731,9 +740,11 @@ async function removeRow(row: ConstraintRuleRow) {
           </XhFieldControl>
         </XhFieldRoot>
         <XhFieldRoot>
-          <XhFieldLabel>{{ t('access.constraint_rules.fields.violation_action') }}</XhFieldLabel>
+          <XFieldLabel :help="t('access.constraint_rules.hint_violation_action')">
+            {{ t('access.constraint_rules.fields.violation_action') }}
+          </XFieldLabel>
           <XhFieldControl>
-            <XSelect v-model:value="form.violationAction" name="violationAction" :options="actionOptions" />
+            <XSelect v-model:value="form.violationAction" name="violationAction" :options="formActionOptions" />
           </XhFieldControl>
         </XhFieldRoot>
         <XhFieldRoot v-if="usesMaxAllowed(form.type)">

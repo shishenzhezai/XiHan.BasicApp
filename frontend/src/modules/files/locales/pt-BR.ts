@@ -6,6 +6,7 @@
 // Arquivo de textos: o conjunto de chaves deve coincidir exatamente com en-US.ts (verificado por scripts/check-i18n.mjs).
 export default {
   files: {
+    download_unavailable: 'Não é possível baixar o arquivo agora. Ele pode ter sido excluído ou o armazenamento está indisponível.',
     library: {
       title: 'Gerenciamento de arquivos',
       kinds: {
@@ -140,6 +141,16 @@ export default {
         load_failed: 'Falha ao carregar as cópias de armazenamento',
         primary_tag: 'Principal',
         confirm_toggle: 'Confirmar a ação "{action}" nesta cópia?',
+        copy: 'Copiar para armazenamento',
+        copy_dialog: {
+          title: 'Copiar - {name}',
+          target: 'Configuração de destino',
+          description: 'A cópia principal é lida, conferida e gravada na configuração de armazenamento escolhida. Depois, definir a nova cópia como principal move o arquivo para lá.',
+          placeholder: 'Selecione uma configuração de armazenamento',
+          option: '{name} ({type})',
+          empty: 'Nenhuma configuração para copiar: todas as configurações ativas deste lado já têm uma cópia do arquivo.',
+          confirm: 'Copiar',
+        },
         columns: {
           storage_type: 'Tipo de armazenamento',
           storage_config: 'Configuração de armazenamento',
@@ -184,6 +195,9 @@ export default {
         verify_failed: 'Falha ao verificar a cópia',
         storage_status_updated: 'Status da cópia atualizado',
         storage_status_failed: 'Falha ao atualizar o status da cópia',
+        copied: 'Copiado para {name}',
+        copy_failed: 'Falha ao copiar',
+        copy_options_failed: 'Falha ao carregar as configurações de armazenamento',
       },
     },
     storage_configs: {
@@ -287,15 +301,6 @@ export default {
         current_page: 'Página atual',
         search_result: 'Resultados da busca',
         all: 'Tudo',
-      },
-      business_types: {
-        users: 'Usuários',
-        operation_logs: 'Registros de operações',
-        access_logs: 'Registros de acesso',
-        login_logs: 'Registros de login',
-        exception_logs: 'Registros de exceções',
-        diff_logs: 'Registros de alteração de dados',
-        open_api_logs: 'Registros de API aberta',
       },
       fields: {
         keyword: 'Palavra-chave',

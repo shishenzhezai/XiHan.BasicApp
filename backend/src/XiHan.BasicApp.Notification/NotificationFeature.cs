@@ -4,6 +4,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using XiHan.BasicApp.Contracts.Settings;
 using XiHan.BasicApp.Contracts;
 using XiHan.BasicApp.Contracts.Caching;
 using XiHan.BasicApp.Contracts.Notification;
@@ -13,6 +14,7 @@ using XiHan.BasicApp.Contracts.Workbench;
 using XiHan.BasicApp.Notification.Domain.Services;
 using XiHan.BasicApp.Notification.Infrastructure;
 using XiHan.BasicApp.Notification.Infrastructure.Telegram;
+using XiHan.BasicApp.Notification.Jobs;
 using XiHan.BasicApp.Notification.Middleware;
 using XiHan.BasicApp.Notification.Queries;
 using XiHan.BasicApp.Notification.Seeds;
@@ -29,6 +31,8 @@ using XiHan.Framework.Persistence.Abstractions;
 using XiHan.Framework.Persistence.Abstractions.UnitOfWork;
 using XiHan.Framework.Primitives;
 using XiHan.Framework.Primitives.Manifests;
+using XiHan.Framework.Scheduling.Abstractions;
+using XiHan.Framework.Scheduling.Abstractions.Jobs;
 using XiHan.Framework.Security.Abstractions;
 
 namespace XiHan.BasicApp.Notification;
@@ -56,7 +60,7 @@ public sealed class NotificationFeature : IHostedFeature, IDisposable
         Package = "XiHan.BasicApp.Notification",
         Version = AppInfo.Version,
         Primitives = 1,
-        Stability = Stability.Preview,
+        Stability = Stability.Stable,
         Kind = ManifestKind.Capability,
         Provides = [new CapabilityDeclaration(NotificationCapabilities.Notification, NotificationCapabilities.Version)],
         Requires =
@@ -67,10 +71,11 @@ public sealed class NotificationFeature : IHostedFeature, IDisposable
             new CapabilityRequirement(MultiTenancyCapabilities.Context, MultiTenancyCapabilities.Version),
             new CapabilityRequirement(RuntimeCapabilities.Runtime, RuntimeCapabilities.Version),
             new CapabilityRequirement(CachingCapabilities.Distributed, CachingCapabilities.Version),
+            new CapabilityRequirement(SchedulingCapabilities.Jobs, SchedulingCapabilities.Version),
         ],
         Contributes = new Contributions
         {
-            Pipeline = [new PipelineContribution(typeof(PublishProgressMiddleware).FullName!, PipelineStage.Transaction, Before: [typeof(UnitOfWorkMiddleware).FullName!])],
+            Pipeline = [new PipelineContribution(typeof(PublishProgressMiddleware).FullName!, PipelineStage.Transaction) { Before = [typeof(UnitOfWorkMiddleware).FullName!] }],
             Permissions = NotificationPermissions.All.Select(static p => p.Code).ToList(),
         },
         Entry = typeof(NotificationFeature).FullName,
@@ -96,6 +101,7 @@ public sealed class NotificationFeature : IHostedFeature, IDisposable
         }
 
         context.Services.AddScoped<MessageTemplateService>();
+        context.Services.AddSingleton<MessageTemplateEntries>();
         context.Services.AddScoped<ChannelConfigService>();
         context.Services.AddScoped<MessageRecordService>();
         context.Services.AddScoped<MessagingQueries>();
@@ -103,6 +109,7 @@ public sealed class NotificationFeature : IHostedFeature, IDisposable
         context.Services.AddScoped<IInboxDelivery, InboxDelivery>();
         context.Services.AddScoped<BotConfigService>();
         context.Services.AddScoped<TelegramBotService>();
+        context.Services.AddScoped<MessageBrand>();
         context.Services.AddScoped<BotBroadcaster>();
         context.Services.AddSingleton<MessageDispatchSignal>();
         context.Services.AddScoped<IMessageSender, MessageSender>();
@@ -134,6 +141,8 @@ public sealed class NotificationFeature : IHostedFeature, IDisposable
         // 缓存管理只开放登记过的命名空间
         context.Services.AddCacheNamespace("notification", editable: true);
         context.Services.AddPageCatalog("notification", NotificationPages.All);
+        context.Services.AddConfigCatalog("notification", [TelegramSettings.Config, TelegramSettings.SecretConfig, MessageRetentionJob.RetentionDaysConfig]);
+        context.Services.AddJob<MessageRetentionJob>(new JobName(MessageRetentionJob.Name), MessageRetentionJob.Schedule);
         foreach (var permission in NotificationPermissions.All)
         {
             context.AddPermission(permission.ToDefinition());

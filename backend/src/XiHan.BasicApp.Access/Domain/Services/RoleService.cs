@@ -46,7 +46,7 @@ public sealed class RoleService(IRepository<SysRole, Guid> roles)
     }
 
     /// <summary>
-    /// 角色授予行的租户列：平台角色是全局行（<see langword="null"/>），租户角色是该租户
+    /// 角色授予行的租户列：平台角色是平台授予（<see langword="null"/>），租户角色是该租户
     /// </summary>
     public static string? GrantTenantOf(SysRole role)
     {
@@ -73,6 +73,20 @@ public sealed class RoleService(IRepository<SysRole, Guid> roles)
     {
         var rows = await roles.ListAsync(EntityQuery.All<SysRole>().Where(new Specification<SysRole>(r => r.OwnerTenantId == owner && r.Code == code)).Page(0, 1), cancellationToken).ConfigureAwait(false);
         return rows.Count == 0 ? Maybe.None<SysRole>() : Maybe.Some(rows[0]);
+    }
+
+    /// <summary>
+    /// 作用侧内按角色码批量找角色
+    /// </summary>
+    public async Task<IReadOnlyList<SysRole>> FindByCodesAsync(string owner, IReadOnlyCollection<string> codes, CancellationToken cancellationToken)
+    {
+        if (codes.Count == 0)
+        {
+            return [];
+        }
+
+        var wanted = codes.ToList();
+        return await roles.ListAsync(EntityQuery.All<SysRole>().Where(new Specification<SysRole>(r => r.OwnerTenantId == owner && wanted.Contains(r.Code))), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

@@ -113,8 +113,8 @@
   "telegram_bots.delete.description": "Elimina bots de Telegram en lote.",
   "notification.notification.not_found": "La notificación {id} no existe.",
   "notification.inbox.not_found": "La entrada {id} no existe en la bandeja.",
-  "notification.notification.published": "La notificación {id} ya está publicada y no se puede cambiar ni volver a publicar.",
-  "notification.notification.not_published": "La notificación {id} aún no se ha publicado.",
+  "notification.notification.published": "La notificación {title} ya está publicada y no se puede cambiar ni volver a publicar.",
+  "notification.notification.not_published": "La notificación {title} aún no se ha publicado.",
   "notification.target.required": "Elija al menos un destino cuando el destino de entrega es {targetType}.",
   "notification.target.department_platform": "El lado de la plataforma no tiene departamentos; allí no se puede enviar por departamento.",
   "notification.window.invalid": "La caducidad debe ser posterior al inicio.",
@@ -129,7 +129,7 @@
   "notification.bot_config.webhook_invalid": "La dirección del webhook {url} debe ser una dirección https oficial del proveedor elegido.",
   "notification.bot_config.webhook_unreadable": "No se puede descifrar la dirección del webhook del bot '{code}'; puede que hayan cambiado las claves de protección de datos o que sea un valor antiguo sin cifrar. Vuelve a introducir la dirección completa.",
   "notification.template.not_found": "La plantilla de mensaje {id} no existe.",
-  "notification.template.other_side": "La plantilla de mensaje {id} pertenece a la plataforma y se mantiene allí; un inquilino que necesite otro contenido crea una plantilla con el mismo código para sustituirla.",
+  "notification.template.other_side": "La plantilla de mensaje {name} pertenece a la plataforma y se mantiene allí; un inquilino que necesite otro contenido crea una plantilla con el mismo código para sustituirla.",
   "notification.email_config.not_found": "La configuración de correo {id} no existe.",
   "notification.sms_config.not_found": "La configuración de SMS {id} no existe.",
   "notification.email.not_found": "El registro de envío de correo {id} no existe.",
@@ -237,5 +237,8 @@
   "permissions.notification.sms.resend.name": "Reenviar SMS",
   "permissions.notification.sms.resend.description": "Reenviar SMS fallidos, cancelados o enviados, y cancelar los que están en cola.",
   "permissions.notification.sms.delete.name": "Eliminar registros de envío de SMS",
-  "permissions.notification.sms.delete.description": "Eliminar registros de envío de SMS del lado del llamante."
+  "permissions.notification.sms.delete.description": "Eliminar registros de envío de SMS del lado del llamante.",
+  "notification.retention.invalid": "El valor {value} del parámetro del sistema notification.retention-days no es válido: use un entero de 1 a 3650.",
+  "jobs.notification.messages.cleanup.title": "Limpiar registros de mensajes",
+  "jobs.notification.messages.cleanup.description": "Elimina los registros de envío terminados de correos, SMS y mensajes de bot, las auditorías de salida de Telegram y las notificaciones internas enviadas por el sistema (tareas de flujo, avisos de seguridad de la cuenta, etc.) con sus entradas de bandeja, anteriores al periodo de retención (parámetro de plataforma notification.retention-days, 180 días por defecto); los mensajes en cola y en envío se conservan, y los avisos enviados por administradores no se eliminan."
 }

@@ -36,7 +36,7 @@ namespace XiHan.BasicApp.Identity.Operations.Auth;
 /// <param name="clock">时间源</param>
 /// <param name="tenants">框架租户目录</param>
 /// <param name="guards">登录守卫（认证失败计数；签发前的判定在 <see cref="LoginSessions"/>）</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http)]
+[Operation(Id, Expose = Expose.Http)]
 public sealed class VerifyTwoFactor(
     IRepository<SysUser, Guid> users,
     UserAccountService accounts,
@@ -160,6 +160,6 @@ public sealed class VerifyTwoFactor(
         }
 
         await tickets.RevokeAsync(request.Ticket, context.CancellationToken).ConfigureAwait(false);
-        return await logins.StartAsync(user, security, ticket.TenantId, tenantName, log, context, ticket.ByPassword).ConfigureAwait(false);
+        return await logins.StartAsync(user, security, ticket.TenantId, tenantName, request.DeviceId, log, context, ticket.ByPassword).ConfigureAwait(false);
     }
 }

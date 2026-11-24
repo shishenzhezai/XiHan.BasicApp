@@ -22,7 +22,7 @@ import type {
   VerificationCodeResult,
 } from './auth'
 import type { NotificationContentFormat, NotificationPriority, NotificationStatus, NotificationType, TenantMemberType } from './enums'
-import type { ApiCallSettings, ApiCredentialItem, ApiCredentialSecret, ChangeEmailParams, ChangePasswordParams, ChangePhoneParams, ChangeUserNameParams, ExternalLoginItem, LoginLogPage, MyOAuthAppCreateInput, MyOAuthAppItem, MyOAuthAppSecret, MyOAuthAppUpdateInput, NotificationPreference, OAuthConsentItem, TwoFactorSetupResult, UpdateProfileParams, UserActivity, UserProfile, UserSessionItem } from './profile'
+import type { ApiCallSettings, ApiCredentialItem, ApiCredentialSecret, ChangeEmailParams, ChangePasswordParams, ChangePhoneParams, ChangeUserNameParams, ExternalLoginItem, LoginLogPage, MyOAuthAppCreateInput, MyOAuthAppItem, MyOAuthAppSecret, MyOAuthAppUpdateInput, NotificationPreference, OAuthConsentItem, PasskeyItem, TwoFactorSetupResult, UpdateProfileParams, UserActivity, UserProfile, UserSessionItem } from './profile'
 /**
  * 租户切换器条目（`tenants.mine` 的投影）：控制中心按它画卡片，个人中心「我的租户」按它列表
  * 注册地租户 `isHome`（没有成员类型），成员租户带 `memberType`（Member 普通成员 / Support 运维支持）；
@@ -154,6 +154,14 @@ export interface AppContextApis {
   linkAccountApi: (ticket: string) => Promise<ExternalLoginItem>
   /** 解绑本人的一个第三方账号（按提供方类型），返回剩下的绑定 */
   unlinkAccountApi: (provider: string) => Promise<ExternalLoginItem[]>
+  /** 通行密钥（个人中心「账号安全」，登录方式开放了才出现）：本人登记的通行密钥，按登记时间排 */
+  getPasskeysApi: () => Promise<PasskeyItem[]>
+  /** 添加通行密钥：凭当前密码领创建选项，弹出浏览器创建，再交回后端登记；本人在浏览器里取消时抛 NotAllowedError */
+  addPasskeyApi: (input: { password: string, name?: string }) => Promise<PasskeyItem>
+  /** 改本人一个通行密钥的名字 */
+  renamePasskeyApi: (id: string, name: string) => Promise<PasskeyItem>
+  /** 删除本人的一个通行密钥，删除后立即不能用它登录 */
+  deletePasskeyApi: (id: string) => Promise<unknown>
   /** 登录设备（个人中心「登录设备」）：本人全部在线的会话（平台与各租户），当前会话在最前 */
   getSessionsApi: () => Promise<UserSessionItem[]>
   /** 下线本人的一个会话（当前会话不能这样下线，要走注销） */
@@ -206,8 +214,11 @@ export interface AppContextApis {
   }
   /** 由文件主键换取对象存储预签名访问 URL（头像）；文件服务接入前显式拒绝，头像退回首字母 */
   getFilePresignedUrlApi: (fileId: string) => Promise<string>
-  /** 文件引用上传（业务表单里的上传控件）：存进文件库，返回文件 ID 与原始文件名 */
-  uploadFileApi: (file: File) => Promise<{ id: string, originalName: string }>
+  /**
+   * 文件引用上传（业务表单里的上传控件）：存进文件库，返回文件 ID 与原始文件名
+   * 中断了可以续传的抛 `~/files` 的 `ResumableUploadError`，再传同一个文件只补缺的部分
+   */
+  uploadFileApi: (file: File, options?: { onProgress?: (percent: number) => void, signal?: AbortSignal }) => Promise<{ id: string, originalName: string }>
   /** 文件的原始文件名（回填文件引用时显示）；文件没有了或看不到即抛错 */
   getFileApi: (fileId: string) => Promise<{ originalName: string }>
   /** 时区目录（顶栏 / 个人中心共用） */

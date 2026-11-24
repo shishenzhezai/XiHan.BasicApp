@@ -1,7 +1,7 @@
 /**
  * 通用偏好切片（app/preferences）单元测试
  * 职责边界：语言、时区、五个后端同步开关（默认开启、设备本地维度）、Widget 显隐与位置（含旧开关键迁移）、
- * 快捷键、页脚版权等偏好的默认值、本地还原与落地；以及
+ * 快捷键、底栏等偏好的默认值、本地还原与落地；以及
  * 「locale ref 是 vue-i18n 的唯一入口」这条回归锚点
  */
 import { createPinia, setActivePinia } from 'pinia'
@@ -11,6 +11,7 @@ import {
   APP_TIMEZONE_KEY,
   CHECK_UPDATES_INTERVAL_KEY,
   DEFAULT_LOCALE,
+  FOOTER_SHOW_COPYRIGHT_KEY,
   LEGACY_SEARCH_ENABLED_KEY,
   LEGACY_WIDGET_FULLSCREEN_KEY,
   LEGACY_WIDGET_LANGUAGE_TOGGLE_KEY,
@@ -97,13 +98,14 @@ describe('默认值', () => {
     expect(store.appTimezone).toBe('Asia/Shanghai')
   })
 
-  it('五个后端同步开关默认全部开启', () => {
+  it('六个后端同步开关默认全部开启', () => {
     const store = freshStore()
 
     expect(store.preferenceSyncEnabled).toBe(true)
     expect(store.favoritesSyncEnabled).toBe(true)
     expect(store.searchSyncEnabled).toBe(true)
     expect(store.tableSyncEnabled).toBe(true)
+    expect(store.presetSyncEnabled).toBe(true)
     expect(store.widgetsSyncEnabled).toBe(true)
   })
 
@@ -131,21 +133,17 @@ describe('默认值', () => {
     expect(store.widgetFavorites).toBe(true)
     expect(store.widgetDynamicIsland).toBe(true)
     expect(store.notifySound).toBe(true)
+    expect(store.notifyDesktop).toBe(true)
     expect(store.widgetPreferencePosition).toBe('auto')
   })
 
-  it('页脚与版权默认：全部开启，署名 XiHanFun / 2016 起，ICP 为空', () => {
+  it('底栏各项默认全部开启（版权的文字在站点设置里）', () => {
     const store = freshStore()
 
     expect(store.footerEnable).toBe(true)
     expect(store.footerFixed).toBe(true)
     expect(store.footerShowDevInfo).toBe(true)
-    expect(store.copyrightEnable).toBe(true)
-    expect(store.copyrightName).toBe('XiHanFun')
-    expect(store.copyrightSite).toBe('https://www.xihanfun.com')
-    expect(store.copyrightDate).toBe('2016')
-    expect(store.copyrightIcp).toBe('')
-    expect(store.copyrightIcpUrl).toBe('')
+    expect(store.footerShowCopyright).toBe(true)
   })
 
   it('快捷键总开关与子项默认开启', () => {
@@ -264,19 +262,21 @@ describe('重置偏好', () => {
 })
 
 describe('setter 落地', () => {
-  it('五个同步开关可逐个关闭并落地本地', () => {
+  it('六个同步开关可逐个关闭并落地本地', () => {
     const store = freshStore()
 
     store.setPreferenceSyncEnabled(false)
     store.setFavoritesSyncEnabled(false)
     store.setSearchSyncEnabled(false)
     store.setTableSyncEnabled(false)
+    store.setPresetSyncEnabled(false)
     store.setWidgetsSyncEnabled(false)
 
     expect(store.preferenceSyncEnabled).toBe(false)
     expect(store.favoritesSyncEnabled).toBe(false)
     expect(store.searchSyncEnabled).toBe(false)
     expect(store.tableSyncEnabled).toBe(false)
+    expect(store.presetSyncEnabled).toBe(false)
     expect(store.widgetsSyncEnabled).toBe(false)
   })
 
@@ -312,6 +312,15 @@ describe('setter 落地', () => {
     ]).toEqual(Array.from<boolean>({ length: 7 }).fill(false))
   })
 
+  it('桌面通知缺省开，可关可开', () => {
+    const store = freshStore()
+
+    store.setNotifyDesktop(false)
+    expect(store.notifyDesktop).toBe(false)
+    store.setNotifyDesktop(true)
+    expect(store.notifyDesktop).toBe(true)
+  })
+
   it('五个工具的位置逐项可设，含隐藏', () => {
     const store = freshStore()
 
@@ -339,28 +348,19 @@ describe('setter 落地', () => {
     expect(localStorage.getItem(WIDGET_PREFERENCE_POSITION_KEY)).toBe(JSON.stringify('header'))
   })
 
-  it('页脚与版权文案可自定义，含中文与备案链接', () => {
+  it('底栏各项开关可改', () => {
     const store = freshStore()
 
     store.setFooterEnable(false)
     store.setFooterFixed(false)
     store.setFooterShowDevInfo(false)
-    store.setCopyrightEnable(false)
-    store.setCopyrightName('曦寒科技')
-    store.setCopyrightSite('https://example.com')
-    store.setCopyrightDate('2020')
-    store.setCopyrightIcp('京ICP备00000000号')
-    store.setCopyrightIcpUrl('https://beian.miit.gov.cn')
+    store.setFooterShowCopyright(false)
 
     expect(store.footerEnable).toBe(false)
     expect(store.footerFixed).toBe(false)
     expect(store.footerShowDevInfo).toBe(false)
-    expect(store.copyrightEnable).toBe(false)
-    expect(store.copyrightName).toBe('曦寒科技')
-    expect(store.copyrightSite).toBe('https://example.com')
-    expect(store.copyrightDate).toBe('2020')
-    expect(store.copyrightIcp).toBe('京ICP备00000000号')
-    expect(store.copyrightIcpUrl).toBe('https://beian.miit.gov.cn')
+    expect(store.footerShowCopyright).toBe(false)
+    expect(localStorage.getItem(FOOTER_SHOW_COPYRIGHT_KEY)).toBe('false')
   })
 
   it('快捷键总开关与四个子项互相独立', () => {

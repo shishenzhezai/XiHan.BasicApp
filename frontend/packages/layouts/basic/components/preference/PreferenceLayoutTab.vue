@@ -8,7 +8,7 @@ import type { useAppStore } from '~/stores'
 import { XhSwitch, XhToggleGroupItem, XhToggleGroupRoot } from '@xihan-ui/vue'
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { XHelpTip as PrefTip, XInput, XNumberInput, XSelect } from '~/components'
+import { XHelpTip as PrefTip, XNumberInput, XSelect } from '~/components'
 import LayoutPreviewSvg from './LayoutPreviewSvg.vue'
 
 defineOptions({ name: 'PreferenceLayoutTab' })
@@ -112,9 +112,6 @@ const breadcrumbItemDisabled = computed(() => breadcrumbDisabled.value || !appSt
 const breadcrumbShowHomeDisabled = computed(
   () => breadcrumbItemDisabled.value || !appStore.breadcrumbShowIcon,
 )
-
-const copyrightDisabled = computed(() => !appStore.footerEnable)
-const copyrightItemDisabled = computed(() => copyrightDisabled.value || !appStore.copyrightEnable)
 
 watch(() => appStore.sidebarShow, (val) => {
   if (!val) {
@@ -276,8 +273,7 @@ watch(() => appStore.sidebarCollapsed, (val) => {
             :min="180"
             :max="320"
             size="sm"
-            class="pref-num pref-num--center"
-            style="width: 130px"
+            class="pref-num pref-num--center w-37"
             :disabled="sidebarItemDisabled"
             :aria-label="t('preference.layout.sidebar.width')"
           />
@@ -428,8 +424,7 @@ watch(() => appStore.sidebarCollapsed, (val) => {
             :min="0"
             :max="30"
             size="sm"
-            class="pref-num pref-num--center"
-            style="width: 120px"
+            class="pref-num pref-num--center w-34"
             :disabled="!appStore.tabbarEnabled"
             :aria-label="t('preference.layout.tabbar.max_count')"
           />
@@ -479,7 +474,7 @@ watch(() => appStore.sidebarCollapsed, (val) => {
           v-model:value="appStore.tabbarStyle"
           :options="tabbarStyleOptions"
           size="sm"
-          style="width: 100px"
+          class="w-29"
           :aria-label="t('preference.layout.tabbar.style')"
           :disabled="!appStore.tabbarEnabled"
         />
@@ -516,7 +511,7 @@ watch(() => appStore.sidebarCollapsed, (val) => {
           v-model:value="appStore.widgetSearchPlacement"
           :options="widgetPlacementOptions"
           size="sm"
-          style="width: 110px"
+          class="w-31"
           :aria-label="t('preference.layout.widget.global_search')"
         />
       </div>
@@ -526,7 +521,7 @@ watch(() => appStore.sidebarCollapsed, (val) => {
           v-model:value="appStore.widgetLanguagePlacement"
           :options="widgetPlacementOptions"
           size="sm"
-          style="width: 110px"
+          class="w-31"
           :aria-label="t('preference.layout.widget.language_toggle')"
         />
       </div>
@@ -536,7 +531,7 @@ watch(() => appStore.sidebarCollapsed, (val) => {
           v-model:value="appStore.widgetTimezonePlacement"
           :options="widgetPlacementOptions"
           size="sm"
-          style="width: 110px"
+          class="w-31"
           :aria-label="t('preference.layout.widget.timezone_toggle')"
         />
       </div>
@@ -546,7 +541,7 @@ watch(() => appStore.sidebarCollapsed, (val) => {
           v-model:value="appStore.widgetThemePlacement"
           :options="widgetPlacementOptions"
           size="sm"
-          style="width: 110px"
+          class="w-31"
           :aria-label="t('preference.layout.widget.theme_toggle')"
         />
       </div>
@@ -556,7 +551,7 @@ watch(() => appStore.sidebarCollapsed, (val) => {
           v-model:value="appStore.widgetFullscreenPlacement"
           :options="widgetPlacementOptions"
           size="sm"
-          style="width: 110px"
+          class="w-31"
           :aria-label="t('preference.layout.widget.fullscreen')"
         />
       </div>
@@ -566,7 +561,7 @@ watch(() => appStore.sidebarCollapsed, (val) => {
           v-model:value="appStore.widgetPreferencePosition"
           :options="preferencePositionOptions"
           size="sm"
-          style="width: 110px"
+          class="w-31"
           :aria-label="t('preference.layout.widget.preference_position')"
         />
       </div>
@@ -597,74 +592,9 @@ watch(() => appStore.sidebarCollapsed, (val) => {
         <span>{{ t('preference.layout.footer.show_dev_info') }}</span>
         <XhSwitch v-model:checked="appStore.footerShowDevInfo" :disabled="!appStore.footerEnable" :aria-label="t('preference.layout.footer.show_dev_info')" />
       </div>
-    </section>
-
-    <!-- 版权 -->
-    <section class="pref-card" :class="{ 'opacity-60': copyrightDisabled }">
-      <div class="section-title">
-        {{ t('preference.layout.copyright.title') }}
-      </div>
-      <div class="pref-row" :class="{ 'opacity-50': copyrightDisabled }">
-        <span>{{ t('preference.layout.copyright.enabled') }}</span>
-        <XhSwitch v-model:checked="appStore.copyrightEnable" :disabled="copyrightDisabled" :aria-label="t('preference.layout.copyright.enabled')" />
-      </div>
-      <div class="pref-row" :class="{ 'opacity-50': copyrightItemDisabled }">
-        <span>{{ t('preference.layout.copyright.name') }}</span>
-        <XInput
-          v-model:value="appStore.copyrightName"
-          size="sm"
-          style="width: 150px"
-          class="pref-num pref-num--right"
-          :disabled="copyrightItemDisabled"
-          :aria-label="t('preference.layout.copyright.name')"
-        />
-      </div>
-      <div class="pref-row" :class="{ 'opacity-50': copyrightItemDisabled }">
-        <span>{{ t('preference.layout.copyright.site') }}</span>
-        <XInput
-          v-model:value="appStore.copyrightSite"
-          size="sm"
-          style="width: 150px"
-          class="pref-num pref-num--right"
-          :disabled="copyrightItemDisabled"
-          :aria-label="t('preference.layout.copyright.site')"
-        />
-      </div>
-      <div class="pref-row" :class="{ 'opacity-50': copyrightItemDisabled }">
-        <span>{{ t('preference.layout.copyright.start_date') }}</span>
-        <XInput
-          v-model:value="appStore.copyrightDate"
-          size="sm"
-          style="width: 90px"
-          class="pref-num pref-num--right"
-          placeholder="2016"
-          :disabled="copyrightItemDisabled"
-          :aria-label="t('preference.layout.copyright.start_date')"
-        />
-      </div>
-      <div class="pref-row" :class="{ 'opacity-50': copyrightItemDisabled }">
-        <span>{{ t('preference.layout.copyright.icp') }}</span>
-        <XInput
-          v-model:value="appStore.copyrightIcp"
-          size="sm"
-          style="width: 150px"
-          class="pref-num pref-num--right"
-          :placeholder="t('preference.layout.copyright.optional')"
-          :disabled="copyrightItemDisabled"
-          :aria-label="t('preference.layout.copyright.icp')"
-        />
-      </div>
-      <div class="pref-row" :class="{ 'opacity-50': copyrightItemDisabled }">
-        <span>{{ t('preference.layout.copyright.icp_url') }}</span>
-        <XInput
-          v-model:value="appStore.copyrightIcpUrl"
-          size="sm"
-          style="width: 150px"
-          class="pref-num pref-num--right"
-          :placeholder="t('preference.layout.copyright.optional')"
-          :disabled="copyrightItemDisabled"
-          :aria-label="t('preference.layout.copyright.icp_url')"
-        />
+      <div class="pref-row" :class="{ 'opacity-50': !appStore.footerEnable }">
+        <span>{{ t('preference.layout.footer.show_copyright') }}</span>
+        <XhSwitch v-model:checked="appStore.footerShowCopyright" :disabled="!appStore.footerEnable" :aria-label="t('preference.layout.footer.show_copyright')" />
       </div>
     </section>
   </div>

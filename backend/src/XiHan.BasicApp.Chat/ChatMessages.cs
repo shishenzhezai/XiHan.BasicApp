@@ -45,6 +45,21 @@ public static class ChatMessages
     public const string UserOptionsChatConversationDescription = "chat_conversations.user_options.description";
 
     /// <summary>
+    /// 操作 <c>chat-conversations.user-profile</c> 的说明
+    /// </summary>
+    public const string UserProfileChatConversationDescription = "chat_conversations.user_profile.description";
+
+    /// <summary>
+    /// 操作 <c>chat-messages.search-all</c> 的说明
+    /// </summary>
+    public const string SearchAllChatMessageDescription = "chat_messages.search_all.description";
+
+    /// <summary>
+    /// 操作 <c>chat-messages.media</c> 的说明
+    /// </summary>
+    public const string MediaChatMessageDescription = "chat_messages.media.description";
+
+    /// <summary>
     /// 操作 <c>chat-conversations.open-single</c> 的说明
     /// </summary>
     public const string OpenSingleChatConversationDescription = "chat_conversations.open_single.description";
@@ -85,6 +100,11 @@ public static class ChatMessages
     public const string TransferOwnerChatConversationDescription = "chat_conversations.transfer_owner.description";
 
     /// <summary>
+    /// 操作 <c>chat-conversations.dissolve</c> 的说明
+    /// </summary>
+    public const string DissolveChatConversationDescription = "chat_conversations.dissolve.description";
+
+    /// <summary>
     /// 操作 <c>chat-conversations.silence-members</c> 的说明
     /// </summary>
     public const string SilenceMembersChatConversationDescription = "chat_conversations.silence_members.description";
@@ -103,6 +123,11 @@ public static class ChatMessages
     /// 操作 <c>chat-conversations.mute</c> 的说明
     /// </summary>
     public const string MuteChatConversationDescription = "chat_conversations.mute.description";
+
+    /// <summary>
+    /// 操作 <c>chat-conversations.hide</c> 的说明
+    /// </summary>
+    public const string HideChatConversationDescription = "chat_conversations.hide.description";
 
     /// <summary>
     /// 操作 <c>chat-conversations.mark-read</c> 的说明
@@ -183,6 +208,11 @@ public static class ChatMessages
     /// 操作 <c>chat-audit.members</c> 的说明
     /// </summary>
     public const string MembersChatAuditDescription = "chat_audit.members.description";
+
+    /// <summary>
+    /// 操作 <c>chat-audit.list-calls</c> 的说明
+    /// </summary>
+    public const string ListCallsChatAuditDescription = "chat_audit.list_calls.description";
 
     /// <summary>
     /// 会话不存在
@@ -415,6 +445,11 @@ public static class ChatMessages
     public const string SystemOwnerTransferred = "chat.system.owner_transferred";
 
     /// <summary>
+    /// 系统提示：解散群
+    /// </summary>
+    public const string SystemGroupDissolved = "chat.system.group_dissolved";
+
+    /// <summary>
     /// 会话预览：群公告
     /// </summary>
     public const string SystemAnnouncement = "chat.system.announcement";
@@ -465,6 +500,26 @@ public static class ChatMessages
     public const string PreviewRecalled = "chat.preview.recalled";
 
     /// <summary>
+    /// 会话预览：聊天记录
+    /// </summary>
+    public const string PreviewRecord = "chat.preview.record";
+
+    /// <summary>
+    /// 这个会话不能提及所有人
+    /// </summary>
+    public const string MentionAllUnsupported = "chat.message.mention_all_unsupported";
+
+    /// <summary>
+    /// 一次转发的消息得来自同一个会话
+    /// </summary>
+    public const string ForwardMixedConversations = "chat.message.forward_mixed";
+
+    /// <summary>
+    /// 合并转发的内容太多
+    /// </summary>
+    public const string RecordTooLarge = "chat.message.record_too_large";
+
+    /// <summary>
     /// 操作 <c>chat-conversations.assistants</c> 的说明
     /// </summary>
     public const string AssistantsChatConversationDescription = "chat_conversations.assistants.description";
@@ -513,6 +568,151 @@ public static class ChatMessages
     /// 保留清理作业的说明
     /// </summary>
     public const string RetentionJobDescription = "jobs.chat.messages.cleanup.description";
+
+    /// <summary>
+    /// 操作 <c>chat-calls.start</c> 的说明
+    /// </summary>
+    public const string StartChatCallDescription = "chat_calls.start.description";
+
+    /// <summary>
+    /// 操作 <c>chat-calls.accept</c> 的说明
+    /// </summary>
+    public const string AcceptChatCallDescription = "chat_calls.accept.description";
+
+    /// <summary>
+    /// 操作 <c>chat-calls.reject</c> 的说明
+    /// </summary>
+    public const string RejectChatCallDescription = "chat_calls.reject.description";
+
+    /// <summary>
+    /// 操作 <c>chat-calls.hangup</c> 的说明
+    /// </summary>
+    public const string HangupChatCallDescription = "chat_calls.hangup.description";
+
+    /// <summary>
+    /// 操作 <c>chat-calls.active</c> 的说明
+    /// </summary>
+    public const string ActiveChatCallDescription = "chat_calls.active.description";
+
+    /// <summary>
+    /// 操作 <c>chat-calls.ice-servers</c> 的说明
+    /// </summary>
+    public const string IceServersChatCallDescription = "chat_calls.ice_servers.description";
+
+    /// <summary>
+    /// 操作 <c>chat-calls.join</c> 的说明
+    /// </summary>
+    public const string JoinChatCallDescription = "chat_calls.join.description";
+
+    /// <summary>
+    /// 操作 <c>chat-calls.ongoing</c> 的说明
+    /// </summary>
+    public const string OngoingChatCallDescription = "chat_calls.ongoing.description";
+
+    /// <summary>
+    /// 操作 <c>chat-calls.settings</c> 的说明
+    /// </summary>
+    public const string SettingsChatCallDescription = "chat_calls.settings.description";
+
+    /// <summary>
+    /// 这个会话不能发起通话
+    /// </summary>
+    public const string CallUnsupported = "chat.call.unsupported";
+
+    /// <summary>
+    /// 群通话至少要邀请一名成员
+    /// </summary>
+    public const string CallInviteesRequired = "chat.call.invitees_required";
+
+    /// <summary>
+    /// 只能邀请这个会话的成员
+    /// </summary>
+    public const string CallInviteeNotMember = "chat.call.invitee_not_member";
+
+    /// <summary>
+    /// 通话人数超过上限（参数 <c>max</c>）
+    /// </summary>
+    public const string CallTooManyParticipants = "chat.call.too_many";
+
+    /// <summary>
+    /// 这个会话里已经有一通电话
+    /// </summary>
+    public const string CallInProgress = "chat.call.in_progress";
+
+    /// <summary>
+    /// 邀请的人都不在线或正在通话中
+    /// </summary>
+    public const string CallNobodyAvailable = "chat.call.nobody_available";
+
+    /// <summary>
+    /// 通话人数已满
+    /// </summary>
+    public const string CallFull = "chat.call.full";
+
+    /// <summary>
+    /// 这通电话已经结束
+    /// </summary>
+    public const string CallEnded = "chat.call.ended";
+
+    /// <summary>
+    /// 通话记录不能撤回
+    /// </summary>
+    public const string CallRecordLocked = "chat.call.record_locked";
+
+    /// <summary>
+    /// 通话不存在
+    /// </summary>
+    public const string CallNotFound = "chat.call.not_found";
+
+    /// <summary>
+    /// 不是这通电话的参与者
+    /// </summary>
+    public const string NotCallParticipant = "chat.call.not_participant";
+
+    /// <summary>
+    /// 自己正在另一通电话里
+    /// </summary>
+    public const string CallerBusy = "chat.call.caller_busy";
+
+    /// <summary>
+    /// 对方正在通话中
+    /// </summary>
+    public const string CalleeBusy = "chat.call.callee_busy";
+
+    /// <summary>
+    /// 对方不在线
+    /// </summary>
+    public const string CalleeOffline = "chat.call.callee_offline";
+
+    /// <summary>
+    /// 这通电话已经被接听或已结束
+    /// </summary>
+    public const string CallNotRinging = "chat.call.not_ringing";
+
+    /// <summary>
+    /// 会话预览：语音通话
+    /// </summary>
+    public const string PreviewVoiceCall = "chat.preview.voice_call";
+
+    /// <summary>
+    /// 会话预览：视频通话
+    /// </summary>
+    public const string PreviewVideoCall = "chat.preview.video_call";
+
+    /// <summary>
+    /// 会话预览：屏幕共享
+    /// </summary>
+    public const string PreviewScreenShare = "chat.preview.screen_share";
+
+    /// <summary>
+    /// 通话收尾作业的标题
+    /// </summary>
+    public const string CallSweepJobTitle = "jobs.chat.calls.sweep.title";
+
+    /// <summary>
+    /// 通话收尾作业的说明
+    /// </summary>
+    public const string CallSweepJobDescription = "jobs.chat.calls.sweep.description";
 
     private static readonly Lazy<MessageCatalog> _catalog = new(static () => MessageCatalog.FromEmbeddedResources(CatalogName, typeof(ChatMessages)));
 

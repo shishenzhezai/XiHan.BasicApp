@@ -5,7 +5,8 @@
 
 <script setup lang="ts">
 import type { ChatLocalMessage } from '../store'
-import type { ChatConversationType } from '~/contracts'
+import type { ChatRecord } from './chat-record'
+import type { ChatCallMedia, ChatConversationType } from '~/contracts'
 import { XhButton } from '@xihan-ui/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -15,12 +16,15 @@ import { toast } from '~/composables'
 import { Icon } from '~/iconify'
 import { useUserStore } from '~/stores'
 import { getChatApi } from '../api-contract'
+import { callMediaIcon, callRecordText, parseCallRecord } from '../call/call-helpers'
 import { useChatFileUrl, useChatFileUrls } from '../composables/useChatFileUrl'
 import { useChatStore } from '../store'
-import { chatErrorText, formatFileSize, formatMessageTime } from './chat-helpers'
+import { chatErrorText, formatFileSize, formatMessageTime, isChatVideoFile, splitMentionText } from './chat-helpers'
 import { useChatImageGallery } from './chat-image-gallery'
+import { chatRecordPreviewLines, chatRecordTitle, parseChatRecord } from './chat-record'
 import ChatAssistantMarkdown from './ChatAssistantMarkdown.vue'
 import ChatMessageImage from './ChatMessageImage.vue'
+import ChatMessageVideo from './ChatMessageVideo.vue'
 
 defineOptions({ name: 'ChatMessageItemView' })
 
@@ -34,16 +38,28 @@ const props = defineProps<{
   conversationType: ChatConversationType
   /** 本人消息的已读人数（未加载为 null；单聊 >0 即已读） */
   readCount?: null | number
-  /** 搜索定位高亮（3s 自清） */
-  highlighted?: boolean
+  /** 头像能点开资料卡（发送人是这一侧的用户；助手与本人的头像不能） */
+  avatarClickable?: boolean
+  /** 会话成员的名字（userId → 名字）：正文里对得上的「@名字」能点开那个人的资料卡；不给就都是普通文字 */
+  mentionNames?: Readonly<Record<string, string>>
 }>()
 
 const emit = defineEmits<{
   retry: []
   remove: []
   react: [emoji: string]
+  /** 点通话记录：用同样的媒体再打一次 */
+  call: [media: ChatCallMedia]
+  /** 点聊天记录：打开看里面的消息 */
+  record: [record: ChatRecord]
   /** 右键他人头像（QQ 式成员菜单，由消息流统一承载） */
   avatarContextmenu: [event: MouseEvent]
+  /** 点他人头像：看他的资料 */
+  avatarClick: []
+  /** 点引用块：跳到被回复的那条消息 */
+  jumpReply: []
+  /** 点正文里的「@名字」：看那个人的资料 */
+  mention: [userId: string]
 }>()
 
 const { t } = useI18n()
@@ -56,13 +72,39 @@ const isAnnouncement = computed(() => isSystem.value && Boolean(props.message.se
 const isImage = computed(() => props.message.messageType === 'Image')
 const isVoice = computed(() => props.message.messageType === 'Voice')
 const isFile = computed(() => props.message.messageType === 'File')
+const isCall = computed(() => props.message.messageType === 'Call')
+const isRecord = computed(() => props.message.messageType === 'Record')
 const currentUserId = computed(() => userStore.userInfo?.basicId ?? '')
 
-/** 被 @ 到我：气泡高亮 */
+/** 通话记录：发送人是发起人，本人发的即我打出去的；群里的是多人通话，说法不点「对方」 */
+const callRecord = computed(() => (isCall.value
+  ? parseCallRecord(props.message.content)
+  : null))
+const callRecordLine = computed(() => (callRecord.value
+  ? callRecordText(t, callRecord.value, {
+      outgoing: props.isSelf,
+      group: props.conversationType !== 'Single',
+      myUserId: currentUserId.value,
+    })
+  : t('chat.call.record_unknown')))
+
+/** 聊天记录：合并转发出来的一条，卡片上是标题与前几行，点开看全部 */
+const chatRecord = computed(() => (isRecord.value
+  ? parseChatRecord(props.message.content)
+  : null))
+const chatRecordLines = computed(() => (chatRecord.value
+  ? chatRecordPreviewLines(chatRecord.value)
+  : []))
+
 const isAssistantReply = computed(() => props.conversationType === 'Assistant' && !props.isSelf)
 
+/** 被 @ 到我（点了我的名，或提及了所有人）：气泡高亮 */
 const mentionsMe = computed(() =>
-  !props.isSelf && props.message.mentionedUserIds?.includes(currentUserId.value))
+  !props.isSelf && (props.message.mentionAll || props.message.mentionedUserIds?.includes(currentUserId.value)))
+
+/** 正文按「@名字」切开：点到人的那几段能点 */
+const textSegments = computed(() =>
+  splitMentionText(props.message.content ?? '', props.message.mentionedUserIds ?? [], props.mentionNames ?? {}))
 
 /** 回应按 emoji 分组（含我是否已回应） */
 const groupedReactions = computed(() => {
@@ -93,7 +135,8 @@ const groupedReactions = computed(() => {
 
 /** 已读回执文案（仅本人已落库消息） */
 const readReceiptLabel = computed(() => {
-  if (!props.isSelf || props.message.pending || props.message.failed || props.message.isRecalled) {
+  // 通话记录不是谁发的话，不挂已读回执
+  if (!props.isSelf || isCall.value || props.message.pending || props.message.failed || props.message.isRecalled) {
     return ''
   }
   if (props.readCount == null) {
@@ -178,7 +221,7 @@ function toggleVoicePlay(): void {
 
 function onVoicePlay(): void {
   voicePlaying.value = true
-  chatStore.playingVoiceMessageId = props.message.messageId
+  chatStore.playingMediaId = props.message.messageId
 }
 
 function onVoicePause(): void {
@@ -202,13 +245,13 @@ function onVoiceEnded(): void {
 }
 
 function releaseVoiceSlot(): void {
-  if (chatStore.playingVoiceMessageId === props.message.messageId) {
-    chatStore.playingVoiceMessageId = null
+  if (chatStore.playingMediaId === props.message.messageId) {
+    chatStore.playingMediaId = null
   }
 }
 
-// 别的语音开始发声：自己让位。暂停会触发 pause 事件，但那时占位已不是自己，不会互相清空
-watch(() => chatStore.playingVoiceMessageId, (playingId) => {
+// 别的语音或视频开始出声：自己让位。暂停会触发 pause 事件，但那时占位已不是自己，不会互相清空
+watch(() => chatStore.playingMediaId, (playingId) => {
   if (playingId !== props.message.messageId && audioRef.value && !audioRef.value.paused) {
     audioRef.value.pause()
   }
@@ -216,6 +259,22 @@ watch(() => chatStore.playingVoiceMessageId, (playingId) => {
 
 // 正发声时被卸载（切会话、消息滚出等）：占位得还回去，否则一直挂着已不存在的消息
 onBeforeUnmount(releaseVoiceSlot)
+
+// ── 视频附件：认得出的在气泡里就地播放 ──────────────────────────────
+/** 浏览器里放不了的视频（解不了的编码）：退回按普通文件显示 */
+const unplayableVideos = ref<string[]>([])
+
+function isInlineVideo(attachment: { fileId: string, fileName?: null | string }): boolean {
+  return isChatVideoFile(attachment.fileName) && !unplayableVideos.value.includes(attachment.fileId)
+}
+
+function handleVideoUnplayable(fileId: string) {
+  unplayableVideos.value = [
+    ...unplayableVideos.value,
+    fileId,
+  ]
+  toast.warning(t('chat.thread.video_unplayable'))
+}
 
 async function handleDownload(fileId: string) {
   if (!fileId) {
@@ -235,7 +294,7 @@ async function handleDownload(fileId: string) {
 <template>
   <!-- 中性系统提示：居中时间线（公告卡片走下方对话流归属样式） -->
   <div v-if="isSystem && !isAnnouncement" class="my-2 flex justify-center">
-    <span class="rounded-full bg-muted/60 px-3 py-0.5 text-[11px] text-muted-foreground">
+    <span class="rounded-full bg-muted/60 px-3 py-0.5 text-caption text-muted-foreground">
       {{ message.content }}
     </span>
   </div>
@@ -243,9 +302,14 @@ async function handleDownload(fileId: string) {
   <!-- 普通消息行（本人头像取当前用户资料，在右侧；他人取消息快照名首字，在左侧，右键弹成员菜单） -->
   <div v-else class="group my-1.5 flex gap-2" :class="isSelf ? 'flex-row-reverse' : 'flex-row'">
     <!-- 头像右键独立成员菜单：stop 阻断冒泡（否则消息菜单同时弹出）；本人头像不弹任何菜单 -->
-    <span
-      class="shrink-0"
+    <!-- 能看资料的头像是一颗按钮（键盘也点得到），别的只是一个头像 -->
+    <component
+      :is="props.avatarClickable ? 'button' : 'span'"
+      class="chat-msg-avatar shrink-0"
       :class="{ 'cursor-pointer': !isSelf }"
+      :type="props.avatarClickable ? 'button' : undefined"
+      :aria-label="props.avatarClickable ? t('chat.user_card.view_of', { name: message.senderUserName ?? '' }) : undefined"
+      @click="props.avatarClickable && emit('avatarClick')"
       @contextmenu.stop.prevent="!isSelf && emit('avatarContextmenu', $event)"
     >
       <XUserAvatar
@@ -253,10 +317,10 @@ async function handleDownload(fileId: string) {
         :name="isSelf ? (userStore.nickname || userStore.username) : message.senderUserName"
         :size="30"
       />
-    </span>
+    </component>
     <div class="flex max-w-[86%] min-w-0 flex-col sm:max-w-[72%]" :class="isSelf ? 'items-end' : 'items-start'">
       <!-- 群聊双侧都显示昵称（本人取当前用户资料，右对齐），与对方样式一致 -->
-      <div v-if="showSenderName" class="mb-0.5 px-1 text-[11px] text-muted-foreground">
+      <div v-if="showSenderName" class="mb-0.5 px-1 text-caption text-muted-foreground">
         {{ isSelf ? (userStore.nickname || userStore.username) : message.senderUserName }}
       </div>
 
@@ -273,20 +337,28 @@ async function handleDownload(fileId: string) {
           isSelf ? 'chat-bubble--self' : 'chat-bubble--other',
           {
             'chat-bubble--mention': mentionsMe,
-            'chat-bubble--highlight': props.highlighted,
             'chat-bubble--announcement': isAnnouncement,
           },
         ]"
       >
         <!-- 被 Pin 标记 -->
-        <div v-if="message.isPinned" class="mb-1 flex items-center gap-1 text-[11px] text-primary/80">
+        <div v-if="message.isPinned" class="mb-1 flex items-center gap-1 text-caption text-primary/80">
           <Icon icon="lucide:pin" width="11" height="11" />
           {{ t('chat.thread.pinned_flag') }}
         </div>
 
-        <!-- 回复引用块 -->
-        <div v-if="message.replyPreview" class="chat-reply-quote">
-          {{ message.replyPreview }}
+        <!-- 回复引用块：知道回复的是哪条就能点，跳到那条消息 -->
+        <button
+          v-if="message.replyPreview && message.replyToMessageId"
+          type="button"
+          class="chat-reply-quote chat-reply-quote--link"
+          :title="t('chat.thread.reply_jump')"
+          @click="emit('jumpReply')"
+        >
+          <span class="chat-reply-quote__text">{{ message.replyPreview }}</span>
+        </button>
+        <div v-else-if="message.replyPreview" class="chat-reply-quote">
+          <span class="chat-reply-quote__text">{{ message.replyPreview }}</span>
         </div>
 
         <!-- 图片（相册：点击预览可左右切换） -->
@@ -302,30 +374,40 @@ async function handleDownload(fileId: string) {
               @select="gallery.open(message.messageId, att.fileId)"
             />
           </div>
-          <div v-if="message.content" class="mt-1 text-[13px]">
+          <div v-if="message.content" class="mt-1 text-secondary">
             {{ message.content }}
           </div>
         </template>
 
-        <!-- 文件卡片（多文件逐个堆叠） -->
+        <!-- 文件卡片（多文件逐个堆叠）；视频在气泡里就地播放 -->
         <template v-else-if="isFile">
           <div class="flex flex-col gap-1.5">
-            <button
-              v-for="att in attachments"
-              :key="att.fileId"
-              type="button"
-              class="chat-file-card"
-              @click="handleDownload(att.fileId)"
-            >
-              <Icon icon="lucide:file" width="26" height="26" class="shrink-0 text-primary" />
-              <span class="min-w-0 flex-1 text-left">
-                <span class="block truncate text-[13px] font-medium">{{ att.fileName }}</span>
-                <span class="block text-[11px] opacity-70">{{ formatFileSize(att.fileSize) }}</span>
-              </span>
-              <Icon icon="lucide:download" width="14" height="14" class="shrink-0 opacity-70" />
-            </button>
+            <template v-for="att in attachments" :key="att.fileId">
+              <ChatMessageVideo
+                v-if="isInlineVideo(att)"
+                :conversation-id="message.conversationId"
+                :file-id="att.fileId"
+                :file-name="att.fileName ?? ''"
+                :file-size="att.fileSize"
+                @download="handleDownload(att.fileId)"
+                @unplayable="handleVideoUnplayable(att.fileId)"
+              />
+              <button
+                v-else
+                type="button"
+                class="chat-file-card"
+                @click="handleDownload(att.fileId)"
+              >
+                <Icon icon="lucide:file" width="26" height="26" class="shrink-0 text-primary" />
+                <span class="min-w-0 flex-1 text-left">
+                  <span class="block truncate text-secondary font-medium">{{ att.fileName }}</span>
+                  <span class="block text-caption opacity-70">{{ formatFileSize(att.fileSize) }}</span>
+                </span>
+                <Icon icon="lucide:download" width="14" height="14" class="shrink-0 opacity-70" />
+              </button>
+            </template>
           </div>
-          <div v-if="message.content" class="mt-1 text-[13px]">
+          <div v-if="message.content" class="mt-1 text-secondary">
             {{ message.content }}
           </div>
         </template>
@@ -357,19 +439,58 @@ async function handleDownload(fileId: string) {
           </button>
         </template>
 
+        <!-- 通话记录：一行结果（时长、未接听、已拒绝、已取消），点它用同样的媒体再打一次 -->
+        <template v-else-if="isCall">
+          <button
+            type="button"
+            class="chat-call-record"
+            :title="t('chat.call.call_back')"
+            :disabled="!callRecord"
+            @click="callRecord && emit('call', callRecord.media)"
+          >
+            <Icon :icon="callMediaIcon(callRecord?.media)" width="14" height="14" class="shrink-0" />
+            <span class="text-secondary leading-relaxed">{{ callRecordLine }}</span>
+          </button>
+        </template>
+
+        <!-- 聊天记录：标题、前几行与条数，整张卡片可点开 -->
+        <template v-else-if="isRecord">
+          <button type="button" class="chat-record-card" :disabled="!chatRecord" @click="chatRecord && emit('record', chatRecord)">
+            <span class="block truncate text-secondary font-medium">{{ chatRecord ? chatRecordTitle(t, chatRecord) : t('chat.record.title') }}</span>
+            <span v-for="(line, index) in chatRecordLines" :key="index" class="block truncate text-xs opacity-70">{{ line }}</span>
+            <span class="chat-record-card__footer">
+              <Icon icon="lucide:messages-square" width="12" height="12" class="shrink-0" />
+              {{ chatRecord ? t('chat.record.count', { n: chatRecord.items.length }) : t('chat.record.title') }}
+            </span>
+          </button>
+        </template>
+
         <!-- 公告卡片（钉钉式：小喇叭标题 + 全文保留换行，发布人经头像/昵称归属） -->
         <template v-else-if="isAnnouncement">
-          <div class="mb-1 flex items-center gap-1.5 text-[13px] font-semibold text-amber-600">
+          <div class="mb-1 flex items-center gap-1.5 text-secondary font-semibold text-amber-600">
             <Icon icon="lucide:megaphone" width="14" height="14" />
             {{ t('chat.members.announcement_title') }}
           </div>
-          <span class="text-[13px] leading-relaxed whitespace-pre-wrap break-words">{{ message.content }}</span>
+          <span class="text-secondary leading-relaxed whitespace-pre-wrap break-words">{{ message.content }}</span>
         </template>
 
-        <!-- 文本：助手的回复按 Markdown 显示，别的照原文 -->
+        <!-- 文本：助手的回复按 Markdown 显示，别的照原文；点到人的「@名字」是按钮，点开他的资料卡 -->
         <template v-else>
           <ChatAssistantMarkdown v-if="isAssistantReply" :text="message.content ?? ''" />
-          <span v-else class="text-[13px] leading-relaxed whitespace-pre-wrap break-words">{{ message.content }}</span>
+          <span v-else class="text-secondary leading-relaxed whitespace-pre-wrap break-words">
+            <template v-for="(segment, index) in textSegments" :key="index">
+              <button
+                v-if="segment.userId"
+                type="button"
+                class="chat-mention-link"
+                :title="t('chat.user_card.view_of', { name: segment.text.slice(1) })"
+                @click="emit('mention', segment.userId)"
+              >
+                {{ segment.text }}
+              </button>
+              <span v-else>{{ segment.text }}</span>
+            </template>
+          </span>
         </template>
       </div>
 
@@ -383,13 +504,13 @@ async function handleDownload(fileId: string) {
             @click="emit('react', group.emoji)"
           >
             <span>{{ group.emoji }}</span>
-            <span class="text-[11px]">{{ group.count }}</span>
+            <span class="text-caption">{{ group.count }}</span>
           </button>
         </XTooltip>
       </div>
 
       <!-- 元信息：时间 + 状态 + 已读回执 + 悬浮操作 -->
-      <div class="mt-0.5 flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground">
+      <div class="mt-0.5 flex items-center gap-1.5 px-1 text-caption text-muted-foreground">
         <template v-if="message.failed">
           <Icon icon="lucide:circle-alert" width="12" height="12" class="text-destructive" />
           <span class="text-destructive">{{ t('chat.thread.send_failed') }}</span>
@@ -415,6 +536,18 @@ async function handleDownload(fileId: string) {
 </template>
 
 <style scoped>
+/* 头像作按钮时清掉全局按钮重置留下的内距，聚焦环贴着圆形头像画 */
+.chat-msg-avatar {
+  align-self: flex-start;
+  padding: 0;
+  border-radius: var(--xh-shape-circle);
+}
+
+.chat-msg-avatar:focus-visible {
+  outline: var(--xh-ring-width) solid var(--xh-ring-focus);
+  outline-offset: var(--xh-ring-offset);
+}
+
 .chat-bubble {
   padding: var(--xh-space-2) var(--xh-space-3);
   border-radius: var(--xh-shape-sheet);
@@ -437,19 +570,26 @@ async function handleDownload(fileId: string) {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xh-fg-brand) 45%, transparent);
 }
 
-.chat-bubble--highlight {
-  animation: chat-highlight-pulse 3s var(--xh-motion-ease-enter);
+/* 正文里点到人的「@名字」：是个按钮，排在文字里、样子是品牌色的字 */
+.chat-mention-link {
+  display: inline;
+  padding: 0;
+  border: none;
+  border-radius: var(--xh-shape-inset);
+  background: none;
+  font: inherit;
+  font-weight: var(--xh-font-weight-medium);
+  color: var(--xh-fg-brand);
+  cursor: pointer;
 }
 
-@keyframes chat-highlight-pulse {
-  0%,
-  60% {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--xh-fg-brand) 60%, transparent);
-  }
+.chat-mention-link:hover {
+  text-decoration: underline;
+}
 
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--xh-fg-brand) 0%, transparent);
-  }
+.chat-mention-link:focus-visible {
+  outline: var(--xh-ring-width) solid var(--xh-ring-focus);
+  outline-offset: var(--xh-ring-offset);
 }
 
 .chat-bubble--announcement {
@@ -475,10 +615,35 @@ async function handleDownload(fileId: string) {
   background: color-mix(in srgb, var(--xh-bg-muted) 50%, transparent);
   font-size: var(--xh-font-size-xs);
   color: var(--xh-fg-muted);
-  overflow: hidden;
+}
+
+/* 最多两行：截断放在里面的文字上，外面的块可以是按钮 */
+.chat-reply-quote__text {
   display: -webkit-box;
+  overflow: hidden;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+
+/* 能点的引用块：是个按钮，样子还是那块引用 */
+.chat-reply-quote--link {
+  display: block;
+  inline-size: 100%;
+  border-block: none;
+  border-inline-end: none;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
+}
+
+.chat-reply-quote--link:hover {
+  background: var(--xh-bg-subtle-hover);
+}
+
+.chat-reply-quote--link:focus-visible {
+  outline: var(--xh-ring-width) solid var(--xh-ring-focus);
+  outline-offset: var(--xh-ring-offset);
 }
 
 .chat-image-grid {
@@ -548,6 +713,67 @@ async function handleDownload(fileId: string) {
   border-radius: 50%;
   background: var(--xh-fg-danger);
   box-shadow: 0 0 0 2px var(--xh-bg-surface);
+}
+
+/* 通话记录：气泡里的一行，整行可点（回拨）；全局按钮重置留着 UA 内距，这里清掉 */
+.chat-call-record {
+  display: inline-flex;
+  gap: var(--xh-space-1_5);
+  align-items: center;
+  padding: 0;
+  border-radius: var(--xh-shape-inset);
+  color: inherit;
+  cursor: pointer;
+}
+
+.chat-call-record:focus-visible {
+  outline: var(--xh-ring-width) solid var(--xh-ring-focus);
+  outline-offset: var(--xh-ring-offset);
+}
+
+.chat-call-record:disabled {
+  cursor: default;
+}
+
+/* 聊天记录卡片：与文件卡片同一副承载面，整张可点 */
+.chat-record-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xh-space-0_5);
+  inline-size: calc(var(--xh-space-8) * 8);
+  max-inline-size: 100%;
+  padding: var(--xh-space-2) var(--xh-space-2_5);
+  border: var(--xh-stroke-thin) solid var(--xh-border-default);
+  border-radius: var(--xh-shape-control);
+  background: var(--xh-bg-surface);
+  color: var(--xh-fg-default);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
+}
+
+.chat-record-card:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--xh-fg-brand) 50%, transparent);
+}
+
+.chat-record-card:focus-visible {
+  outline: var(--xh-ring-width) solid var(--xh-ring-focus);
+  outline-offset: var(--xh-ring-offset);
+}
+
+.chat-record-card:disabled {
+  cursor: default;
+}
+
+.chat-record-card__footer {
+  display: flex;
+  gap: var(--xh-space-1);
+  align-items: center;
+  margin-block-start: var(--xh-space-1);
+  padding-block-start: var(--xh-space-1);
+  border-block-start: var(--xh-stroke-thin) solid var(--xh-border-subtle);
+  color: var(--xh-fg-muted);
+  font-size: var(--xh-font-size-xs);
 }
 
 .chat-file-card {

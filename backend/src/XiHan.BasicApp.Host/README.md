@@ -20,7 +20,7 @@ createdb -h 127.0.0.1 -U postgres xihan_basicapp
 dotnet run --project backend/src/XiHan.BasicApp.Host --launch-profile Development
 ```
 
-Development 打开 `XiHan:Persistence:SqlSugar:InitTables`，启动按已登记的实体建表（含框架 Provider 的 `tenant_record`、`permission_grant_record`、`audit_record`、`outbox_message`、`message_translation` 与调度表），软删除实体的部分唯一索引随后补建。生产库的表结构由 `Schema/<版本>/*.sql` 与版本台账管理（`schema upgrade` 命令，或 `BasicApp:Schema:AutoUpgrade` 开着时启动自动执行），6.0.0 基线是 `Schema/6.0.0/0001-baseline.sql`。
+Development 打开 `XiHan:Persistence:SqlSugar:InitTables`，启动按已登记的实体建表（含框架 Provider 的 `tenant_record`、`permission_grant_record`、`audit_record`、`outbox_message`、`message_translation` 与调度表），软删除实体的部分唯一索引随后补建。生产库由表结构升级器管理（`schema upgrade` 命令，或 `BasicApp:Schema:AutoUpgrade` 开着时启动自动执行）：新库按实体建表，已有库先执行 `Schema/<版本>/<库类型>/*.sql` 里比台账新的脚本、再按实体补表补列。
 
 ## 配置
 
@@ -49,6 +49,6 @@ dotnet run --project backend/src/XiHan.BasicApp.Host -- operations
 
 ## 初始账号
 
-`seed` 写入平台账号 `superadmin`（密码来自 `BasicApp:Seed:SuperAdminPassword`，开发配置写的是 `SuperAdmin@123`）与它的全局授予 `*`。用它登录（`POST /api/auth:login`，租户留空），再创建租户与租户用户。
+`seed` 写入平台账号 `superadmin`（密码来自 `BasicApp:Seed:SuperAdminPassword`，开发配置写的是 `SuperAdmin@123`）与它的平台授予 `*`。用它登录（`POST /api/auth:login`，租户留空），再创建租户与租户用户。
 
 Development 打开 `BasicApp:Seed:EnableDemoData` 时，`tenancy.demo` 种子另写演示租户 `demo`（管理员 `admin` / `Demo@123456`，首次登录须改密），`organization.demo` 再在该租户里写部门 `hq → rd / mkt`、岗位 `manager / engineer` 并把管理员放进总部；开通正式租户走 `POST /api/tenants` 再 `POST /api/tenants/{id}:initialize-admin`。

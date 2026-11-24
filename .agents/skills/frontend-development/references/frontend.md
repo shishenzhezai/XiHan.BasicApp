@@ -16,7 +16,7 @@ frontend/
 - 源码（`src`、`packages` 下的 `.ts`、`.vue`、`.css`，测试除外）以与 XiHan.UI 同款的版权头开头：`.vue` 用 `<!-- -->`，其余用 `/* */`；`headers:check` 守护，`node scripts/check-headers.mjs --write` 补齐，契约生成物由生成器写出。
 - 注释简洁明了，只写代码表达不了的意图、约束与理由，不写铺垫、复述代码、版本对照或来源。
 - 注释（`//`、`/* */`、JSDoc、Vue 模板的 `<!-- -->` 与样式里的 `/* */`）句末不加「。」，一行里有多句时句间照常用「。」；与后端同一写法，前端没有门禁守它，靠评审。文案（`locales`、`t(...)` 的值）不是注释，照常带标点。
-- 模块的 `setup.ts` 登记本模块文案（`registerModuleLocales(import.meta.glob(...))`）；视图键全局唯一（`modules:check`）。可选模块的 `setup.ts` 另把要接进公共包的函数登记上（如打印的 `configurePrinting`），只登记函数、不发请求。壳层的顶栏按钮、浮层经 `registerShellExtension`，看板的列表型小组件经 `registerWorkbenchWidget`（挂在模块的一个页面上，后端不下发页面即隐藏，方案修订（一百））。
+- 模块的 `setup.ts` 登记本模块文案（`registerModuleLocales(import.meta.glob(...))`）；视图键全局唯一（`modules:check`）。可选模块的 `setup.ts` 另把要接进公共包的函数登记上（如打印的 `configurePrinting`），只登记函数、不发请求。壳层的顶栏按钮、浮层经 `registerShellExtension`，看板的列表型小组件经 `registerWorkbenchWidget`（挂在模块的一个页面上，后端不下发页面即隐藏，方案修订（一百））；新版欢迎页里介绍本模块的一屏经 `registerWelcomeHighlights`（按版本线登记，同样挂在模块的页面上，演示放进 `XArtboard`，见 `docs/frontend/welcome.md`）。
 - 设计器（Web Components）共用的接线在 `packages/designers`，各款设计器在自己的包或子路径（`packages/printing`、`~/printing/designer`）；依赖走 catalog，模板里 `xh-` 开头的标签是自定义元素（`vite.config.ts` 的 `isCustomElement`）。
 - 新增 `src/modules/*/views/**/index.vue` 后 Vitest 可能还看不到（`node_modules/.vitest-cache` 缓存了 `import.meta.glob` 的结果），先删缓存再跑。
 - `src/types/env.d.ts` 的 `declare module '*.vue'` 让缺失的 `.vue` 导入照样过类型检查与构建，删 `.vue` 文件后要 grep 导入。
@@ -35,7 +35,7 @@ frontend/
 - 列表页：`SchemaPage` + `PageSchema`（不带泛型，回调里 `asRow(row)` 转成本页行类型）；资源适配器 `use-<页面>.ts` 用 `toPageRequest(params, { filters: { 字段: 'eq' | 'contains' }, ranges, multiples })` 与 `toSchemaPageResult`，只登记后端 `Queries/` 白名单里的字段。区间与多选要在映射里登记 `ranges`（拆成 ge / le）与 `multiples`（合成 in），后端也要接；数字上下限的两个输入框用 `bounds`（搜索键 → 后端字段与 ge / le）；状态列用 `render` + `renderTag(label, tone)`。样板见 `src/modules/settings/views/configs`。
 - 编辑弹窗：`XEditModal` + `XhFormRoot`（表单写 `novalidate`），每个字段有可见标签；针对单个字段的说明收进字段名后面的问号提示（`XFieldLabel :help`，与偏好设置同款），不放在字段下方，只有针对整张表单的说明才留在外面；字段错误用 `XhFieldRoot :invalid` + `XhFieldErrorText`；数字字段用 `XhNumberFieldRoot`（`v-model:value` 是字符串）。
 - 弹窗里的表格与列表页同样式（`XDataTable` 缺省尺寸 + 列分隔线，分页出同款底栏）。`XDataTable` 的 `rowKey` 缺省是 `basicId`，行没有这个字段时要显式传 `row-key`；大量只读行放 `shallowRef`。
-- 公共组件里有代码编辑器 `XCodeEditor`（monaco，只读预览与模板编辑）与文件引用上传 `XFileRefUpload`（存文件库的文件 ID），用到时直接取 `~/components`。
+- 公共组件里有代码编辑器 `XCodeEditor`（monaco，只读预览与模板编辑）与文件引用上传 `XFileRefUpload`（存文件库的文件 ID），用到时直接取 `~/components`。上传到文件库一律用 `~/files` 的 `uploadFile`（秒传、分片重试、中断续传），不另拼上传请求。
 - 代码生成的前端模板（后端 `CodeGeneration/Seeds/Templates/Frontend/*.sbn`）照这里的页面写法出页面与 schema：改了 SchemaPage、编辑弹窗或契约层的写法要同时改模板，并跑后端技能里的代码生成退出验证。
 - 列 `render` / 树 `render-label` 用 `h()` 生成的节点不带页面 scope，样式写 `:deep()`。
 - 权限：按钮 `permission` 与 `can('…')` 写三段权限码字面量，`permissions:check` 核对它们都在生成的权限表里；`auth.can` 精确匹配。
@@ -48,7 +48,7 @@ frontend/
 
 ## 视觉
 
-- 颜色、间距、圆角、阴影、层级与动效只用 XiHan.UI 语义令牌，不写裸色值。不新增裸 px：`scripts/px-allowlist.json` 是按文件计数的白名单，只许减不许增（`node scripts/check-px.mjs --update` 收紧）；引用的 `--xh-*` 令牌要在当前组件库版本里存在（`token:check`）。
+- 颜色、间距、圆角、阴影、层级与动效只用 XiHan.UI 语义令牌，不写裸色值。不新增裸 px（模板里的行内 style、Tailwind 任意值与脚本里的样式对象同样算）：`scripts/px-allowlist.json` 是按文件计数的白名单，只许减不许增（`node scripts/check-px.mjs --update` 收紧）；引用的 `--xh-*` 令牌要在当前组件库版本里存在（`token:check`）。
 - `.css` 文件和 `.vue` 的 `<style>` 块用与 XiHan.UI 皮肤同一套 stylelint 规则（`stylelint.config.mjs`，随 `pnpm lint`）：逻辑属性；颜色只取 `--xh-*` 或由它调出的 `color-mix()`，不读应用配色变量（组件局部变量的取值也一样）；圆角、内距、间隙只取 `--xh-shape-*` / `--xh-space-*`；过渡逐个列属性、不写 `all`；字号取 `--xh-font-size-*` / `--xh-text-*-size`、图标尺寸取 `--xh-glyph-size-*`，不写 px、rem（行内 style 也查）；原生滚动条只在 `packages/design/scrollbar.css`。注释用块注释写意图，不写分隔横线。
 - 圆角由一颗种子派生：偏好设置的圆角接到组件库的 `--xh-radius-seed`，组件按形状角色取值；自写样式只写形状角色 `--xh-shape-*`，不写 `--xh-radius-*` 档位。
 
@@ -71,5 +71,7 @@ frontend/
 
 - Vitest + jsdom；测试放所属包或模块的 `tests/`（`packages/<包>/tests/`、`src/modules/<模块>/tests/`），按被测文件的子路径摆放，命名 `*.spec.ts`，导入写别名（`tests:check` 守护）；`scripts/vitest-setup.ts` 固定 `navigator.languages = ['zh-CN']` 并预装十区域文案，`vi.resetModules()` 之后要自己重装区域。
 - 门禁：`pnpm check`（十项）、`pnpm test`、`pnpm build`。改共享组件、路由、请求、权限或主题时三者都跑。
+- 端到端冒烟：Playwright 用例在 `e2e/`（`*.spec.ts`，不进 Vitest），`pnpm e2e` 按 `playwright.config.ts` 以 Development 环境自起后端（9730、库 `xihan_basicapp_e2e`、关掉图形验证码、超管密码取 `e2e/env.ts`，等到「Startup seeding completed.」才开始）与前端生产构建的预览（9130），本机已有这两个端口的服务就复用。主干按文件各是一条串行描述，后一步用前一步开通的租户与账号（聊天那条用平台账号，Chromium 带假的媒体设备打语音）；库在本机保留，租户与账号靠运行后缀不重名。选择器按可访问名称取（角色 + 名称、占位文案），失败时 `test-results/*/error-context.md` 有页面结构快照。
+- Playwright 的 `getByRole(..., { name })` 是子串匹配，按钮与菜单项会撞名时加 `exact: true`；路由是 hash 模式，导航写 `/#/<路径>`；列表的角色是 `grid`。
 - 浏览器验证：开发服务器 9100，`/api`、`/blobs`、`/hubs` 代理到后端 9710；用正式账号登录（验证码请用户输入），看亮 / 暗色、窄视口、键盘与焦点、减少动态效果。
 - XiHan.UI 联调：`pnpm-workspace.yaml` 临时加 `overrides` 指向同级 XiHan.UI 源码，不提交；组件库缺陷在 XiHan.UI 修。

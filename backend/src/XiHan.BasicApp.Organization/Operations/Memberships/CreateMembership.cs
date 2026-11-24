@@ -3,6 +3,7 @@
 
 using XiHan.BasicApp.Organization.Domain.Entities;
 using XiHan.BasicApp.Organization.Domain.Services;
+using XiHan.BasicApp.Organization.Infrastructure;
 using XiHan.Framework.Kernel.Operations;
 using XiHan.Framework.Persistence.Abstractions.Identifiers;
 using XiHan.Framework.Persistence.Abstractions.Repositories;
@@ -23,14 +24,16 @@ namespace XiHan.BasicApp.Organization.Operations.Memberships;
 /// <param name="service">归属域服务</param>
 /// <param name="ids">标识生成器</param>
 /// <param name="clock">时间源</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Permission = OrganizationPermissions.MembershipsCreate)]
+/// <param name="snapshots">部门缓存（成员数随之变）</param>
+[Operation(Id, Expose = Expose.Http, Permission = OrganizationPermissions.MembershipsCreate)]
 public sealed class CreateMembership(
     IRepository<SysUserDepartment, Guid> memberships,
     DepartmentService departments,
     IRepository<SysPosition, Guid> positions,
     MembershipService service,
     IIdGenerator<Guid> ids,
-    TimeProvider clock) : IOperation<CreateMembershipRequest, MembershipResponse>
+    TimeProvider clock,
+    DepartmentSnapshots snapshots) : IOperation<CreateMembershipRequest, MembershipResponse>
 {
     /// <summary>
     /// 操作 ID
@@ -47,12 +50,12 @@ public sealed class CreateMembership(
             return OrganizationScope.RequireTenant(context).Error!;
         }
 
-        if (!(await service.FindUserInTenantAsync(request.UserId, tenantId, context.CancellationToken).ConfigureAwait(false)).HasValue)
+        if (!(await service.FindUserInTenantAsync(request.UserId, tenantId, context.CancellationToken).ConfigureAwait(false)).TryGetValue(out var user))
         {
             return Error.Validation(OrganizationErrors.UserNotInTenant, OrganizationMessages.UserNotInTenant, MessageArguments.Of(("userId", request.UserId)));
         }
 
-        if (!(await departments.FindAsync(request.DepartmentId, context.CancellationToken).ConfigureAwait(false)).HasValue)
+        if (!(await departments.FindAsync(request.DepartmentId, context.CancellationToken).ConfigureAwait(false)).TryGetValue(out var department))
         {
             return Error.NotFound(OrganizationErrors.DepartmentNotFound, OrganizationMessages.DepartmentNotFound, MessageArguments.Of(("id", request.DepartmentId)));
         }
@@ -64,7 +67,7 @@ public sealed class CreateMembership(
 
         if ((await service.FindAsync(request.UserId, request.DepartmentId, context.CancellationToken).ConfigureAwait(false)).HasValue)
         {
-            return Error.Conflict(OrganizationErrors.MembershipExists, OrganizationMessages.MembershipExists, MessageArguments.Of(("userId", request.UserId), ("departmentId", request.DepartmentId)));
+            return Error.Conflict(OrganizationErrors.MembershipExists, OrganizationMessages.MembershipExists, MessageArguments.Of(("user", user.DisplayName), ("department", department.Name)));
         }
 
         var membership = new SysUserDepartment
@@ -95,6 +98,8 @@ public sealed class CreateMembership(
         {
             return added.Error!;
         }
+
+        await snapshots.InvalidateAsync(tenantId, context.CancellationToken).ConfigureAwait(false);
 
         return (await service.ComposeAsync([membership], context.CancellationToken).ConfigureAwait(false))[0];
     }

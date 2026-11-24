@@ -12,6 +12,7 @@ import type {
   ChatMessageItem,
   ChatMessagePushPayload,
   ChatMessageSendInput,
+  ChatPresenceChangedPushPayload,
   ChatReactionChangedPushPayload,
   ChatReadPositionChangedPushPayload,
   ChatRecalledPushPayload,
@@ -23,10 +24,13 @@ import { computed, ref, shallowRef } from 'vue'
 import { playNotificationSound } from '~/composables/useNotificationSound'
 import { useSignalR } from '~/composables/useSignalR'
 import { RealtimeHubs, RealtimeInvocations } from '~/contracts'
+import { $t } from '~/locales'
 import { ApiError } from '~/request'
 import { getChatAssistantProvider, useUserStore } from '~/stores'
 import { LocalStorage } from '~/utils'
 import { getChatApi } from './api-contract'
+import { isMissedCallRecord } from './call/call-helpers'
+import { messageBodyLabel } from './components/chat-helpers'
 import {
   CHAT_ASSISTANT_UNAVAILABLE_CODE,
   CHAT_DRAFTS_STORAGE_KEY,
@@ -105,6 +109,10 @@ export const useChatStore = defineStore('chat', () => {
   const hasMoreOlder = ref<Record<string, boolean>>({})
   const historyLoading = ref<Record<string, boolean>>({})
   const typingIndicators = ref<Record<string, ChatTypingPushPayload>>({})
+  // 用户此刻在不在线：读接口带回来的状态与之后推来的变化都记在这里，界面一律从这里取
+  const presence = ref<Record<string, boolean>>({})
+  // 会话的变更次数（成员、角色、禁言、群信息的推送各加一）：开着的成员列表据此重取
+  const conversationRevisions = ref<Record<string, number>>({})
   /** 会话成员已读位：conversationId → (userId → lastReadSeq，没读过为 0) */
   const readPositions = ref<Record<string, Record<string, number>>>({})
   /** 会话内 Pin 消息缓存 */
@@ -127,8 +135,8 @@ export const useChatStore = defineStore('chat', () => {
    */
   const playedVoiceKeys = ref<string[]>(LocalStorage.get<string[]>(CHAT_VOICE_PLAYED_STORAGE_KEY) ?? [])
   const playedVoiceSet = computed(() => new Set(playedVoiceKeys.value))
-  /** 正在发声的语音消息ID：同一时刻只许一条，其余气泡监听到不是自己就自行暂停 */
-  const playingVoiceMessageId = ref<null | string>(null)
+  /** 正在出声的那段媒体（语音是消息 ID，视频是 `video:<文件 ID>`）：同一时刻只许一段，其余的监听到不是自己就自行暂停 */
+  const playingMediaId = ref<null | string>(null)
   /** 视口分离态：搜索定位后 bucket 停留在历史上下文，不再追加新消息（回到最新后解除） */
   const detachedConversations = ref<Record<string, boolean>>({})
   /** 搜索命中定位后的高亮消息（3s 自清） */
@@ -165,9 +173,9 @@ export const useChatStore = defineStore('chat', () => {
     return useUserStore().userInfo?.basicId ?? ''
   }
 
-  // 未读合计（免打扰会话不计入顶栏角标）
+  // 未读合计（免打扰与隐藏的会话不计入顶栏角标）
   const totalUnread = computed(() =>
-    conversations.value.filter(c => !c.isMuted).reduce((sum, c) => sum + c.unreadCount, 0),
+    conversations.value.filter(c => !c.isMuted && !c.isHidden).reduce((sum, c) => sum + c.unreadCount, 0),
   )
   const activeConversation = computed(() =>
     conversations.value.find(c => c.conversationId === activeConversationId.value) ?? null,
@@ -206,6 +214,9 @@ export const useChatStore = defineStore('chat', () => {
     })
   }
 
+  /** 列表正在读的时候又有人要补取在线状态：等这次读完再读一遍（路上的这次可能是实时连接建好之前拍下的） */
+  let reloadAfterLoad = false
+
   async function loadConversations() {
     if (conversationsLoading.value) {
       return
@@ -214,6 +225,9 @@ export const useChatStore = defineStore('chat', () => {
     try {
       conversations.value = await api().myConversations()
       sortConversations()
+      notePresence(conversations.value
+        .filter(c => c.conversationType === 'Single' && c.peerUserId)
+        .map(c => ({ userId: c.peerUserId!, isOnline: c.peerOnline })))
       conversationsLoaded.value = true
       // 活跃会话已被移出/解散：收敛回列表态
       if (
@@ -225,6 +239,10 @@ export const useChatStore = defineStore('chat', () => {
     }
     finally {
       conversationsLoading.value = false
+      if (reloadAfterLoad) {
+        reloadAfterLoad = false
+        loadConversations().catch(() => {})
+      }
     }
   }
 
@@ -302,6 +320,7 @@ export const useChatStore = defineStore('chat', () => {
     if (activeConversationId.value === conversationId) {
       // 重复点击当前会话：仍消费未读（窗口失焦期间积累的未读需要一个触发点）
       consumeActiveUnread()
+      showHiddenConversation(conversationId)
       return
     }
     if (activeConversationId.value) {
@@ -311,6 +330,7 @@ export const useChatStore = defineStore('chat', () => {
     replyTarget.value = null
     editTarget.value = null
     delete mentionsPending.value[conversationId]
+    showHiddenConversation(conversationId)
     void invokeHub(RealtimeInvocations.JoinConversation, conversationId)
     if (!messages.value[conversationId]) {
       try {
@@ -364,20 +384,8 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   function previewOf(message: ChatMessageItem): string {
-    const count = message.attachments?.length ?? 0
-    let text = message.content || ''
-    if (!text) {
-      if (message.messageType === 'Image') {
-        text = count > 1
-          ? `[图片] ${count}张`
-          : '[图片]'
-      }
-      else if (count > 0) {
-        text = count > 1
-          ? `[文件] ${count}个`
-          : `[文件] ${message.attachments?.[0]?.fileName ?? ''}`.trimEnd()
-      }
-    }
+    // 与回复引用、搜索命中同一个标签：通话记录与聊天记录的正文是 JSON，附件按类型与数量
+    const text = messageBodyLabel(message)
     return text.length > 60
       ? `${text.slice(0, 60)}…`
       : text
@@ -445,6 +453,7 @@ export const useChatStore = defineStore('chat', () => {
       replyToMessageId: input.replyToMessageId,
       replyPreview: localExtras?.replyPreview ?? null,
       mentionedUserIds: input.mentionedUserIds ?? [],
+      mentionAll: input.mentionAll ?? false,
       isPinned: false,
       reactions: [],
       pending: true,
@@ -489,6 +498,7 @@ export const useChatStore = defineStore('chat', () => {
         attachments: item.attachments,
         replyToMessageId: item.replyToMessageId,
         mentionedUserIds: item.mentionedUserIds,
+        mentionAll: item.mentionAll,
         clientMessageId,
       })
       reconcileSaved(saved)
@@ -601,6 +611,17 @@ export const useChatStore = defineStore('chat', () => {
     readPositions.value[conversationId] = map
   }
 
+  /** 高亮一条消息几秒：定位到它之后让人一眼认出来 */
+  function highlightMessage(messageId: string) {
+    highlightMessageId.value = messageId
+    if (highlightTimer) {
+      clearTimeout(highlightTimer)
+    }
+    highlightTimer = setTimeout(() => {
+      highlightMessageId.value = null
+    }, 3000)
+  }
+
   /** 搜索命中跳转：以目标消息为中心重载上下文并高亮（进入视口分离态） */
   async function jumpToMessage(conversationId: string, messageId: string) {
     const result = await api().messageHistory({
@@ -611,13 +632,7 @@ export const useChatStore = defineStore('chat', () => {
     messages.value[conversationId] = [...result.items]
     hasMoreOlder.value[conversationId] = result.hasMore
     detachedConversations.value[conversationId] = true
-    highlightMessageId.value = messageId
-    if (highlightTimer) {
-      clearTimeout(highlightTimer)
-    }
-    highlightTimer = setTimeout(() => {
-      highlightMessageId.value = null
-    }, 3000)
+    highlightMessage(messageId)
   }
 
   /** 回到最新：清 bucket 重载最新一页并解除分离态 */
@@ -660,6 +675,37 @@ export const useChatStore = defineStore('chat', () => {
     if (conv) {
       conv.isMuted = result.isOn
     }
+  }
+
+  /**
+   * 隐藏会话（个人维度）：从列表里拿掉，正开着就收起；置顶、免打扰与未读都不动
+   * 之后来了新消息、或从搜索与资料卡里再打开，它就回到列表
+   */
+  async function hideConversation(conversationId: string) {
+    if (!findConversation(conversationId)) {
+      return
+    }
+    const result = await api().setConversationHidden(conversationId, true)
+    const conv = findConversation(conversationId)
+    if (conv) {
+      conv.isHidden = result.isOn
+    }
+    if (result.isOn && activeConversationId.value === conversationId) {
+      closeActiveConversation()
+    }
+  }
+
+  /**
+   * 打开的是隐藏的会话（搜索命中、资料卡里的共同群、发起单聊找回）：回到列表
+   * 本地先放回来；请求失败时服务端仍算隐藏，下次读列表以服务端为准
+   */
+  function showHiddenConversation(conversationId: string) {
+    const conv = findConversation(conversationId)
+    if (!conv?.isHidden) {
+      return
+    }
+    conv.isHidden = false
+    api().setConversationHidden(conversationId, false).catch(() => {})
   }
 
   // ===== 草稿（localStorage 持久化） =====
@@ -733,10 +779,14 @@ export const useChatStore = defineStore('chat', () => {
     conv.lastMessageAt = conversation.lastMessageAt ?? message.createdAt
     conv.lastMessagePreview = conversation.lastMessagePreview ?? previewOf(message)
     conv.lastSeq = Math.max(conv.lastSeq ?? 0, message.seq)
+    // 隐藏的会话来了新消息即回到列表（与服务端一致，不用另发请求）
+    conv.isHidden = false
     const isSelf = message.senderUserId === currentUserId()
     // 系统提示消息（中性提示没有发送人，公告带操作人）：只刷时间线与预览，不计未读（与后端一致）
-    const isSystem = message.messageType === 'System'
-    if (!isSelf && !isSystem) {
+    // 通话记录只给没接到的人计未读，接通过的、自己拒绝的与没被邀请的不计（与后端一致）
+    const silent = message.messageType === 'System'
+      || (message.messageType === 'Call' && !isMissedCallRecord(message.content, currentUserId()))
+    if (!isSelf && !silent) {
       const isActiveAndVisible = activeConversationId.value === conv.conversationId
         && typeof document !== 'undefined' && document.hasFocus()
       if (isActiveAndVisible) {
@@ -744,8 +794,8 @@ export const useChatStore = defineStore('chat', () => {
       }
       else {
         conv.unreadCount += 1
-        // [有人@我] 提示（进入会话即清）
-        if (message.mentionedUserIds?.includes(currentUserId())) {
+        // [有人@我] 提示（进入会话即清）；提及所有人也算提到我
+        if (message.mentionAll || message.mentionedUserIds?.includes(currentUserId())) {
           mentionsPending.value[conv.conversationId] = true
         }
       }
@@ -776,6 +826,42 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   /** 已读位只前移不回退（后端同）：推送乱序到达时较旧的那条不把已读人数往回拉 */
+  // ===== 在线状态 =====
+
+  /** 记下一批用户此刻的在线状态（会话列表、成员、选人候选读回来的） */
+  function notePresence(entries: readonly { userId: string, isOnline: boolean }[]) {
+    for (const entry of entries) {
+      presence.value[entry.userId] = entry.isOnline
+    }
+  }
+
+  /** 某个用户此刻在不在线；没读到过的按不在线 */
+  function isUserOnline(userId: null | string | undefined): boolean {
+    return Boolean(userId && presence.value[userId])
+  }
+
+  function applyPresenceChanged(payload: ChatPresenceChangedPushPayload) {
+    presence.value[payload.userId] = payload.isOnline
+  }
+
+  /**
+   * 实时连接刚连上：没连着的时候上下线收不到（断线期间，或列表在连接建好之前就读了）
+   * 会话列表重取一遍（带回单聊对端的状态），当前会话记一次变更、开着的成员列表随之重取
+   * 列表正在读时等它读完再读一遍：路上的这次可能是连上之前拍下的
+   */
+  function resyncPresence() {
+    if (conversationsLoading.value) {
+      reloadAfterLoad = true
+    }
+    else {
+      loadConversations().catch(() => {})
+    }
+    const id = activeConversationId.value
+    if (id) {
+      conversationRevisions.value[id] = (conversationRevisions.value[id] ?? 0) + 1
+    }
+  }
+
   function applyReadPositionChanged(payload: ChatReadPositionChangedPushPayload) {
     const map = readPositions.value[payload.conversationId]
     if (map) {
@@ -799,7 +885,16 @@ export const useChatStore = defineStore('chat', () => {
       }
       return
     }
+    // 这个会话里已经没有我了（群被解散、被移出、自己退了群）：直接从列表里拿掉（正开着就收起）；不走下面的修订号与重读，读它的成员只会被拒绝
+    if (payload.changeType === 'dissolved' || payload.changeType === 'removed' || payload.changeType === 'left') {
+      if (activeConversationId.value === payload.conversationId) {
+        closeActiveConversation()
+      }
+      conversations.value = conversations.value.filter(c => c.conversationId !== payload.conversationId)
+      return
+    }
     // 成员增删/新建会话/个人设置多端同步：整表刷新（含被移出时活跃会话收敛）
+    conversationRevisions.value[payload.conversationId] = (conversationRevisions.value[payload.conversationId] ?? 0) + 1
     loadConversations().catch(() => {})
   }
 
@@ -875,7 +970,7 @@ export const useChatStore = defineStore('chat', () => {
   async function startAssistantConversation(assistantId: string) {
     const provider = getChatAssistantProvider()
     if (!provider)
-      throw new Error('AI 助手能力未注册（AI 模块未安装），无法发起助手会话。')
+      throw new Error($t('chat.start.assistant_unavailable'))
     const result = await provider.openConversation(assistantId)
     await loadConversations()
     await openConversation(result.conversationId)
@@ -971,11 +1066,14 @@ export const useChatStore = defineStore('chat', () => {
     conversations.value = []
     conversationsLoading.value = false
     conversationsLoaded.value = false
+    reloadAfterLoad = false
     activeConversationId.value = null
     messages.value = {}
     hasMoreOlder.value = {}
     historyLoading.value = {}
     typingIndicators.value = {}
+    presence.value = {}
+    conversationRevisions.value = {}
     readPositions.value = {}
     pinnedMessages.value = {}
     mentionsPending.value = {}
@@ -1008,6 +1106,7 @@ export const useChatStore = defineStore('chat', () => {
     hasMoreOlder,
     historyLoading,
     typingIndicators,
+    conversationRevisions,
     readPositions,
     pinnedMessages,
     mentionsPending,
@@ -1039,7 +1138,7 @@ export const useChatStore = defineStore('chat', () => {
     editMessage,
     isVoicePlayed,
     markVoicePlayed,
-    playingVoiceMessageId,
+    playingMediaId,
     toggleReaction,
     pinMessage,
     unpinMessage,
@@ -1047,10 +1146,12 @@ export const useChatStore = defineStore('chat', () => {
     loadReadPositions,
     togglePinConversation,
     toggleMuteConversation,
+    hideConversation,
     getDraft,
     setDraft,
     readCountFor,
     jumpToMessage,
+    highlightMessage,
     reloadLatest,
     sendTyping,
     applyIncomingMessage,
@@ -1058,6 +1159,11 @@ export const useChatStore = defineStore('chat', () => {
     applyMessageEdited,
     applyReactionChanged,
     applyReadPositionChanged,
+    presence,
+    notePresence,
+    isUserOnline,
+    applyPresenceChanged,
+    resyncPresence,
     applyConversationChanged,
     applyTyping,
     startSingleConversation,

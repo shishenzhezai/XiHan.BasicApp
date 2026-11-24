@@ -25,7 +25,7 @@ namespace XiHan.BasicApp.Tenancy.Operations.TenantMembers;
 /// <param name="users">用户仓储</param>
 /// <param name="service">租户域服务</param>
 /// <param name="ids">标识生成器</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Permission = TenancyPermissions.TenantMembersCreate)]
+[Operation(Id, Expose = Expose.Http, Permission = TenancyPermissions.TenantMembersCreate)]
 public sealed class AddTenantMember(IRepository<SysTenantMember, Guid> members, IRepository<SysUser, Guid> users, TenantService service, IIdGenerator<Guid> ids) : IOperation<AddTenantMemberRequest, TenantMemberResponse>
 {
     /// <summary>
@@ -62,7 +62,7 @@ public sealed class AddTenantMember(IRepository<SysTenantMember, Guid> members, 
         var isPlatformAccount = string.Equals(user.HomeTenantId, TenantIds.Platform, StringComparison.Ordinal);
         if (isPlatformAccount != (request.MemberType == TenantMemberType.Support))
         {
-            return Error.Validation(TenancyErrors.MemberTypeMismatch, TenancyMessages.MemberTypeMismatch, MessageArguments.Of(("userId", user.Id), ("memberType", request.MemberType.ToString())));
+            return Error.Validation(TenancyErrors.MemberTypeMismatch, TenancyMessages.MemberTypeMismatch, MessageArguments.Of(("userId", user.Id), ("user", user.DisplayName), ("memberType", request.MemberType.ToString())));
         }
 
         var userId = user.Id;
@@ -70,7 +70,7 @@ public sealed class AddTenantMember(IRepository<SysTenantMember, Guid> members, 
             || await members.CountAsync(EntityQuery.All<SysTenantMember>().Where(new Specification<SysTenantMember>(m => m.TenantId == tenantId && m.UserId == userId)), context.CancellationToken).ConfigureAwait(false) > 0;
         if (exists)
         {
-            return Error.Conflict(TenancyErrors.MemberExists, TenancyMessages.MemberExists, MessageArguments.Of(("tenantId", tenantId), ("userId", userId)));
+            return Error.Conflict(TenancyErrors.MemberExists, TenancyMessages.MemberExists, MessageArguments.Of(("tenantId", tenantId), ("userId", userId), ("user", user.DisplayName)));
         }
 
         var member = new SysTenantMember { Id = ids.NewId(), TenantId = tenantId, UserId = userId, MemberType = request.MemberType, EffectiveAt = request.EffectiveAt, ExpiresAt = request.ExpiresAt };

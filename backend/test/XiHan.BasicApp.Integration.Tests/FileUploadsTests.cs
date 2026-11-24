@@ -26,7 +26,7 @@ public sealed class FileUploadsTests : IDisposable
 {
     private const int MiB = 1024 * 1024;
 
-    private readonly SqliteDatabase _database = new();
+    private readonly TestDatabase _database = new();
     private readonly string _root = Path.Combine(Path.GetTempPath(), "xihan-uploads-" + Guid.NewGuid().ToString("N"));
 
     public void Dispose()
@@ -173,7 +173,7 @@ public sealed class FileUploadsTests : IDisposable
         var ran = await SettingsTestHost.InvokeAsync(server, null, async ctx =>
         {
             var job = ctx.Services.GetRequiredService<FileUploadExpiryJob>();
-            return await job.RunAsync(JobRun.Create(FileUploadExpiryJob.Name, DateTimeOffset.UtcNow, JobTrigger.Manual), ctx, ctx.CancellationToken);
+            return await job.RunAsync(JobRun.Create(new JobName(FileUploadExpiryJob.Name), DateTimeOffset.UtcNow, JobTrigger.Manual), ctx);
         });
         Assert.True(ran.IsSuccess);
         var (_, expired) = await SessionAsync(server, platform, uploadId);

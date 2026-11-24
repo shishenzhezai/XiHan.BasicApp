@@ -2,11 +2,11 @@
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
 using System.Data.Common;
-using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SqlSugar;
 using XiHan.BasicApp.Contracts;
+using XiHan.BasicApp.Runtime.MultiTenancy;
 using XiHan.BasicApp.Runtime.Persistence;
 using XiHan.Framework.MultiTenancy.Abstractions.Sharding;
 using XiHan.Framework.MultiTenancy.Abstractions.Tenants;
@@ -20,7 +20,8 @@ namespace XiHan.BasicApp.Runtime.Schema;
 /// </summary>
 /// <remarks>
 /// 方案 5.10、5.14：库隔离租户的独立库只建落租户库的实体（<see cref="EntityTypeCatalog.TenantScoped"/>），按当前实体建表即是最新结构，
-/// 随即在该库自己的台账（<see cref="SysVersion"/>）登记当前结构版本；之后升级只跑比台账新的 <c>Schema/&lt;版本&gt;/tenant/*.sql</c>，没有租户脚本的版本只推进台账
+/// 随即在该库自己的台账（<see cref="SysVersion"/>）登记当前结构版本；之后升级与平台库同一套（<see cref="SchemaMigration"/>）：先跑比台账新的、本库类型的
+/// <c>Schema/&lt;版本&gt;/&lt;库类型&gt;/tenant/*.sql</c>，再按实体补缺的表与列。独立库的库类型可以与平台库不同，脚本按它自己的类型取
 /// 都在该租户的分片连接上做：自建服务作用域、先经框架的 <see cref="TenantShardScope"/> 按租户目录绑定分片（不经管道，不看应用状态与租户是否启用），再取持久化客户端
 /// </remarks>
 /// <param name="scopes">服务作用域工厂</param>
@@ -30,11 +31,6 @@ namespace XiHan.BasicApp.Runtime.Schema;
 /// <param name="logger">日志</param>
 public sealed partial class TenantSchemas(IServiceScopeFactory scopes, EntityTypeCatalog entities, SchemaOptions options, TimeProvider clock, ILogger<TenantSchemas> logger)
 {
-    /// <summary>
-    /// 租户脚本所在的子目录名
-    /// </summary>
-    public const string TenantDirectory = "tenant";
-
     /// <summary>
     /// 租户目录里标记独立库已就绪的属性
     /// </summary>
@@ -59,7 +55,7 @@ public sealed partial class TenantSchemas(IServiceScopeFactory scopes, EntityTyp
             return bound.Error!;
         }
 
-        var discovered = SchemaScripts.Discover(options.Directory);
+        var discovered = SchemaScripts.Discover(options.Directory, DatabaseProviders.NameOf(shard.CurrentConnectionConfig.DbType));
         if (!discovered.TryGetValue(out var versions))
         {
             return discovered.Error!;
@@ -67,40 +63,122 @@ public sealed partial class TenantSchemas(IServiceScopeFactory scopes, EntityTyp
 
         try
         {
-            shard.DbMaintenance.CreateDatabase();
-            var split = entities.TenantScoped.Where(static t => t.IsDefined(typeof(SplitTableAttribute), inherit: false)).ToArray();
-            var plain = entities.TenantScoped.Except(split).Append(typeof(SysVersion)).Append(typeof(SysMigrationHistory)).ToArray();
-            shard.CodeFirst.InitTables(plain);
-            if (split.Length > 0)
+            // Oracle 的库是 DBA 事先建好的用户，不建库
+            if (shard.CurrentConnectionConfig.DbType != DbType.Oracle)
             {
-                shard.CodeFirst.SplitTables().InitTables(split);
+                shard.DbMaintenance.CreateDatabase();
             }
 
-            ActiveUniqueIndexes.Ensure(shard, plain);
+            var snapshot = SnapshotReads.Ensure(shard, RuntimeErrors.TenantDatabaseFailed);
+            if (snapshot.IsFailure)
+            {
+                return snapshot.Error!;
+            }
 
-            var current = versions[^1].Name;
+            var types = entities.TenantScoped.Append(typeof(SysVersion)).Append(typeof(SysMigrationHistory)).ToArray();
+            SchemaMigration.Sync(shard, types);
+            var current = SchemaScripts.NameOf(SchemaScripts.Current(versions));
             if (!await shard.Queryable<SysVersion>().AnyAsync(v => v.Id == SysVersion.RowId, cancellationToken).ConfigureAwait(false))
             {
                 await shard.Insertable(new SysVersion { Id = SysVersion.RowId, AppVersion = AppInfo.Version, DbVersion = current, UpgradedAt = clock.GetUtcNow(), ConcurrencyStamp = Guid.NewGuid().ToString("N") })
                     .ExecuteCommandAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            LogInitialized(logger, tenantId, current, plain.Length + split.Length);
+            LogInitialized(logger, tenantId, current, types.Length);
             return current;
         }
-        catch (Exception exception) when (exception is DbException or SqlSugarException)
+        catch (Exception exception) when (exception is DbException or SqlSugarException or NotSupportedException or FrameworkException)
         {
             return Error.Literal(RuntimeErrors.TenantDatabaseFailed, $"Initializing the database of tenant '{tenantId}' failed: {exception.Message}");
         }
     }
 
     /// <summary>
-    /// 把租户的分片升到应用带的结构版本
+    /// 把租户的分片升到应用的结构版本
     /// </summary>
     /// <remarks>
-    /// 只对已初始化的库调用；库比应用新即 <see cref="RuntimeErrors.SchemaNewerThanApp"/>。每个脚本一个事务，成功与失败都记进该库的升级记录，失败即停
+    /// 只对已初始化的库调用；库比应用新即 <see cref="RuntimeErrors.SchemaNewerThanApp"/>。每一步成功与失败都记进该库的升级记录，失败即停
+    /// 升级期间锁这个库自己的台账行（<see cref="SchemaLock"/>）：启动升级与手动重试不会同时升同一个库
     /// </remarks>
-    public async Task<Result<SchemaUpgradeReport>> UpgradeAsync(string tenantId, string node, CancellationToken cancellationToken)
+    /// <param name="tenantId">租户 ID</param>
+    /// <param name="run">这一次升级</param>
+    /// <param name="wait">别的节点正在升级这个库时最多等多久</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    public async Task<Result<SchemaUpgradeReport>> UpgradeAsync(string tenantId, SchemaRun run, TimeSpan wait, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
+        await using var scope = scopes.CreateAsyncScope();
+        var bound = await BindAsync(scope.ServiceProvider, tenantId, cancellationToken).ConfigureAwait(false);
+        if (!bound.TryGetValue(out var shard))
+        {
+            return bound.Error!;
+        }
+
+        var discovered = SchemaScripts.Discover(options.Directory, DatabaseProviders.NameOf(shard.CurrentConnectionConfig.DbType));
+        if (!discovered.TryGetValue(out var versions))
+        {
+            return discovered.Error!;
+        }
+
+        try
+        {
+            var snapshot = SnapshotReads.Ensure(shard, RuntimeErrors.TenantDatabaseFailed);
+            if (snapshot.IsFailure)
+            {
+                return snapshot.Error!;
+            }
+
+            var row = await shard.Queryable<SysVersion>().FirstAsync(v => v.Id == SysVersion.RowId, cancellationToken).ConfigureAwait(false);
+            if (row?.DbVersion is null)
+            {
+                return Error.Literal(RuntimeErrors.TenantDatabaseFailed, $"The database of tenant '{tenantId}' has no schema version; initialize it first.");
+            }
+
+            var locked = await SchemaLock.AcquireAsync(shard, run.Node, options.LockExpiry, wait, clock, logger, cancellationToken).ConfigureAwait(false);
+            if (locked.IsFailure)
+            {
+                return Error.Literal(locked.Error!.Code, $"Tenant '{tenantId}': {locked.Error.Message}");
+            }
+
+            try
+            {
+                var types = entities.TenantScoped.Append(typeof(SysVersion)).Append(typeof(SysMigrationHistory)).ToArray();
+                var upgraded = await SchemaMigration.ApplyAsync(shard, () => SchemaMigration.Sync(shard, types), versions, tenant: true, run, clock, logger, cancellationToken).ConfigureAwait(false);
+                return upgraded.IsFailure
+                    ? Error.Literal(upgraded.Error!.Code, $"Tenant '{tenantId}': {upgraded.Error.Text ?? upgraded.Error.Code}")
+                    : upgraded;
+            }
+            finally
+            {
+                await SchemaLock.ReleaseAsync(shard, run.Node, CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+        catch (Exception exception) when (exception is DbException or SqlSugarException)
+        {
+            return Error.Literal(RuntimeErrors.SchemaUpgradeFailed, $"Upgrading the database of tenant '{tenantId}' failed: {exception.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 释放租户独立库的升级锁
+    /// </summary>
+    /// <param name="tenantId">租户 ID</param>
+    /// <param name="node">持锁的节点</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>锁确实在这个节点手里、已释放为 <see langword="true"/></returns>
+    public Task<Result<bool>> ReleaseLockAsync(string tenantId, string node, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(node);
+        return ReadAsync(tenantId, (shard, ct) => SchemaLock.ReleaseAsync(shard, node, ct), cancellationToken);
+    }
+
+    /// <summary>
+    /// 预览租户独立库要做的结构变更
+    /// </summary>
+    /// <param name="tenantId">租户 ID</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    public async Task<Result<SchemaPlan>> PlanAsync(string tenantId, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
         await using var scope = scopes.CreateAsyncScope();
@@ -110,7 +188,7 @@ public sealed partial class TenantSchemas(IServiceScopeFactory scopes, EntityTyp
             return bound.Error!;
         }
 
-        var discovered = SchemaScripts.Discover(options.Directory);
+        var discovered = SchemaScripts.Discover(options.Directory, DatabaseProviders.NameOf(shard.CurrentConnectionConfig.DbType));
         if (!discovered.TryGetValue(out var versions))
         {
             return discovered.Error!;
@@ -118,46 +196,81 @@ public sealed partial class TenantSchemas(IServiceScopeFactory scopes, EntityTyp
 
         try
         {
-            var row = await shard.Queryable<SysVersion>().FirstAsync(v => v.Id == SysVersion.RowId, cancellationToken).ConfigureAwait(false);
-            var from = row?.DbVersion;
-            if (row is null || from is null || !System.Version.TryParse(from, out var current))
+            var types = entities.TenantScoped.Append(typeof(SysVersion)).Append(typeof(SysMigrationHistory));
+            return SchemaPlanning.Plan(tenantId, shard, types.GroupBy(_ => shard), versions, tenant: true);
+        }
+        catch (Exception exception) when (exception is DbException or SqlSugarException || exception.GetType() == typeof(Exception))
+        {
+            return Error.Literal(RuntimeErrors.TenantDatabaseFailed, $"Reading the database schema of tenant '{tenantId}' failed: {exception.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 核对租户独立库是否在当前结构版本
+    /// </summary>
+    /// <remarks>
+    /// 读不到、没有台账、上次升级失败或结构版本不是应用的版本，即给出原因
+    /// </remarks>
+    /// <param name="tenantId">租户 ID</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>不可用的原因；在当前版本为无值</returns>
+    public async Task<Maybe<SchemaUpgradeFailure>> CheckAsync(string tenantId, CancellationToken cancellationToken)
+    {
+        var checkedAt = clock.GetUtcNow();
+        var read = await ReadAsync(tenantId, async (shard, ct) =>
+        {
+            var discovered = SchemaScripts.Discover(options.Directory, DatabaseProviders.NameOf(shard.CurrentConnectionConfig.DbType));
+            if (!discovered.TryGetValue(out var versions))
             {
-                return Error.Literal(RuntimeErrors.TenantDatabaseFailed, $"The database of tenant '{tenantId}' has no schema version; initialize it first.");
+                return Maybe.Some(new SchemaUpgradeFailure(tenantId, discovered.Error!.Code, discovered.Error.Message, checkedAt));
             }
 
-            if (current > versions[^1].Version)
+            var target = SchemaScripts.NameOf(SchemaScripts.Current(versions));
+            var row = await shard.Queryable<SysVersion>().FirstAsync(v => v.Id == SysVersion.RowId, ct).ConfigureAwait(false);
+            if (row is null)
             {
-                return Error.Literal(RuntimeErrors.SchemaNewerThanApp, $"The schema version '{from}' of tenant '{tenantId}' is newer than the scripts this application ships (up to '{versions[^1].Name}').");
+                return Maybe.Some(new SchemaUpgradeFailure(tenantId, RuntimeErrors.TenantDatabaseFailed, $"The database of tenant '{tenantId}' has no schema version ledger.", checkedAt));
             }
 
-            var applied = new List<string>();
-            foreach (var version in versions.Where(v => v.Version > current))
+            if (row.LastError is { } error)
             {
-                var folder = Path.Combine(options.Directory, version.Name, TenantDirectory);
-                var files = System.IO.Directory.Exists(folder) ? System.IO.Directory.EnumerateFiles(folder, "*.sql").Order(StringComparer.Ordinal).ToList() : [];
-                foreach (var file in files)
-                {
-                    var failed = await ApplyAsync(shard, version.Name, file, node, cancellationToken).ConfigureAwait(false);
-                    if (failed is not null)
-                    {
-                        return Error.Literal(RuntimeErrors.SchemaUpgradeFailed, $"Tenant '{tenantId}' schema script {version.Name}/{Path.GetFileName(file)} failed: {failed}");
-                    }
-
-                    applied.Add(version.Name + "/" + TenantDirectory + "/" + Path.GetFileName(file));
-                }
-
-                await shard.Updateable<SysVersion>().SetColumns(v => new SysVersion { DbVersion = version.Name }).Where(v => v.Id == SysVersion.RowId).ExecuteCommandAsync(cancellationToken).ConfigureAwait(false);
-                current = version.Version;
+                return Maybe.Some(new SchemaUpgradeFailure(tenantId, RuntimeErrors.SchemaUpgradeFailed, error, row.LastFailedAt ?? checkedAt));
             }
 
-            var upgradedAt = clock.GetUtcNow();
-            await shard.Updateable<SysVersion>().SetColumns(v => new SysVersion { AppVersion = AppInfo.Version, UpgradedAt = upgradedAt }).Where(v => v.Id == SysVersion.RowId).ExecuteCommandAsync(cancellationToken).ConfigureAwait(false);
-            var to = versions.First(v => v.Version == current).Name;
-            return new SchemaUpgradeReport(false, from, to, applied);
+            return string.Equals(row.DbVersion, target, StringComparison.Ordinal)
+                ? Maybe.None<SchemaUpgradeFailure>()
+                : Maybe.Some(new SchemaUpgradeFailure(tenantId, RuntimeErrors.SchemaUpgradeFailed, $"The database of tenant '{tenantId}' is at schema {row.DbVersion ?? "(none)"}; the application needs {target}.", checkedAt));
+        }, cancellationToken).ConfigureAwait(false);
+        return read.TryGetValue(out var verdict) ? verdict : Maybe.Some(new SchemaUpgradeFailure(tenantId, read.Error!.Code, read.Error.Message, checkedAt));
+    }
+
+    /// <summary>
+    /// 在租户独立库上读
+    /// </summary>
+    /// <remarks>
+    /// 给维护页读独立库自己的台账与升级记录：在自建作用域里绑定分片，连不上或读失败即 <see cref="RuntimeErrors.TenantDatabaseFailed"/>
+    /// </remarks>
+    /// <param name="tenantId">租户 ID</param>
+    /// <param name="read">在分片连接上读</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    public async Task<Result<T>> ReadAsync<T>(string tenantId, Func<ISqlSugarClient, CancellationToken, Task<T>> read, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
+        ArgumentNullException.ThrowIfNull(read);
+        await using var scope = scopes.CreateAsyncScope();
+        var bound = await BindAsync(scope.ServiceProvider, tenantId, cancellationToken).ConfigureAwait(false);
+        if (!bound.TryGetValue(out var shard))
+        {
+            return bound.Error!;
+        }
+
+        try
+        {
+            return await read(shard, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is DbException or SqlSugarException)
         {
-            return Error.Literal(RuntimeErrors.SchemaUpgradeFailed, $"Upgrading the database of tenant '{tenantId}' failed: {exception.Message}");
+            return Error.Literal(RuntimeErrors.TenantDatabaseFailed, $"Reading the database of tenant '{tenantId}' failed: {exception.Message}");
         }
     }
 
@@ -169,17 +282,24 @@ public sealed partial class TenantSchemas(IServiceScopeFactory scopes, EntityTyp
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>租户 ID</returns>
-    public async Task<IReadOnlyList<string>> ReadyTenantsAsync(CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<string>>> ReadyTenantsAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         if (scope.ServiceProvider.GetService<ITenantStore>() is not { } store)
         {
-            return [];
+            return Array.Empty<string>();
         }
 
-        return [.. (await store.ListAsync(cancellationToken).ConfigureAwait(false))
+        var listed = await store.ListAllAsync(cancellationToken).ConfigureAwait(false);
+        if (!listed.TryGetValue(out var tenants))
+        {
+            return listed.Error!;
+        }
+
+        return tenants
             .Where(static t => t.Properties.TryGetValue(ReadyProperty, out var ready) && string.Equals(ready, "true", StringComparison.Ordinal))
-            .Select(static t => t.Id)];
+            .Select(static t => t.Id)
+            .ToList();
     }
 
     /// <summary>
@@ -210,39 +330,6 @@ public sealed partial class TenantSchemas(IServiceScopeFactory scopes, EntityTyp
         {
             return Error.Literal(RuntimeErrors.TenantDatabaseFailed, $"Reading the schema version of tenant '{tenantId}' failed: {exception.Message}");
         }
-    }
-
-    private async Task<string?> ApplyAsync(ISqlSugarClient shard, string version, string file, string node, CancellationToken cancellationToken)
-    {
-        var sql = await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false);
-        var executedAt = clock.GetUtcNow();
-        var watch = Stopwatch.StartNew();
-        string? error = null;
-        try
-        {
-            await shard.Ado.BeginTranAsync().ConfigureAwait(false);
-            await shard.Ado.ExecuteCommandAsync(sql).ConfigureAwait(false);
-            await shard.Ado.CommitTranAsync().ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is DbException or SqlSugarException)
-        {
-            await shard.Ado.RollbackTranAsync().ConfigureAwait(false);
-            error = exception.Message;
-        }
-
-        await shard.Insertable(new SysMigrationHistory
-        {
-            Id = Guid.CreateVersion7(),
-            ConcurrencyStamp = Guid.NewGuid().ToString("N"),
-            Version = version,
-            ScriptName = TenantDirectory + "/" + Path.GetFileName(file),
-            ExecutedAt = executedAt,
-            DurationMs = watch.ElapsedMilliseconds,
-            Success = error is null,
-            NodeName = node,
-            ErrorMessage = error,
-        }).ExecuteCommandAsync(cancellationToken).ConfigureAwait(false);
-        return error;
     }
 
     /// <summary>

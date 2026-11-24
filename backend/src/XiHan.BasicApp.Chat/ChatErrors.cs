@@ -235,4 +235,94 @@ public static class ChatErrors
     /// 助手没有产生任何内容
     /// </summary>
     public const string AssistantReplyEmpty = "CHAT_UNAVAILABLE_003";
+
+    /// <summary>
+    /// 这个会话不能发起通话（助手会话）
+    /// </summary>
+    public const string CallUnsupported = "CHAT_VALIDATION_028";
+
+    /// <summary>
+    /// 通话记录不能撤回
+    /// </summary>
+    public const string CallRecordLocked = "CHAT_VALIDATION_029";
+
+    /// <summary>
+    /// 通话不存在
+    /// </summary>
+    public const string CallNotFound = "CHAT_NOTFOUND_006";
+
+    /// <summary>
+    /// 不是这通电话的参与者
+    /// </summary>
+    public const string NotCallParticipant = "CHAT_DENIED_010";
+
+    /// <summary>
+    /// 自己正在另一通电话里
+    /// </summary>
+    public const string CallerBusy = "CHAT_CONFLICT_002";
+
+    /// <summary>
+    /// 对方正在通话中
+    /// </summary>
+    public const string CalleeBusy = "CHAT_CONFLICT_003";
+
+    /// <summary>
+    /// 对方不在线
+    /// </summary>
+    public const string CalleeOffline = "CHAT_CONFLICT_004";
+
+    /// <summary>
+    /// 这通电话已经不在响铃
+    /// </summary>
+    public const string CallNotRinging = "CHAT_CONFLICT_005";
+
+    /// <summary>
+    /// 群通话没有邀请任何人
+    /// </summary>
+    public const string CallInviteesRequired = "CHAT_VALIDATION_030";
+
+    /// <summary>
+    /// 邀请了不是会话成员的人
+    /// </summary>
+    public const string CallInviteeNotMember = "CHAT_VALIDATION_031";
+
+    /// <summary>
+    /// 邀请的人数超过了通话的人数上限
+    /// </summary>
+    public const string CallTooManyParticipants = "CHAT_VALIDATION_032";
+
+    /// <summary>
+    /// 这个会话不能提及所有人
+    /// </summary>
+    public const string MentionAllUnsupported = "CHAT_VALIDATION_033";
+
+    /// <summary>
+    /// 一次转发的消息得来自同一个会话
+    /// </summary>
+    public const string ForwardMixedConversations = "CHAT_VALIDATION_034";
+
+    /// <summary>
+    /// 合并转发的内容太多
+    /// </summary>
+    public const string RecordTooLarge = "CHAT_VALIDATION_035";
+
+    /// <summary>
+    /// 这个会话里已经有一通电话
+    /// </summary>
+    public const string CallInProgress = "CHAT_CONFLICT_006";
+
+    /// <summary>
+    /// 邀请的人都不在线或正在通话中
+    /// </summary>
+    public const string CallNobodyAvailable = "CHAT_CONFLICT_007";
+
+    /// <summary>
+    /// 通话人数已满
+    /// </summary>
+    public const string CallFull = "CHAT_CONFLICT_008";
+
+    /// <summary>
+    /// 这通电话已经结束
+    /// </summary>
+    public const string CallEnded = "CHAT_CONFLICT_009";
 }

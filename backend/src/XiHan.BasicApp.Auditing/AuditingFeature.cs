@@ -7,6 +7,7 @@ using XiHan.BasicApp.Auditing.Infrastructure;
 using XiHan.BasicApp.Auditing.Jobs;
 using XiHan.BasicApp.Auditing.Middleware;
 using XiHan.BasicApp.Auditing.Queries;
+using XiHan.BasicApp.Contracts.Settings;
 using XiHan.BasicApp.Contracts;
 using XiHan.BasicApp.Contracts.Auditing;
 using XiHan.BasicApp.Contracts.Pages;
@@ -22,6 +23,7 @@ using XiHan.Framework.Persistence.Abstractions;
 using XiHan.Framework.Primitives;
 using XiHan.Framework.Primitives.Manifests;
 using XiHan.Framework.Scheduling.Abstractions;
+using XiHan.Framework.Scheduling.Abstractions.Jobs;
 using XiHan.Framework.Security.Abstractions;
 using FrameworkAuditing = XiHan.Framework.Auditing.Abstractions.AuditingCapabilities;
 
@@ -48,7 +50,7 @@ public sealed class AuditingFeature : IHostedFeature, IDisposable
         Package = "XiHan.BasicApp.Auditing",
         Version = AppInfo.Version,
         Primitives = 1,
-        Stability = Stability.Preview,
+        Stability = Stability.Stable,
         Kind = ManifestKind.Capability,
         Provides = [new CapabilityDeclaration(AuditingCapabilities.Auditing, AuditingCapabilities.Version)],
         Requires =
@@ -63,7 +65,7 @@ public sealed class AuditingFeature : IHostedFeature, IDisposable
         ],
         Contributes = new Contributions
         {
-            Pipeline = [new PipelineContribution(typeof(AuditLogMiddleware).FullName!, PipelineStage.Observe, After: [typeof(AuditMiddleware).FullName!])],
+            Pipeline = [new PipelineContribution(typeof(AuditLogMiddleware).FullName!, PipelineStage.Observe) { After = [typeof(AuditMiddleware).FullName!] }],
             Permissions = AuditingPermissions.All.Select(static p => p.Code).ToList(),
         },
         Entry = typeof(AuditingFeature).FullName,
@@ -95,6 +97,7 @@ public sealed class AuditingFeature : IHostedFeature, IDisposable
         // 字段安全：实体由响应类型生成，读、建、改的规则由 Access 的中间件统一套用
         AuditingFieldSecurity.Register(context.Services);
         context.Services.AddPageCatalog("auditing", AuditingPages.All);
+        context.Services.AddConfigCatalog("auditing", [AuditLogOptions.RetentionDaysConfig]);
         foreach (var permission in AuditingPermissions.All)
         {
             context.AddPermission(permission.ToDefinition());
@@ -103,7 +106,7 @@ public sealed class AuditingFeature : IHostedFeature, IDisposable
         // 排在框架审计中间件里面：本中间件返回时补上的细节，框架随后写进操作审计
         context.AddMiddleware<AuditLogMiddleware>(PipelineStage.Observe);
         context.Pipeline.After<AuditLogMiddleware, AuditMiddleware>();
-        context.Services.AddJob<AuditRetentionJob>(AuditRetentionJob.Name, options.RetentionSchedule);
+        context.Services.AddJob<AuditRetentionJob>(new JobName(AuditRetentionJob.Name), options.RetentionSchedule);
         context.AddGeneratedOperations();
     }
 

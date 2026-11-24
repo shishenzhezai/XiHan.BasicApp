@@ -25,6 +25,11 @@ public static class IdentityMessages
     public const string CreateUserDescription = "users.create.description";
 
     /// <summary>
+    /// 操作 <c>users.import</c> 的说明
+    /// </summary>
+    public const string ImportUsersDescription = "users.import.description";
+
+    /// <summary>
     /// 操作 <c>users.get</c> 的说明
     /// </summary>
     public const string GetUserDescription = "users.get.description";
@@ -133,6 +138,87 @@ public static class IdentityMessages
     public const string CurrentSessionNotRevocable = "identity.session.current";
 
     /// <summary>
+    /// 安全通知里认不出的客户端
+    /// </summary>
+    /// <remarks>
+    /// 浏览器、系统、IP 与地点都没有时代替参数 <c>client</c>
+    /// </remarks>
+    public const string UnknownClient = "identity.session.unknown_client";
+
+    /// <summary>
+    /// 登录成功的安全通知标题
+    /// </summary>
+    public const string LoginNoticeTitle = "identity.session.login_notice_title";
+
+    /// <summary>
+    /// 登录成功的安全通知正文
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>client</c>（这次登录的浏览器、系统、IP 与地点）
+    /// </remarks>
+    public const string LoginNoticeContent = "identity.session.login_notice_content";
+
+    /// <summary>
+    /// 账号在其他设备登录的安全通知标题
+    /// </summary>
+    public const string LoginElsewhereNoticeTitle = "identity.session.elsewhere_notice_title";
+
+    /// <summary>
+    /// 账号在其他设备登录的安全通知正文
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>client</c>（新登录的浏览器、系统、IP 与地点）
+    /// </remarks>
+    public const string LoginElsewhereNoticeContent = "identity.session.elsewhere_notice_content";
+
+    /// <summary>
+    /// 账号在新设备登录的安全通知标题
+    /// </summary>
+    public const string NewDeviceNoticeTitle = "identity.session.new_device_notice_title";
+
+    /// <summary>
+    /// 账号在新设备登录的安全通知正文
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>client</c>（新登录的浏览器、系统、IP 与地点）
+    /// </remarks>
+    public const string NewDeviceNoticeContent = "identity.session.new_device_notice_content";
+
+    /// <summary>
+    /// 账号在其他设备退出登录的安全通知标题
+    /// </summary>
+    public const string LogoutNoticeTitle = "identity.session.logout_notice_title";
+
+    /// <summary>
+    /// 账号在其他设备退出登录的安全通知正文
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>client</c>（退出的那台设备的浏览器、系统、IP 与地点）
+    /// </remarks>
+    public const string LogoutNoticeContent = "identity.session.logout_notice_content";
+
+    /// <summary>
+    /// 管理员强制下线的安全通知标题
+    /// </summary>
+    public const string SessionRevokedNoticeTitle = "identity.session.revoked_notice_title";
+
+    /// <summary>
+    /// 管理员强制下线的安全通知正文
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>client</c>（被下线的那台设备的浏览器、系统、IP 与地点）
+    /// </remarks>
+    public const string SessionRevokedNoticeContent = "identity.session.revoked_notice_content";
+
+    /// <summary>
+    /// 管理员强制下线的安全通知正文（带原因）
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>client</c>（被下线的那台设备）、<c>reason</c>（管理员填的原因）
+    /// </remarks>
+    public const string SessionRevokedNoticeContentWithReason = "identity.session.revoked_notice_content_with_reason";
+
+    /// <summary>
     /// 用户不存在
     /// </summary>
     /// <remarks>
@@ -147,6 +233,14 @@ public static class IdentityMessages
     /// 参数 <c>userName</c>、<c>tenant</c>
     /// </remarks>
     public const string UserNameTaken = "identity.user.name_taken";
+
+    /// <summary>
+    /// 同一次导入里有重复的用户名
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>userName</c>
+    /// </remarks>
+    public const string UserNameDuplicated = "identity.user.name_duplicated";
 
     /// <summary>
     /// 请求的注册地租户与当前租户不一致
@@ -318,9 +412,29 @@ public static class IdentityMessages
     public const string PasswordTooShort = "identity.password.too_short";
 
     /// <summary>
-    /// 密码须同时含字母与数字
+    /// 密码须含字母
     /// </summary>
-    public const string PasswordTooSimple = "identity.password.too_simple";
+    public const string PasswordNeedsLetter = "identity.password.needs_letter";
+
+    /// <summary>
+    /// 密码须含数字
+    /// </summary>
+    public const string PasswordNeedsDigit = "identity.password.needs_digit";
+
+    /// <summary>
+    /// 密码须含大写字母
+    /// </summary>
+    public const string PasswordNeedsUppercase = "identity.password.needs_uppercase";
+
+    /// <summary>
+    /// 密码须含小写字母
+    /// </summary>
+    public const string PasswordNeedsLowercase = "identity.password.needs_lowercase";
+
+    /// <summary>
+    /// 密码须含字母与数字以外的字符
+    /// </summary>
+    public const string PasswordNeedsSymbol = "identity.password.needs_symbol";
 
     /// <summary>
     /// 密码与最近的历史密码相同
@@ -377,7 +491,7 @@ public static class IdentityMessages
     /// 模仿目标不可用
     /// </summary>
     /// <remarks>
-    /// 参数 <c>id</c>
+    /// 参数 <c>id</c>（只随 details 返回，文案不显示）
     /// </remarks>
     public const string ImpersonationTargetUnavailable = "identity.impersonation.target_unavailable";
 
@@ -424,6 +538,29 @@ public static class IdentityMessages
     /// 提醒本人先改密的通知的正文
     /// </summary>
     public const string PasswordChangeNoticeContent = "identity.password.notice_content";
+
+    /// <summary>
+    /// 提醒本人密码已过期的通知的标题
+    /// </summary>
+    public const string PasswordExpiredNoticeTitle = "identity.password.expired_notice_title";
+
+    /// <summary>
+    /// 提醒本人密码已过期的通知的正文
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>days</c>
+    /// </remarks>
+    public const string PasswordExpiredNoticeContent = "identity.password.expired_notice_content";
+
+    /// <summary>
+    /// 密码已修改的安全通知标题
+    /// </summary>
+    public const string PasswordChangedNoticeTitle = "identity.password.changed_notice_title";
+
+    /// <summary>
+    /// 密码已修改的安全通知正文
+    /// </summary>
+    public const string PasswordChangedNoticeContent = "identity.password.changed_notice_content";
 
     /// <summary>
     /// 操作 <c>auth.verify-two-factor</c> 的说明
@@ -622,6 +759,45 @@ public static class IdentityMessages
     public const string ApiCredentialDefaultName = "identity.api_credentials.default_name";
 
     /// <summary>
+    /// 新建 API 凭证的安全通知标题
+    /// </summary>
+    public const string ApiCredentialCreatedNoticeTitle = "identity.api_credentials.created_notice_title";
+
+    /// <summary>
+    /// 新建 API 凭证的安全通知正文
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>name</c>（凭证名）、<c>appKey</c>
+    /// </remarks>
+    public const string ApiCredentialCreatedNoticeContent = "identity.api_credentials.created_notice_content";
+
+    /// <summary>
+    /// 滚动 API 凭证密钥的安全通知标题
+    /// </summary>
+    public const string ApiCredentialRotatedNoticeTitle = "identity.api_credentials.rotated_notice_title";
+
+    /// <summary>
+    /// 滚动 API 凭证密钥的安全通知正文
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>name</c>（凭证名）、<c>appKey</c>
+    /// </remarks>
+    public const string ApiCredentialRotatedNoticeContent = "identity.api_credentials.rotated_notice_content";
+
+    /// <summary>
+    /// 删除 API 凭证的安全通知标题
+    /// </summary>
+    public const string ApiCredentialDeletedNoticeTitle = "identity.api_credentials.deleted_notice_title";
+
+    /// <summary>
+    /// 删除 API 凭证的安全通知正文
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>name</c>（凭证名）、<c>appKey</c>
+    /// </remarks>
+    public const string ApiCredentialDeletedNoticeContent = "identity.api_credentials.deleted_notice_content";
+
+    /// <summary>
     /// 开放接口凭证到了上限
     /// </summary>
     /// <remarks>
@@ -701,6 +877,19 @@ public static class IdentityMessages
     /// 参数 <c>provider</c>
     /// </remarks>
     public const string ExternalLoginTaken = "identity.external.taken";
+
+    /// <summary>
+    /// 绑定第三方账号的安全通知标题
+    /// </summary>
+    public const string ExternalLinkedNoticeTitle = "identity.external.linked_notice_title";
+
+    /// <summary>
+    /// 绑定第三方账号的安全通知正文
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>provider</c>（第三方登录方式的名字）
+    /// </remarks>
+    public const string ExternalLinkedNoticeContent = "identity.external.linked_notice_content";
 
     /// <summary>
     /// 本人没有绑定这个提供商
@@ -796,6 +985,19 @@ public static class IdentityMessages
     /// 参数 <c>days</c>（还要等几天）
     /// </remarks>
     public const string UserNameChangeTooSoon = "identity.user_name.too_soon";
+
+    /// <summary>
+    /// 用户名已修改的安全通知标题
+    /// </summary>
+    public const string UserNameChangedNoticeTitle = "identity.user_name.changed_notice_title";
+
+    /// <summary>
+    /// 用户名已修改的安全通知正文
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>userName</c>（新用户名）
+    /// </remarks>
+    public const string UserNameChangedNoticeContent = "identity.user_name.changed_notice_content";
 
     /// <summary>
     /// 操作 <c>profile.send-verification-code</c> 的说明
@@ -961,6 +1163,95 @@ public static class IdentityMessages
     /// 验证码用途标题：手机找回密码
     /// </summary>
     public const string CodeTitleResetPasswordPhone = "identity.code.title.reset_password_phone";
+
+    /// <summary>
+    /// 操作 <c>auth.begin-passkey-login</c> 的说明
+    /// </summary>
+    public const string BeginPasskeyLoginDescription = "auth.begin_passkey_login.description";
+
+    /// <summary>
+    /// 操作 <c>auth.login-by-passkey</c> 的说明
+    /// </summary>
+    public const string LoginByPasskeyDescription = "auth.login_by_passkey.description";
+
+    /// <summary>
+    /// 操作 <c>my-passkeys.list</c> 的说明
+    /// </summary>
+    public const string MyPasskeysListDescription = "my_passkeys.list.description";
+
+    /// <summary>
+    /// 操作 <c>my-passkeys.begin-create</c> 的说明
+    /// </summary>
+    public const string MyPasskeysBeginCreateDescription = "my_passkeys.begin_create.description";
+
+    /// <summary>
+    /// 操作 <c>my-passkeys.create</c> 的说明
+    /// </summary>
+    public const string MyPasskeysCreateDescription = "my_passkeys.create.description";
+
+    /// <summary>
+    /// 操作 <c>my-passkeys.update</c> 的说明
+    /// </summary>
+    public const string MyPasskeysUpdateDescription = "my_passkeys.update.description";
+
+    /// <summary>
+    /// 操作 <c>my-passkeys.delete</c> 的说明
+    /// </summary>
+    public const string MyPasskeysDeleteDescription = "my_passkeys.delete.description";
+
+    /// <summary>
+    /// 宿主没有配通行密钥
+    /// </summary>
+    public const string PasskeysNotConfigured = "identity.passkey.not_configured";
+
+    /// <summary>
+    /// 通行密钥的票据无效
+    /// </summary>
+    public const string PasskeyTicketInvalid = "identity.passkey.ticket_invalid";
+
+    /// <summary>
+    /// 这个通行密钥没有登记或已删除
+    /// </summary>
+    public const string PasskeyNotRegistered = "identity.passkey.not_registered";
+
+    /// <summary>
+    /// 本人没有这个通行密钥
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>id</c>
+    /// </remarks>
+    public const string PasskeyNotFound = "identity.passkey.not_found";
+
+    /// <summary>
+    /// 通行密钥到了上限
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>max</c>
+    /// </remarks>
+    public const string PasskeyLimitReached = "identity.passkey.limit_reached";
+
+    /// <summary>
+    /// 这个通行密钥已经登记过
+    /// </summary>
+    public const string PasskeyTaken = "identity.passkey.taken";
+
+    /// <summary>
+    /// 没起名字时通行密钥的缺省名
+    /// </summary>
+    public const string PasskeyDefaultName = "identity.passkey.default_name";
+
+    /// <summary>
+    /// 添加通行密钥的安全通知标题
+    /// </summary>
+    public const string PasskeyAddedNoticeTitle = "identity.passkey.notice_title";
+
+    /// <summary>
+    /// 添加通行密钥的安全通知正文
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>name</c>（通行密钥的名字）
+    /// </remarks>
+    public const string PasskeyAddedNoticeContent = "identity.passkey.notice_content";
 
     private static readonly Lazy<MessageCatalog> _catalog = new(static () => MessageCatalog.FromEmbeddedResources(CatalogName, typeof(IdentityMessages)));
 

@@ -267,7 +267,7 @@ public static class WorkflowMessages
     /// 目标不能作为受理人
     /// </summary>
     /// <remarks>
-    /// 参数 <c>id</c>
+    /// 参数 <c>id</c>（只随 details 返回，文案不显示）
     /// </remarks>
     public const string AssigneeUnavailable = "workflow.assignees.unavailable";
 
@@ -393,6 +393,16 @@ public static class WorkflowMessages
     /// 参数 <c>instance</c>（实例标题）、<c>reason</c>（故障原因）
     /// </remarks>
     public const string NotifyFaultContent = "workflow.notify.fault_content";
+
+    /// <summary>
+    /// 作业 <c>workflow.receipts.cleanup</c> 的显示名
+    /// </summary>
+    public const string ReceiptCleanupJobTitle = "jobs.workflow.receipts.cleanup.title";
+
+    /// <summary>
+    /// 作业 <c>workflow.receipts.cleanup</c> 的说明
+    /// </summary>
+    public const string ReceiptCleanupJobDescription = "jobs.workflow.receipts.cleanup.description";
 
     private static readonly Lazy<MessageCatalog> _catalog = new(static () => MessageCatalog.FromEmbeddedResources(CatalogName, typeof(WorkflowMessages)));
 

@@ -6,6 +6,7 @@
 // 문구 파일: 키 집합은 en-US.ts와 완전히 같아야 해요(scripts/check-i18n.mjs가 검사).
 export default {
   files: {
+    download_unavailable: '지금은 파일을 다운로드할 수 없습니다. 삭제되었거나 스토리지를 사용할 수 없을 수 있습니다',
     library: {
       title: '파일 관리',
       kinds: {
@@ -140,6 +141,16 @@ export default {
         load_failed: '스토리지 사본을 불러오지 못했어요',
         primary_tag: '주',
         confirm_toggle: '이 사본을 {action}할까요?',
+        copy: '다른 스토리지로 복사',
+        copy_dialog: {
+          title: '사본 복사 - {name}',
+          target: '대상 스토리지 설정',
+          description: '주 사본을 읽어 확인한 뒤 선택한 스토리지 설정에 기록해요. 이후 새 사본을 주 사본으로 설정하면 파일이 그 설정으로 옮겨져요',
+          placeholder: '스토리지 설정 선택',
+          option: '{name} ({type})',
+          empty: '복사할 수 있는 스토리지 설정이 없어요. 사용 중인 설정에 모두 이 파일의 사본이 있어요',
+          confirm: '복사',
+        },
         columns: {
           storage_type: '스토리지 유형',
           storage_config: '스토리지 설정',
@@ -184,6 +195,9 @@ export default {
         verify_failed: '사본 검증에 실패했어요',
         storage_status_updated: '사본 상태를 업데이트했어요',
         storage_status_failed: '사본 상태 업데이트에 실패했어요',
+        copied: '{name}에 복사했어요',
+        copy_failed: '사본 복사에 실패했어요',
+        copy_options_failed: '스토리지 설정을 불러오지 못했어요',
       },
     },
     storage_configs: {
@@ -287,15 +301,6 @@ export default {
         current_page: '현재 페이지',
         search_result: '조회 결과',
         all: '전체',
-      },
-      business_types: {
-        users: '사용자',
-        operation_logs: '작업 로그',
-        access_logs: '접근 로그',
-        login_logs: '로그인 로그',
-        exception_logs: '예외 로그',
-        diff_logs: '데이터 변경 로그',
-        open_api_logs: '오픈 API 로그',
       },
       fields: {
         keyword: '키워드',

@@ -8,11 +8,17 @@
 import type { ChatApiContract, ChatConversationListItem, ChatMessageItem } from '@/modules/chat/types'
 import type { Session } from '~/stores'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setChatApi } from '@/modules/chat/api-contract'
 import { CHAT_VOICE_PLAYED_CAP, CHAT_VOICE_PLAYED_STORAGE_KEY } from '@/modules/chat/constants'
 import { useChatStore } from '@/modules/chat/store'
+import { setLocale } from '~/locales'
 import { useAuthStore } from '~/stores'
+
+// 断言按中文文案写
+beforeAll(async () => {
+  await setLocale('zh-CN')
+})
 
 const hub = vi.hoisted(() => ({ calls: [] as string[] }))
 const sound = vi.hoisted(() => ({ played: [] as string[] }))
@@ -44,6 +50,7 @@ function message(patch: Partial<ChatMessageItem> & { messageId: string }): ChatM
     isRecalled: false,
     createdAt: '2026-08-27T00:00:00Z',
     mentionedUserIds: [],
+    mentionAll: false,
     isPinned: false,
     reactions: [],
     ...patch,
@@ -53,6 +60,7 @@ function message(patch: Partial<ChatMessageItem> & { messageId: string }): ChatM
 function conversation(patch: Partial<ChatConversationListItem> & { conversationId: string }): ChatConversationListItem {
   return {
     lastSeq: 0,
+    peerOnline: false,
     conversationType: 'Single',
     displayName: '会话',
     memberCount: 2,
@@ -60,6 +68,7 @@ function conversation(patch: Partial<ChatConversationListItem> & { conversationI
     unreadCount: 0,
     isMuted: false,
     isPinned: false,
+    isHidden: false,
     isSilenced: false,
     ...patch,
   }
@@ -576,7 +585,7 @@ describe('乐观上屏与回执收敛', () => {
 
     await store.sendMessage({ conversationId: 'a', messageType: 'Image', content: null })
 
-    expect(store.conversations[0]?.lastMessagePreview).toBe('[图片] 2张')
+    expect(store.conversations[0]?.lastMessagePreview).toBe('[图片] 2 张')
   })
 })
 
@@ -598,6 +607,44 @@ describe('推送回灌', () => {
 
     expect(store.conversations[0]?.unreadCount).toBe(2)
     expect(store.mentionsPending.a).toBe(true)
+  })
+
+  it('隐藏的会话来了新消息即回到列表，未读照记，不另发请求', () => {
+    const store = setup()
+    store.conversations = [
+      conversation({ conversationId: 'a', unreadCount: 1, isHidden: true }),
+    ]
+
+    store.applyIncomingMessage({
+      message: message({ messageId: '5' }),
+      conversation: { conversationId: 'a', conversationType: 'Single' },
+    })
+
+    expect(store.conversations[0]).toMatchObject({ isHidden: false, unreadCount: 2 })
+  })
+
+  it('提及所有人也算提到我；聊天记录的预览用它的标签，不把 JSON 摆出来', () => {
+    const store = setup()
+    store.conversations = [
+      conversation({ conversationId: 'a', unreadCount: 0 }),
+    ]
+
+    store.applyIncomingMessage({
+      message: message({ messageId: '1', senderUserId: 'other', mentionAll: true }),
+      conversation: { conversationId: 'a', conversationType: 'Group' },
+    })
+    expect(store.mentionsPending.a).toBe(true)
+
+    store.applyIncomingMessage({
+      message: message({
+        messageId: '2',
+        senderUserId: 'other',
+        messageType: 'Record',
+        content: '{"sourceType":"Single","sourceName":null,"participants":[],"items":[]}',
+      }),
+      conversation: { conversationId: 'a', conversationType: 'Group' },
+    })
+    expect(store.conversations[0]?.lastMessagePreview).toBe('[聊天记录]')
   })
 
   it('自己发的消息回声不累计未读', () => {
@@ -632,6 +679,40 @@ describe('推送回灌', () => {
 
     expect(store.conversations[0]?.unreadCount).toBe(0)
     expect(store.conversations[0]?.lastMessagePreview).toBe('张三加入了群聊')
+  })
+
+  it('通话记录：只给没接到的人计未读，接通过的、拒绝的与没点到我的不计（与后端口径一致）', () => {
+    const store = setup()
+    store.conversations = [
+      conversation({ conversationId: 'a', unreadCount: 0 }),
+    ]
+    const push = (messageId: string, reason: string, missedUserIds: string[] = []) => store.applyIncomingMessage({
+      message: message({
+        messageId,
+        messageType: 'Call',
+        content: JSON.stringify({
+          callId: `k-${messageId}`,
+          media: 'Video',
+          reason,
+          durationSeconds: 0,
+          missedUserIds,
+        }),
+      }),
+      conversation: { conversationId: 'a', conversationType: 'Single' },
+    })
+
+    push('1', 'Completed')
+    push('2', 'Rejected')
+    push('3', 'Interrupted')
+    push('4', 'Missed', ['someone-else'])
+    expect(store.conversations[0]?.unreadCount).toBe(0)
+    // 推送没带预览时本地回退用通话的标签，不把 JSON 摆出来
+    expect(store.conversations[0]?.lastMessagePreview).toBe('[视频通话]')
+
+    push('5', 'Missed', ['me'])
+    push('6', 'Cancelled', ['me', 'someone-else'])
+    push('7', 'Completed', ['me'])
+    expect(store.conversations[0]?.unreadCount).toBe(3)
   })
 
   it('正开着该会话且窗口在前台时自动已读而不是累加未读', async () => {
@@ -973,6 +1054,32 @@ describe('搜索定位与视口分离态', () => {
     expect(store.hasMoreOlder.a).toBe(true)
 
     await vi.advanceTimersByTimeAsync(3000)
+    expect(store.highlightMessageId).toBeNull()
+  })
+
+  it('只高亮不重载（点引用块、原消息就在眼前这一段里）：不动消息与分离态，3 秒后取消；再点一条从头计时', async () => {
+    vi.useFakeTimers()
+    let historyCalls = 0
+    const store = setup({
+      messageHistory: () => {
+        historyCalls += 1
+        return Promise.resolve({ items: [], hasMore: false })
+      },
+    })
+    store.messages.a = [
+      message({ messageId: '100' }),
+      message({ messageId: '200' }),
+    ]
+
+    store.highlightMessage('100')
+    expect(store.highlightMessageId).toBe('100')
+    expect([historyCalls, store.detachedConversations.a, store.messages.a.length]).toStrictEqual([0, undefined, 2])
+
+    await vi.advanceTimersByTimeAsync(2000)
+    store.highlightMessage('200')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(store.highlightMessageId).toBe('200')
+    await vi.advanceTimersByTimeAsync(1000)
     expect(store.highlightMessageId).toBeNull()
   })
 

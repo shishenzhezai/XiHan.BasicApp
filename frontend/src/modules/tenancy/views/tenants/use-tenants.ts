@@ -5,10 +5,10 @@
 
 import type { HintTone } from '../subscription/subscription'
 import type { SchemaResource } from '~/components'
-import type { RequestOf, ResponseOf } from '~/contracts'
+import type { PageQueryMapping, RequestOf, ResponseOf } from '~/contracts'
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { PLATFORM_TENANT_ID } from '~/constants'
-import { editions as editionsApi, tenantMembers as tenantMembersApi, tenants as tenantsApi, toPageRequest, toSchemaPageResult, users as usersApi } from '~/contracts'
+import { editions as editionsApi, exportCenter, tenantMembers as tenantMembersApi, tenants as tenantsApi, toPageRequest, toSchemaPageResult, users as usersApi } from '~/contracts'
 import { ApiError, throwOnFailed } from '~/request'
 import { formatFileSize } from '~/utils'
 import { formatSeats, quotaLevel, storageLimitBytes, usageText } from '../subscription/subscription'
@@ -82,6 +82,8 @@ export interface TenantForm {
   tenantId: string
   name: string
   description: string
+  /** 自定义域名：登录前按它显示租户的品牌、预填租户；空即不绑定 */
+  domain: string
   /** 到期时间（毫秒时间戳，日期选择的取值）；空即长期有效 */
   expiresAt: number | null
   order: number
@@ -188,17 +190,21 @@ function captureErrors(error: unknown, fieldErrors: { value: Record<string, stri
  * 关键字匹配租户 ID 与名称；排序只放租户 ID / 名称 / 排序 / 到期 / 创建时间
  * 给了 quotas 就随每次取页并行取全部租户的配额与用量，用量列按租户 ID 对上
  */
+/** 租户列表的筛选登记 */
+const TENANT_QUERY: PageQueryMapping = {
+  filters: { status: 'eq' },
+}
+
 export function tenantsResource(quotas?: { load: () => Promise<void> }): SchemaResource<TenantRow> {
   return {
     page: async (params) => {
       const [page] = await Promise.all([
-        tenantsApi.list(toPageRequest(params, {
-          filters: { status: 'eq' },
-        })),
+        tenantsApi.list(toPageRequest(params, TENANT_QUERY)),
         quotas?.load(),
       ])
       return toSchemaPageResult(page, params)
     },
+    export: exportCenter('tenants.list', TENANT_QUERY),
     // 还有用户的租户由后端逐项拒绝（TENANCY_CONFLICT_003）
     remove: async id => throwOnFailed(await tenantsApi.delete({
       ids: [
@@ -429,6 +435,7 @@ function emptyForm(): TenantForm {
     tenantId: '',
     name: '',
     description: '',
+    domain: '',
     expiresAt: null,
     order: 0,
     editionId: null,
@@ -480,6 +487,7 @@ export function useTenantEditor(canConfigureDatabase: () => boolean) {
       tenantId: row.tenantId,
       name: row.name,
       description: row.description ?? '',
+      domain: row.domain ?? '',
       expiresAt: toTimestamp(row.expiresAt),
       order: row.order,
       editionId: row.editionId ?? null,
@@ -529,6 +537,7 @@ export function useTenantEditor(canConfigureDatabase: () => boolean) {
           order: form.order,
           userLimit: form.userLimit,
           storageLimitMb: form.storageLimitMb,
+          domain: blankToNull(form.domain),
         })
         // 空选即不受套餐限制（显式选择）；后端写入后立即失效该租户的门控缓存
         if ((form.editionId ?? null) !== (current.editionId ?? null))
@@ -544,6 +553,7 @@ export function useTenantEditor(canConfigureDatabase: () => boolean) {
           editionId: form.editionId,
           userLimit: form.userLimit,
           storageLimitMb: form.storageLimitMb,
+          domain: blankToNull(form.domain),
         })
       }
       // 更新与换套餐不动隔离设置：保存后的租户就是配库前的现状（开通的即共库）

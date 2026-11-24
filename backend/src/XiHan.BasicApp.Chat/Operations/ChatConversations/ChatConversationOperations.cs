@@ -13,7 +13,7 @@ namespace XiHan.BasicApp.Chat.Operations.ChatConversations;
 /// 我的会话
 /// </summary>
 /// <remarks>
-/// <c>GET /api/chat-conversations:mine</c>。置顶优先，再按最后消息时间倒序；单聊显示对端的用户名
+/// <c>GET /api/chat-conversations:mine</c>。置顶优先，再按最后消息时间倒序；单聊显示对端的用户名；隐藏的会话也在，带隐藏标记
 /// </remarks>
 /// <param name="queries">聊天的查询</param>
 [Operation(Id, Stability = Stability.Preview, ReadOnly = true, Expose = Expose.Http, Permission = ChatPermissions.ChatConversationsRead)]
@@ -109,7 +109,7 @@ public sealed class ChatDepartmentTree : IOperation<ChatEmptyRequest, ChatDepart
 /// 发起聊天与加人用的选人
 /// </summary>
 /// <remarks>
-/// <c>GET /api/chat-conversations:user-options?keyword=&amp;limit=</c>。当前一侧的正常账号，不用身份的用户读权限
+/// <c>GET /api/chat-conversations:user-options?keyword=&amp;departmentId=&amp;skip=&amp;limit=</c>。当前一侧的正常账号，不用身份的用户读权限与组织的归属读权限
 /// </remarks>
 /// <param name="queries">聊天的查询</param>
 [Operation(Id, Stability = Stability.Preview, ReadOnly = true, Expose = Expose.Http, Permission = ChatPermissions.ChatConversationsRead)]
@@ -127,6 +127,31 @@ public sealed class ChatUserOptions(ChatQueries queries) : IOperation<ChatUserOp
         ArgumentNullException.ThrowIfNull(context);
         var caller = ChatCaller.Of(context);
         return caller.TryGetValue(out var me) ? await queries.UserOptionsAsync(context, me, request).ConfigureAwait(false) : caller.Error!;
+    }
+}
+
+/// <summary>
+/// 聊天里看一个人的资料
+/// </summary>
+/// <remarks>
+/// <c>GET /api/chat-conversations:user-profile?userId=</c>。当前一侧的一个人的名字、头像、主部门与在线状态，另带调用方与他都在的群；不带联系方式，不用身份的用户读权限
+/// </remarks>
+/// <param name="queries">聊天的查询</param>
+[Operation(Id, Stability = Stability.Preview, ReadOnly = true, Expose = Expose.Http, Permission = ChatPermissions.ChatConversationsRead)]
+public sealed class GetChatUserProfile(ChatQueries queries) : IOperation<ChatUserProfileRequest, ChatUserProfileResponse>
+{
+    /// <summary>
+    /// 操作 ID
+    /// </summary>
+    public const string Id = "chat-conversations.user-profile";
+
+    /// <inheritdoc />
+    public async ValueTask<Result<ChatUserProfileResponse>> HandleAsync(ChatUserProfileRequest request, InvocationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        var caller = ChatCaller.Of(context);
+        return caller.TryGetValue(out var me) ? await queries.UserProfileAsync(context, me, request.UserId).ConfigureAwait(false) : caller.Error!;
     }
 }
 
@@ -398,6 +423,37 @@ public sealed class TransferChatConversationOwner(ChatConversationService servic
 }
 
 /// <summary>
+/// 解散群
+/// </summary>
+/// <remarks>
+/// <c>POST /api/chat-conversations:dissolve</c>。只在群聊、只有群主；全部成员移出，消息留给聊天审计
+/// </remarks>
+/// <param name="service">会话服务</param>
+[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Permission = ChatPermissions.ChatConversationsManage)]
+public sealed class DissolveChatConversation(ChatConversationService service) : IOperation<ChatConversationRequest, ChatConversationIdResponse>
+{
+    /// <summary>
+    /// 操作 ID
+    /// </summary>
+    public const string Id = "chat-conversations.dissolve";
+
+    /// <inheritdoc />
+    public async ValueTask<Result<ChatConversationIdResponse>> HandleAsync(ChatConversationRequest request, InvocationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        var caller = ChatCaller.Of(context);
+        if (!caller.TryGetValue(out var me))
+        {
+            return caller.Error!;
+        }
+
+        var dissolved = await service.DissolveAsync(context, me, request.ConversationId).ConfigureAwait(false);
+        return dissolved.IsFailure ? dissolved.Error! : new ChatConversationIdResponse(request.ConversationId);
+    }
+}
+
+/// <summary>
 /// 禁言或解除
 /// </summary>
 /// <remarks>
@@ -494,6 +550,31 @@ public sealed class MuteChatConversation(ChatConversationService service) : IOpe
         ArgumentNullException.ThrowIfNull(context);
         var caller = ChatCaller.Of(context);
         return caller.TryGetValue(out var me) ? await service.SetPersonalAsync(context, me, request.ConversationId, isPinned: null, request.IsMuted).ConfigureAwait(false) : caller.Error!;
+    }
+}
+
+/// <summary>
+/// 隐藏会话（个人设置）
+/// </summary>
+/// <remarks>
+/// <c>POST /api/chat-conversations:hide</c>。请求带开关值，只推本人的其他端；隐藏之后来了新消息，会话自己回到列表
+/// </remarks>
+/// <param name="service">会话服务</param>
+[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Permission = ChatPermissions.ChatConversationsRead)]
+public sealed class HideChatConversation(ChatConversationService service) : IOperation<HideConversationRequest, ChatToggleResponse>
+{
+    /// <summary>
+    /// 操作 ID
+    /// </summary>
+    public const string Id = "chat-conversations.hide";
+
+    /// <inheritdoc />
+    public async ValueTask<Result<ChatToggleResponse>> HandleAsync(HideConversationRequest request, InvocationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        var caller = ChatCaller.Of(context);
+        return caller.TryGetValue(out var me) ? await service.SetHiddenAsync(context, me, request.ConversationId, request.IsHidden).ConfigureAwait(false) : caller.Error!;
     }
 }
 

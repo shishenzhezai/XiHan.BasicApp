@@ -23,6 +23,7 @@ using XiHan.Framework.Persistence.Abstractions;
 using XiHan.Framework.Primitives;
 using XiHan.Framework.Primitives.Manifests;
 using XiHan.Framework.Scheduling.Abstractions;
+using XiHan.Framework.Scheduling.Abstractions.Jobs;
 using XiHan.Framework.Security.Abstractions;
 
 namespace XiHan.BasicApp.Tenancy;
@@ -44,7 +45,7 @@ public sealed class TenancyFeature : IFeature
         Package = "XiHan.BasicApp.Tenancy",
         Version = AppInfo.Version,
         Primitives = 1,
-        Stability = Stability.Preview,
+        Stability = Stability.Stable,
         Kind = ManifestKind.Capability,
         Provides = [new CapabilityDeclaration(TenancyCapabilities.Tenancy, TenancyCapabilities.Version)],
         Requires =
@@ -71,6 +72,8 @@ public sealed class TenancyFeature : IFeature
         context.Services.AddMessageCatalog(TenancyMessages.Catalog);
         context.Services.AddGeneratedRepositories();
         context.Services.AddScoped<TenantService>();
+        context.Services.AddScoped<TenantDomains>();
+        context.Services.AddScoped<ITenantDomainResolver>(static sp => sp.GetRequiredService<TenantDomains>());
         context.Services.AddScoped<TenantQueries>();
         context.Services.AddScoped<ITenantMembershipResolver, TenantMembershipResolver>();
         context.Services.AddScoped<EditionService>();
@@ -80,7 +83,7 @@ public sealed class TenancyFeature : IFeature
         context.Services.AddSingleton<IEditionGate>(static sp => sp.GetRequiredService<EditionGate>());
         context.Services.AddSeeder<EditionSeeder>();
         context.Services.AddSeeder<DemoTenantSeeder>();
-        context.Services.AddJob<TenantExpiryJob>(TenantExpiryJob.Name, TenantExpiryJob.Schedule);
+        context.Services.AddJob<TenantExpiryJob>(new JobName(TenantExpiryJob.Name), TenantExpiryJob.Schedule);
         context.Services.AddPermissionCatalog("tenancy", TenancyPermissions.All);
         // 字段安全：实体由响应类型生成，读、建、改的规则由 Access 的中间件统一套用
         TenancyFieldSecurity.Register(context.Services);

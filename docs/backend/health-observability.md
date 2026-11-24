@@ -4,7 +4,7 @@
 
 ## 健康检查
 
-宿主 `MapXiHanHealth()` 映射三个探针端点，直接对应框架的应用状态机。三者返回同一份正文（各 Feature 的状态与各健康项），只是判定不同：通过 200，否则 503。探针不经过内核管道。
+宿主 `MapXiHanHealth()` 映射三个探针端点，直接对应框架的应用状态机。三者只给总状态（`status`、`state`），只是判定不同：通过 200，否则 503。探针不经过内核管道、匿名可访问，所以不带各 Feature 与健康项的详情（框架 ADR-0209），详情见下文的[服务监控](#服务监控)。
 
 | 端点 | 用途 | 通过条件 |
 | --- | --- | --- |
@@ -14,11 +14,12 @@
 
 单个 Feature 的启动超时是 `XiHan:Kernel:StartTimeoutSeconds`（BasicApp 取 60 秒，表结构升级与开发环境建表都在启动阶段完成），失败策略见 `XiHan:Kernel:FailurePolicy`。
 
-健康项由各 Provider 自带（框架 ADR-0030），BasicApp 不另写。常见的有：
+健康项大多由各 Provider 自带（框架 ADR-0030），BasicApp 只另加结构升级一项。常见的有：
 
 | 健康项 | 来源 |
 | --- | --- |
 | `persistence.sqlsugar.database` | 平台库；配了从库另有 `persistence.sqlsugar.replicas`（有从库不可读时 Degraded） |
+| `basicapp.schema` | BasicApp 的结构升级：有租户独立库没有升到当前结构版本时 Degraded（这些租户暂不可用），数据带不可用的库数与库名，见[表结构升级](./upgrade#执行顺序) |
 | `scheduling.database.leader` | 调度的领导租约表，不可达时 Degraded |
 | `workflow.database.poller` | 工作流到期书签的轮询 |
 | `objectstorage.store.<名>` | Files 存储配置对应的每个命名实例 |
@@ -28,7 +29,7 @@
 | `caching.redis.connection` / `messaging.rabbitmq.connection` | 配了 Redis / RabbitMQ 时：启动时连不上即启动失败，之后按 `HealthProbeIntervalSeconds`（15 秒）重探，断开时 Degraded、应用照常服务 |
 | `caching.inmemory.capacity` / `messaging.inmemory.capacity` | 没配 Redis / RabbitMQ 时的进程内实现的容量 |
 
-以 `/health/ready` 实际返回的为准。条目带 `description`、`checkedAt`、`durationMs` 与 `data`；多数健康项的重探间隔在各自配置节的 `HealthProbeIntervalSeconds`，见[配置参考](../configuration)。
+以服务监控里实际列出的为准。条目带 `description`、`checkedAt`、`durationMs` 与 `data`；多数健康项的重探间隔在各自配置节的 `HealthProbeIntervalSeconds`，见[配置参考](../configuration)。
 
 ## 维护模式
 

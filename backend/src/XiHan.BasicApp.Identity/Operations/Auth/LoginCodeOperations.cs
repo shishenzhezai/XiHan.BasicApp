@@ -34,7 +34,8 @@ public sealed record SendLoginCodeRequest(ContactChannel Channel, [Required, Str
 /// <param name="Target">收码的邮箱或手机号</param>
 /// <param name="Code">收到的验证码</param>
 /// <param name="Tenant">注册地租户；平台账号留空</param>
-public sealed record LoginByCodeRequest(ContactChannel Channel, [Required, StringLength(200, MinimumLength = 1)] string Target, [Required, StringLength(10, MinimumLength = 4)] string Code, [StringLength(64)] string? Tenant = null);
+/// <param name="DeviceId">设备标识（前端的设备指纹），用来判断这台设备以前登录过没有；不报即当作新设备</param>
+public sealed record LoginByCodeRequest(ContactChannel Channel, [Required, StringLength(200, MinimumLength = 1)] string Target, [Required, StringLength(10, MinimumLength = 4)] string Code, [StringLength(64)] string? Tenant = null, [RegularExpression(SessionClient.DeviceIdPattern)] string? DeviceId = null);
 
 /// <summary>
 /// 发登录验证码到邮箱或手机号
@@ -48,7 +49,7 @@ public sealed record LoginByCodeRequest(ContactChannel Channel, [Required, Strin
 /// <param name="contacts">发码</param>
 /// <param name="tenants">框架租户目录</param>
 /// <param name="clock">时间源（租户到期）</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http)]
+[Operation(Id, Expose = Expose.Http)]
 public sealed class SendLoginCode(UserAccountService accounts, ContactCodes contacts, ITenantStore tenants, TimeProvider clock) : IOperation<SendLoginCodeRequest, CodeSentResponse>
 {
     /// <summary>
@@ -108,7 +109,7 @@ public sealed class SendLoginCode(UserAccountService accounts, ContactCodes cont
 /// <param name="clock">时间源</param>
 /// <param name="tenants">框架租户目录</param>
 /// <param name="guards">登录守卫</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http)]
+[Operation(Id, Expose = Expose.Http)]
 public sealed class LoginByCode(
     IRepository<SysUser, Guid> users,
     UserAccountService accounts,
@@ -222,7 +223,7 @@ public sealed class LoginByCode(
             return new LoginResponse(null, new TwoFactorChallengeResponse(ticket, methods, TwoFactorSettings.PreselectedOf(methods), CodeSent: false, expiresAt));
         }
 
-        var token = await logins.StartAsync(user, security, sessionTenant, tenantName, log, context).ConfigureAwait(false);
+        var token = await logins.StartAsync(user, security, sessionTenant, tenantName, request.DeviceId, log, context).ConfigureAwait(false);
         return token.TryGetValue(out var issued) ? new LoginResponse(issued, null) : token.Error!;
     }
 }

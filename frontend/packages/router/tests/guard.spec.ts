@@ -667,16 +667,16 @@ describe('document.title', () => {
     useAppStore().dynamicTitle = false
     const router = createGuardedRouter()
     await router.push('/identity/user')
-    expect(document.title).toBe('XiHan BasicApp')
+    expect(document.title).toBe('XiHan.BasicApp')
   })
 
   it('meta.title 是国际化键时按当前语言翻译后再拼应用名，不是键时原样使用', async () => {
     signInWithLoadedRoutes()
     const router = createGuardedRouter()
     await router.push('/identity/user')
-    expect(document.title).toBe('无权限访问 - XiHan BasicApp')
+    expect(document.title).toBe('无权限访问 - XiHan.BasicApp')
     await router.push('/plain')
-    expect(document.title).toBe('自定义标题🚀 - XiHan BasicApp')
+    expect(document.title).toBe('自定义标题🚀 - XiHan.BasicApp')
   })
 
   it('路由没有 meta.title 时不动标题；重定向后取最终落点的 meta.title', async () => {
@@ -686,7 +686,7 @@ describe('document.title', () => {
     await router.push('/no-title')
     expect(document.title).toBe('上一页标题')
     await router.push('/no-such-page')
-    expect(document.title).toBe('页面不存在 - XiHan BasicApp')
+    expect(document.title).toBe('页面不存在 - XiHan.BasicApp')
   })
 })
 
@@ -719,14 +719,61 @@ describe('标签栏写入', () => {
     expect(tabbarStore.cachedTabNames).not.toContain('Plain')
   })
 
-  it('首页与 meta.affixTab 的页面固定且不可关闭', async () => {
+  it('菜单设为固定标签的页面在菜单装好后就进标签栏：没访问过也在、排在最前，当前标签照常', async () => {
+    signInPending(() => json(200, permissions([
+      page('workbench.dashboard', '/workbench/home', { affix: true, icon: 'lucide:layout-dashboard' }),
+      page('identity.users', '/identity/users'),
+    ])))
+    const router = createGuardedRouter()
+    await router.push('/identity/users')
+
+    const tabbarStore = useTabbarStore()
+    expect(router.currentRoute.value.path).toBe('/identity/users')
+    expect(tabbarStore.tabKeys).toEqual(['/workbench/home', '/identity/users'])
+    expect(tabbarStore.tabs[0]).toMatchObject({
+      title: 'workbench.dashboard.title',
+      name: 'workbench.dashboard',
+      affix: true,
+      pinned: true,
+      closable: false,
+      meta: { icon: 'lucide:layout-dashboard' },
+    })
+    expect(tabbarStore.activeTab).toBe('/identity/users')
+  })
+
+  it('设为固定标签的内嵌菜单同样在菜单装好后进标签栏，能直接打开', async () => {
+    signInPending(() => json(200, permissions([
+      page('identity.users', '/identity/users'),
+      {
+        ...page('custom.wiki', '/embed/wiki', { affix: true }),
+        kind: 'Embed',
+        component: '',
+        titleKey: '',
+        title: 'Wiki',
+        externalUrl: 'https://docs.xihanfun.com',
+      },
+    ])))
+    const router = createGuardedRouter()
+    await router.push('/identity/users')
+
+    const tabbarStore = useTabbarStore()
+    expect(tabbarStore.tabKeys).toEqual(['/embed/wiki', '/identity/users'])
+    expect(tabbarStore.tabs[0]).toMatchObject({ title: 'Wiki', name: 'custom.wiki', affix: true })
+    await router.push('/embed/wiki')
+    expect(router.currentRoute.value).toMatchObject({
+      name: 'custom.wiki',
+      meta: { iframeSrc: 'https://docs.xihanfun.com' },
+    })
+  })
+
+  it('固定只看 meta.affixTab：首页没设固定标签也能关，设了的页面固定且不可关闭', async () => {
     signInWithLoadedRoutes()
     const router = createGuardedRouter()
     await router.push(HOME_PATH)
     await router.push('/affix')
     const tabs = useTabbarStore().tabs
-    expect(tabs.find(item => item.key === HOME_PATH)).toMatchObject({ pinned: true, closable: false })
-    expect(tabs.find(item => item.key === '/affix')).toMatchObject({ pinned: true, closable: false })
+    expect(tabs.find(item => item.key === HOME_PATH)).toMatchObject({ pinned: false, closable: true })
+    expect(tabs.find(item => item.key === '/affix')).toMatchObject({ affix: true, pinned: true, closable: false })
   })
 
   it('无 meta.title 时标签标题回落到路由名，连路由名都没有时兜底 Untitled', async () => {
@@ -778,12 +825,10 @@ describe('标签栏裁剪', () => {
     signInWithLoadedRoutes()
     useAppStore().tabbarVisitHistory = false
     const router = createGuardedRouter()
+    await router.push('/affix')
     await router.push('/identity/user')
     await router.push('/plain')
-    const tabs = useTabbarStore().tabs
-    expect(tabs.some(item => item.key === '/identity/user')).toBe(false)
-    expect(tabs.some(item => item.key === '/plain')).toBe(true)
-    expect(tabs.some(item => item.closable === false)).toBe(true)
+    expect(useTabbarStore().tabKeys).toEqual(['/affix', '/plain'])
   })
 
   it('超过上限时淘汰第一个可关闭且不是当前页的标签，不误删固定标签；上限 0 表示不限制', async () => {
@@ -792,16 +837,20 @@ describe('标签栏裁剪', () => {
     appStore.tabbarVisitHistory = true
     appStore.tabbarMaxCount = 2
     const router = createGuardedRouter()
+    await router.push('/affix')
     await router.push('/identity/user')
     await router.push('/plain')
     const tabbarStore = useTabbarStore()
-    expect(tabbarStore.tabs).toHaveLength(2)
-    expect(tabbarStore.tabs.some(item => item.key === '/identity/user')).toBe(false)
-    expect(tabbarStore.tabs.some(item => item.key === HOME_PATH && item.closable === false)).toBe(true)
+    expect(tabbarStore.tabKeys).toEqual(['/affix', '/plain'])
 
     appStore.tabbarMaxCount = 0
     await router.push('/identity/user')
-    await router.push('/affix')
-    expect(tabbarStore.tabs.length).toBeGreaterThanOrEqual(4)
+    await router.push(HOME_PATH)
+    expect(tabbarStore.tabKeys).toEqual([
+      '/affix',
+      '/plain',
+      '/identity/user',
+      HOME_PATH,
+    ])
   })
 })

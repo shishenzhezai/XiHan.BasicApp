@@ -18,7 +18,7 @@ public sealed class AuthPermissionsTests : IDisposable
     // 只有 identity.users.read 的主体看到的树：登录即可见的页面（工作台、审批中心、导出中心、我的消息、关于）加用户页，空了的目录不下发
     private const string PrunedOutline = "workbench.dashboard, custom.workflow-center[workflow.approvals], custom.message-center[notification.inbox], custom.system-management[custom.system-permission[identity.users], custom.file-services[files.export-center]], custom.about[about.project, custom.about-docs, custom.about-github, custom.about-gitee]";
 
-    private readonly SqliteDatabase _database = new();
+    private readonly TestDatabase _database = new();
 
     public void Dispose() => _database.Dispose();
 
@@ -59,12 +59,13 @@ public sealed class AuthPermissionsTests : IDisposable
             + "custom.tenant-management[tenancy.tenants, tenancy.editions], "
             + "custom.system-management["
             + "custom.system-permission[identity.users, access.roles, access.permissions, access.delegations, access.policies, access.constraint-rules, access.field-security, access.menus], "
-            + "custom.system-settings[settings.configs, settings.dicts, settings.numbering-rules], "
+            + "custom.system-settings[settings.configs, settings.dicts, settings.numbering-rules, settings.site], "
             + "custom.system-services[maintenance.jobs, maintenance.caches, maintenance.versions, maintenance.migrations], "
             + "custom.system-monitor[maintenance.server, identity.online-users], "
             + "custom.system-logs[auditing.login-logs, auditing.access-logs, auditing.operation-logs, auditing.exception-logs, auditing.diff-logs, auditing.permission-change-logs, auditing.condition-hits, auditing.traces], "
             + "custom.file-services[files.library, files.storage-configs, files.export-center], "
-            + "custom.online-dev[codegeneration.code-gen, printing.print-templates]], "
+            + "custom.print-services[printing.print-templates], "
+            + "custom.online-dev[codegeneration.code-gen]], "
             + "custom.about[about.project, custom.about-docs, custom.about-github, custom.about-gitee]",
             MenuTrees.Outline(menus));
         var dashboard = menus[0];
@@ -76,7 +77,7 @@ public sealed class AuthPermissionsTests : IDisposable
         Assert.Equal("access.roles.read", roles.GetProperty("permission").GetString());
         Assert.Equal("Directory", MenuTrees.Find(menus, "custom.system-permission").GetProperty("kind").GetString());
         // 页面码按树深度优先
-        Assert.Equal(["workbench.dashboard", "ai.providers", "ai.assistants", "ai.prompts", "ai.knowledge-documents", "workflow.approvals", "workflow.definitions", "workflow.instances", "notification.email-configs", "notification.sms-configs", "notification.bot-configs", "notification.telegram-bots", "openplatform.oauth-apps", "auditing.open-api-logs", "notification.inbox", "notification.notifications", "notification.templates", "notification.messages", "chat.conversations", "chat.audit", "tenancy.tenants", "tenancy.editions", "identity.users", "access.roles", "access.permissions", "access.delegations", "access.policies", "access.constraint-rules", "access.field-security", "access.menus", "settings.configs", "settings.dicts", "settings.numbering-rules", "maintenance.jobs", "maintenance.caches", "maintenance.versions", "maintenance.migrations", "maintenance.server", "identity.online-users", "auditing.login-logs", "auditing.access-logs", "auditing.operation-logs", "auditing.exception-logs", "auditing.diff-logs", "auditing.permission-change-logs", "auditing.condition-hits", "auditing.traces", "files.library", "files.storage-configs", "files.export-center", "codegeneration.code-gen", "printing.print-templates", "about.project"], body.GetProperty("pages").EnumerateArray().Select(static p => p.GetString()).ToList());
+        Assert.Equal(["workbench.dashboard", "ai.providers", "ai.assistants", "ai.prompts", "ai.knowledge-documents", "workflow.approvals", "workflow.definitions", "workflow.instances", "notification.email-configs", "notification.sms-configs", "notification.bot-configs", "notification.telegram-bots", "openplatform.oauth-apps", "auditing.open-api-logs", "notification.inbox", "notification.notifications", "notification.templates", "notification.messages", "chat.conversations", "chat.audit", "tenancy.tenants", "tenancy.editions", "identity.users", "access.roles", "access.permissions", "access.delegations", "access.policies", "access.constraint-rules", "access.field-security", "access.menus", "settings.configs", "settings.dicts", "settings.numbering-rules", "settings.site", "maintenance.jobs", "maintenance.caches", "maintenance.versions", "maintenance.migrations", "maintenance.server", "identity.online-users", "auditing.login-logs", "auditing.access-logs", "auditing.operation-logs", "auditing.exception-logs", "auditing.diff-logs", "auditing.permission-change-logs", "auditing.condition-hits", "auditing.traces", "files.library", "files.storage-configs", "files.export-center", "printing.print-templates", "codegeneration.code-gen", "about.project"], body.GetProperty("pages").EnumerateArray().Select(static p => p.GetString()).ToList());
 
         var (catalog, catalogBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Get, "/api/permissions", token: admin));
         Assert.Equal(HttpStatusCode.OK, catalog.StatusCode);
@@ -126,7 +127,7 @@ public sealed class AuthPermissionsTests : IDisposable
     public async Task ExternalToken_IsResolvedByItsRoleClaims_WithinItsTenant()
     {
         await using var server = await StartAsync();
-        // 测试令牌的 role 声明是字符串角色名，与种子的全局授予（identity.users.read / create）对接
+        // 测试令牌的 role 声明是字符串角色名，与缺省测试数据里每个租户的授予（identity.users.read / create）对接
         var (response, body) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Get, "/api/auth:permissions", token: TestTokens.Issue("alice", "acme", "admin")));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.False(body.GetProperty("isPlatform").GetBoolean());

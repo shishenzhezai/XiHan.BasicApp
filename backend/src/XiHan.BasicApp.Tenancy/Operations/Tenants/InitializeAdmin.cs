@@ -27,7 +27,7 @@ namespace XiHan.BasicApp.Tenancy.Operations.Tenants;
 /// <param name="initializers">租户初始化扩展（Access 实现：内建角色与指派）</param>
 /// <param name="service">租户域服务</param>
 /// <param name="ids">标识生成器</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Permission = TenancyPermissions.TenantsInitializeAdmin)]
+[Operation(Id, Expose = Expose.Http, Permission = TenancyPermissions.TenantsInitializeAdmin)]
 public sealed class InitializeAdmin(
     IRepository<SysTenant, Guid> tenants,
     IRepository<SysUser, Guid> users,
@@ -61,7 +61,7 @@ public sealed class InitializeAdmin(
             return Error.Conflict(TenancyErrors.AdminInitialized, TenancyMessages.AdminInitialized, MessageArguments.Of(("tenantId", tenant.TenantId)));
         }
 
-        // 独立库的租户要先初始化数据库：用户统计等租户库实体要落进那个库
+        // 独立库的租户要先初始化数据库：管理员一登录就要读写那个库
         if (tenant.IsolationMode == TenantIsolationMode.Database && tenant.DatabaseStatus != TenantDatabaseStatus.Ready)
         {
             return Error.Conflict(TenancyErrors.DatabaseNotReady, TenancyMessages.DatabaseNotReady, MessageArguments.Of(("tenantId", tenant.TenantId)));
@@ -95,7 +95,7 @@ public sealed class InitializeAdmin(
             return securityResult.Error!;
         }
 
-        var set = await accounts.SetPasswordAsync(security, request.Password, mustChange: true, context.CancellationToken).ConfigureAwait(false);
+        var set = await accounts.SetPasswordAsync(security, request.Password, mustChange: true, context).ConfigureAwait(false);
         if (set.IsFailure)
         {
             return set.Error!;

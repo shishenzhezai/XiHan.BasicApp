@@ -6,6 +6,7 @@
 // Файл текстов: набор ключей должен в точности совпадать с en-US.ts (проверяет scripts/check-i18n.mjs).
 export default {
   files: {
+    download_unavailable: 'Сейчас не удаётся скачать файл. Возможно, он удалён или хранилище недоступно.',
     library: {
       title: 'Управление файлами',
       kinds: {
@@ -140,6 +141,16 @@ export default {
         load_failed: 'Не удалось загрузить копии',
         primary_tag: 'Основная',
         confirm_toggle: 'Выполнить действие «{action}» для этой копии?',
+        copy: 'Копировать в хранилище',
+        copy_dialog: {
+          title: 'Копирование - {name}',
+          target: 'Целевая конфигурация',
+          description: 'Основная копия читается, сверяется и записывается в выбранную конфигурацию хранилища. Затем сделайте новую копию основной, чтобы перенести туда файл.',
+          placeholder: 'Выберите конфигурацию хранилища',
+          option: '{name} ({type})',
+          empty: 'Некуда копировать: во всех включённых конфигурациях этой стороны уже есть копия файла.',
+          confirm: 'Копировать',
+        },
         columns: {
           storage_type: 'Тип хранилища',
           storage_config: 'Конфигурация хранилища',
@@ -184,6 +195,9 @@ export default {
         verify_failed: 'Ошибка проверки копии',
         storage_status_updated: 'Статус копии обновлён',
         storage_status_failed: 'Не удалось обновить статус копии',
+        copied: 'Скопировано в {name}',
+        copy_failed: 'Не удалось скопировать',
+        copy_options_failed: 'Не удалось загрузить конфигурации хранилищ',
       },
     },
     storage_configs: {
@@ -287,15 +301,6 @@ export default {
         current_page: 'Текущая страница',
         search_result: 'Результаты поиска',
         all: 'Все',
-      },
-      business_types: {
-        users: 'Пользователи',
-        operation_logs: 'Журнал операций',
-        access_logs: 'Журнал доступа',
-        login_logs: 'Журнал входов',
-        exception_logs: 'Журнал исключений',
-        diff_logs: 'Журнал изменений данных',
-        open_api_logs: 'Журнал открытого API',
       },
       fields: {
         keyword: 'Ключевое слово',

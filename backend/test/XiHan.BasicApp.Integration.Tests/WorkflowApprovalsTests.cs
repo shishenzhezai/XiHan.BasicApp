@@ -55,7 +55,7 @@ public sealed class WorkflowApprovalsTests : IDisposable
         }
         """;
 
-    private readonly SqliteDatabase _database = new();
+    private readonly TestDatabase _database = new();
 
     public void Dispose() => _database.Dispose();
 
@@ -95,13 +95,9 @@ public sealed class WorkflowApprovalsTests : IDisposable
         Assert.Equal([engineIds[1]], seen);
 
         // 实例行缺失时列表还在：节点名退回节点 ID
-        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection(_database.ConnectionString))
+        using (var client = _database.Client())
         {
-            await connection.OpenAsync(TestContext.Current.CancellationToken);
-            await using var command = connection.CreateCommand();
-            command.CommandText = "DELETE FROM workflow_instance_record WHERE id = $id";
-            command.Parameters.AddWithValue("$id", engineIds[1]);
-            Assert.Equal(1, await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken));
+            Assert.Equal(1, await client.Ado.ExecuteCommandAsync("DELETE FROM workflow_instance_record WHERE id = @id", new { id = engineIds[1] }));
         }
 
         var (listed, afterDelete) = await SendAsync(server, HttpMethod.Post, "/api/tasks:list", """{"page":{"index":1,"size":50}}""", tenant);
@@ -270,7 +266,7 @@ public sealed class WorkflowApprovalsTests : IDisposable
             });
             var envelope = new MessageEnvelope { Id = created.MessageId, Source = WorkflowTopics.Source, Type = WorkflowTopics.TaskCreated, Data = data };
             var handler = ActivatorUtilities.CreateInstance<TaskCreatedHandler>(ctx.Services);
-            return await handler.HandleAsync(new MessageDelivery(WorkflowTopics.TaskCreated, envelope, 2, SubscriptionMode.Competing), ctx, ctx.CancellationToken);
+            return await handler.HandleAsync(new MessageDelivery { Topic = WorkflowTopics.TaskCreated, Envelope = envelope, Attempt = 2, Mode = SubscriptionMode.Competing }, ctx, ctx.CancellationToken);
         });
         Assert.True(replayed.IsSuccess);
         Assert.Equal(inbox, (await InboxAsync(server, platform)).Count);
@@ -309,7 +305,7 @@ public sealed class WorkflowApprovalsTests : IDisposable
                     var tasks = ctx.Services.GetRequiredService<IWorkflowTaskService>();
                     foreach (var (name, user) in people)
                     {
-                        foreach (var task in (await tasks.PendingAsync(user, ctx.CancellationToken)).ValueOrThrow())
+                        foreach (var task in (await tasks.QueryAsync(new UserTaskQuery { AssigneeId = user, Take = UserTaskQuery.MaxTake }, ctx.CancellationToken)).ValueOrThrow().Items)
                         {
                             if (decide(task) is { } decision)
                             {
@@ -323,7 +319,7 @@ public sealed class WorkflowApprovalsTests : IDisposable
                 if (next.Task is not null)
                 {
                     await SettingsTestHost.InvokeAsync(server, "demo", async ctx =>
-                        (await ctx.Services.GetRequiredService<IWorkflowTaskService>().CompleteAsync([new UserTaskCompletion(next.Task.Id, next.User, next.Decision)], ctx.CancellationToken))[0].ValueOrThrow());
+                        (await ctx.Services.GetRequiredService<IWorkflowTaskService>().CompleteAsync([new UserTaskCompletion(next.Task.Id, next.User) { Outcome = next.Decision }], ctx.CancellationToken))[0].ValueOrThrow());
                     handled.Add($"{next.Task.NodeId}:{next.Name}");
                     continue;
                 }

@@ -17,7 +17,7 @@ namespace XiHan.BasicApp.Integration.Tests;
 /// </remarks>
 public sealed class OrganizationTests : IDisposable
 {
-    private readonly SqliteDatabase _database = new();
+    private readonly TestDatabase _database = new();
 
     public void Dispose() => _database.Dispose();
 
@@ -25,8 +25,8 @@ public sealed class OrganizationTests : IDisposable
     {
         var server = await BasicAppTestServer.StartAsync(_database.ConnectionString);
         await server.SeedDefaultsAsync();
-        // acme 的 admin 角色拿到组织全部权限；平台角色 root 拿到 *（用来验证「只在租户侧」是操作自己的第二道闸）
-        await server.SeedAsync([], [.. OrganizationPermissions.All.Select(static p => new PermissionGrant(GrantSubject.ForRole("admin"), p.Code)), new PermissionGrant(GrantSubject.ForRole("root"), PermissionGrant.All)]);
+        // 租户里的 admin 角色拿到组织全部权限；平台角色 root 拿到 *（用来验证「只在租户侧」是操作自己的第二道闸）
+        await server.SeedAsync([], [.. OrganizationPermissions.All.Select(static p => TestGrants.AnyTenant(GrantSubject.ForRole("admin"), p.Code)), new PermissionGrant(GrantSubject.ForRole("root"), PermissionGrant.All)]);
         return server;
     }
 
@@ -106,6 +106,8 @@ public sealed class OrganizationTests : IDisposable
         var (m1Again, m1AgainBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/memberships", $$"""{"userId":"{{bob}}","departmentId":"{{hq}}"}""", acme));
         Assert.Equal(HttpStatusCode.Conflict, m1Again.StatusCode);
         Assert.Equal("ORGANIZATION_CONFLICT_005", m1AgainBody.GetProperty("code").GetString());
+        // 提示里是用户与部门的名称，不是 ID
+        Assert.Equal("User 'Bob' is already a member of department 'Headquarters'.", m1AgainBody.GetProperty("detail").GetString());
         var (foreign, foreignBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/memberships", $$"""{"userId":"{{Guid.NewGuid()}}","departmentId":"{{hq}}"}""", acme));
         Assert.Equal(HttpStatusCode.BadRequest, foreign.StatusCode);
         Assert.Equal("ORGANIZATION_VALIDATION_001", foreignBody.GetProperty("code").GetString());
@@ -145,6 +147,7 @@ public sealed class OrganizationTests : IDisposable
         var (cyclic, cyclicBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, $"/api/departments/{hq}:move", $$"""{"parentId":"{{rd}}"}""", acme));
         Assert.Equal(HttpStatusCode.BadRequest, cyclic.StatusCode);
         Assert.Equal("ORGANIZATION_VALIDATION_002", cyclicBody.GetProperty("code").GetString());
+        Assert.Equal("Department 'Headquarters' cannot be moved under itself or one of its descendants.", cyclicBody.GetProperty("detail").GetString());
         var (toTop, toTopBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, $"/api/departments/{rd}:move", "{}", acme));
         Assert.Equal(HttpStatusCode.OK, toTop.StatusCode);
         Assert.Equal(JsonValueKind.Null, toTopBody.GetProperty("parentId").ValueKind);

@@ -28,6 +28,7 @@ using XiHan.Framework.MultiTenancy.Abstractions;
 using XiHan.Framework.Persistence.Abstractions;
 using XiHan.Framework.Primitives;
 using XiHan.Framework.Primitives.Manifests;
+using XiHan.Framework.Scheduling.Abstractions.Jobs;
 using XiHan.Framework.Security.Abstractions;
 
 namespace XiHan.BasicApp.Files;
@@ -55,7 +56,7 @@ public sealed class FilesFeature : IHostedFeature, IDisposable
         Package = "XiHan.BasicApp.Files",
         Version = AppInfo.Version,
         Primitives = 1,
-        Stability = Stability.Preview,
+        Stability = Stability.Stable,
         Kind = ManifestKind.Capability,
         Provides = [new CapabilityDeclaration(FilesCapabilities.Files, FilesCapabilities.Version)],
         Requires =
@@ -89,12 +90,13 @@ public sealed class FilesFeature : IHostedFeature, IDisposable
         context.Services.AddScoped<StorageConfigService>();
         context.Services.AddScoped<FileService>();
         context.Services.AddScoped<FileUploadService>();
-        context.Services.AddJob<FileUploadExpiryJob>(FileUploadExpiryJob.Name, FileUploadExpiryJob.Schedule);
-        context.Services.AddJob<TemporaryFilePurgeJob>(TemporaryFilePurgeJob.Name, TemporaryFilePurgeJob.Schedule);
+        context.Services.AddJob<FileUploadExpiryJob>(new JobName(FileUploadExpiryJob.Name), FileUploadExpiryJob.Schedule);
+        context.Services.AddJob<TemporaryFilePurgeJob>(new JobName(TemporaryFilePurgeJob.Name), TemporaryFilePurgeJob.Schedule);
         context.Services.AddScoped<FileQueries>();
         context.Services.AddScoped<IWorkbenchWidgetProvider, FilesWidgets>();
         context.Services.AddScoped<IStorageUsage, FileStorageUsage>();
         context.Services.AddScoped<IAvatarFiles, AvatarFiles>();
+        context.Services.AddScoped<ISiteAssetFiles, SiteAssetFiles>();
         // 业务附件（聊天以会话为访问范围，方案 H2）：业务自己核对范围后经它存取，不再要通用的文件权限
         context.Services.AddScoped<IAttachmentFiles, AttachmentFiles>();
         context.Services.AddScoped<ITemporaryFiles, TemporaryFiles>();

@@ -12,6 +12,7 @@ import { destroyAllSignalRConnections } from '~/composables/useSignalR'
 import { LOGIN_PATH } from '~/constants'
 import { auth as authApi } from '~/contracts'
 import { endpointUrl } from '~/request'
+import { getPasskey } from '~/utils'
 import { useAccessStore } from './access'
 import { useAppContext } from './app-context'
 import { resetPreferenceBackendSync } from './helpers'
@@ -47,6 +48,17 @@ function clearSessionStorage(): void {
       sessionStorage.setItem(IDENTITY_SWITCHED_KEY, marker)
   }
   catch {}
+}
+
+let deviceIdPending: Promise<string> | null = null
+
+/**
+ * 这台设备的标识（设备指纹），各种登录都报给服务端：账号在别处登录时它据此分「其他设备」与「新设备」
+ * 页面里只采集一次；采集代码按需加载，不进主包
+ */
+function deviceId(): Promise<string> {
+  deviceIdPending ??= import('~/utils/device-fingerprint').then(module => module.generateDeviceFingerprint())
+  return deviceIdPending
 }
 
 /** 登录 / 刷新返回的会话：访问令牌、刷新令牌、会话 ID、当前租户与用户资料（后端 `TokenResponse`） */
@@ -233,7 +245,12 @@ export const useAuthStore = defineStore('auth', () => {
             token: null,
           }
         }
-        const token = await authApi.verifyTwoFactor({ ticket: params.twoFactorTicket, method, code: params.twoFactorCode }, { anonymous: true })
+        const token = await authApi.verifyTwoFactor({
+          ticket: params.twoFactorTicket,
+          method,
+          code: params.twoFactorCode,
+          deviceId: await deviceId(),
+        }, { anonymous: true })
         await afterLogin(token, redirect)
         return null
       }
@@ -243,6 +260,7 @@ export const useAuthStore = defineStore('auth', () => {
         tenant: params.tenant?.trim() || null,
         captchaId: params.captchaId ?? null,
         captchaCode: params.captchaCode ?? null,
+        deviceId: await deviceId(),
       }, { anonymous: true })
       if (result.twoFactor)
         return toPageChallenge(result.twoFactor)
@@ -298,7 +316,7 @@ export const useAuthStore = defineStore('auth', () => {
    * 拿到令牌即同密码登录存会话、跳回跳地址；开了双因素即记下挑战、带回跳地址回登录页，由两步验证阶段凭挑战票据走 `auth.verify-two-factor`
    */
   async function handleOAuthCallback(ticket: string, redirect?: string): Promise<void> {
-    await finishOrChallenge(() => authApi.externalLogin({ ticket }, { anonymous: true }), redirect)
+    await finishOrChallenge(async () => authApi.externalLogin({ ticket, deviceId: await deviceId() }, { anonymous: true }), redirect)
   }
 
   /**
@@ -306,25 +324,39 @@ export const useAuthStore = defineStore('auth', () => {
    * 同第三方登录：拿到令牌即落地，开了双因素即记下挑战、回登录页由两步验证阶段接着走
    */
   async function loginByPhoneCode(params: PhoneLoginParams, redirect?: string): Promise<void> {
-    await finishOrChallenge(() => authApi.loginByCode({
+    await finishOrChallenge(async () => authApi.loginByCode({
       channel: 'Phone',
       target: params.phone.trim(),
       code: params.code,
       tenant: params.tenant?.trim() || null,
+      deviceId: await deviceId(),
     }, { anonymous: true }), redirect)
   }
 
   /** 邮箱验证码登录（同上） */
   async function loginByEmailCode(params: EmailLoginParams, redirect?: string): Promise<void> {
-    await finishOrChallenge(() => authApi.loginByCode({
+    await finishOrChallenge(async () => authApi.loginByCode({
       channel: 'Email',
       target: params.email.trim(),
       code: params.code,
       tenant: params.tenant?.trim() || null,
+      deviceId: await deviceId(),
     }, { anonymous: true }), redirect)
   }
 
-  /** 第三方登录与验证码登录的共同收尾：落地会话，或记下双因素挑战回登录页 */
+  /**
+   * 通行密钥登录（`auth.begin-passkey-login` → 浏览器选通行密钥 → `auth.login-by-passkey`）
+   * 不填账号与租户，由通行密钥找到账号与注册地；本人取消选择时抛 NotAllowedError，由登录页静默收下
+   */
+  async function loginByPasskey(redirect?: string): Promise<void> {
+    await finishOrChallenge(async () => {
+      const begun = await authApi.beginPasskeyLogin({}, { anonymous: true })
+      const credential = await getPasskey(begun.options)
+      return authApi.loginByPasskey({ ticket: begun.ticket, credential, deviceId: await deviceId() }, { anonymous: true })
+    }, redirect)
+  }
+
+  /** 第三方登录、验证码登录与通行密钥登录的共同收尾：落地会话，或记下双因素挑战回登录页 */
   async function finishOrChallenge(signIn: () => Promise<ResponseOf<'auth.external-login'>>, redirect?: string): Promise<void> {
     if (loginLoading.value)
       return
@@ -543,6 +575,7 @@ export const useAuthStore = defineStore('auth', () => {
     handleOAuthCallback,
     loginByPhoneCode,
     loginByEmailCode,
+    loginByPasskey,
     takePendingTwoFactor,
     refresh,
     loadPermissions,

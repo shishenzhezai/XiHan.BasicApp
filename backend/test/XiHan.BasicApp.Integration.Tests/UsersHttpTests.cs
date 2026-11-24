@@ -3,6 +3,7 @@
 
 using System.Net;
 using System.Text.Json;
+using XiHan.BasicApp.Contracts;
 using XiHan.BasicApp.Integration.Tests.Infrastructure;
 
 namespace XiHan.BasicApp.Integration.Tests;
@@ -15,7 +16,7 @@ namespace XiHan.BasicApp.Integration.Tests;
 /// </remarks>
 public sealed class UsersHttpTests : IDisposable
 {
-    private readonly SqliteDatabase _database = new();
+    private readonly TestDatabase _database = new();
 
     public void Dispose() => _database.Dispose();
 
@@ -161,10 +162,15 @@ public sealed class UsersHttpTests : IDisposable
         await using var server = await StartAsync();
         var (response, document) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Get, "/openapi.json", acceptLanguage: "en-US"));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("6.0.0-preview.1", document.GetProperty("info").GetProperty("version").GetString());
+        // 文档版本是应用版本（Directory.Build.props 的 Version），不写死，发版改版本号时不用跟着改
+        Assert.Equal(AppInfo.Version, document.GetProperty("info").GetProperty("version").GetString());
         Assert.Equal("identity.users.create", document.GetProperty("paths").GetProperty("/api/users").GetProperty("post").GetProperty("x-xihan-permission").GetString());
         Assert.True(document.GetProperty("components").GetProperty("x-xihan-permissions").TryGetProperty("identity.users.read", out _));
         Assert.True(document.GetProperty("components").GetProperty("securitySchemes").TryGetProperty("bearer", out _));
+
+        // 稳定级别：核心包的操作是 Stable、不带标注，可选模块的操作带 Preview
+        Assert.False(document.GetProperty("paths").GetProperty("/api/users").GetProperty("post").TryGetProperty("x-xihan-stability", out _));
+        Assert.Equal("Preview", document.GetProperty("paths").GetProperty("/api/chat-audit:list").GetProperty("post").GetProperty("x-xihan-stability").GetString());
 
         var served = await server.Client.GetByteArrayAsync("/openapi.json");
         var exported = Host.Contracts.ContractsExporter.Build(server.App);
@@ -185,6 +191,6 @@ public sealed class UsersHttpTests : IDisposable
         var hubs = realtime.RootElement.GetProperty("hubs").EnumerateArray().ToList();
         Assert.Equal(["/hubs/chat", "/hubs/notification"], hubs.Select(static h => h.GetProperty("path").GetString()).ToList());
         Assert.Equal(["ForceLogout", "ReceiveNotification", "TaskProgress", "UserSettingChanged"], hubs[1].GetProperty("methods").EnumerateArray().Select(static m => m.GetString()).ToList());
-        Assert.Equal(["JoinConversation", "LeaveConversation", "Typing"], hubs[0].GetProperty("invocations").EnumerateArray().Select(static m => m.GetString()).ToList());
+        Assert.Equal(["CallSignal", "JoinConversation", "LeaveConversation", "Typing"], hubs[0].GetProperty("invocations").EnumerateArray().Select(static m => m.GetString()).ToList());
     }
 }

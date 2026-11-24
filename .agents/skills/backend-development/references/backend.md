@@ -8,7 +8,7 @@
 src/XiHan.BasicApp.<包>/
 ├─ <包>Feature.cs          IFeature：清单（Id = xihan.basicapp.<包>、Provides basicapp.<包>@1、Requires 能力而不是包名）+ Configure 显式登记
 ├─ <包>Permissions.cs      权限码常量与 All（PermissionDescriptor：码、显示名、作用侧、audited、说明）
-├─ <包>Pages.cs            页面登记（页面码、路由、标题键、图标、排序、读权限）
+├─ <包>Pages.cs            页面登记（页面码、路由、标题键、图标、排序、读权限、缺省目录、固定标签与徽标）
 ├─ <包>Messages.cs         消息键常量与 Catalog
 ├─ <包>Errors.cs           错误码常量 <包大写>_<KIND>_<NNN>
 ├─ <包>JsonContext.cs      本包全部请求 / 响应 / 推送载荷的源生成上下文（枚举按字符串）
@@ -21,6 +21,7 @@ src/XiHan.BasicApp.<包>/
 - 审批接入（方案修订（九十七））：业务包实现 Contracts `Workflow/IWorkflowBusinessHandler`（描述、办理前校验、改动前校验、结论回写、中止回写、单据数据；改动前校验在转办、加签、撤回与管理员实例控制之前，批量里不过的那一项不交给引擎，方案修订（一百零三）），`Configure` 里 `services.AddWorkflowBusiness<THandler>()`，业务码即流程定义名、重复即启动失败；发起、撤回与进度经 `IEnumerable<IWorkflowBusinessService>` 注入（Workflow 关掉时没有实现）。流程定义与实例在框架的引擎表里，列表交给框架查询（过滤、排序、分页都在存储里）：排序支持多列，请求的排序项按顺序把响应字段名映射到框架的排序白名单（第一项为主），别的列 400 `WORKFLOW_VALIDATION_104`，同一列两次或超过可排序列数由框架报 `WORKFLOW_VALIDATION_002`，不在 BasicApp 内存排序；我发起的与待办顺序固定。结论在结束节点经结果处理器同事务回写；只要「至少一次、按消息幂等」做不到状态核对的处理器（如通知），照 Workflow 的 `WorkflowNotifier` 在同一事务里先写回执表（租户 + 消息 ID 唯一，方案修订（九十九））。
 - 操作命名空间按资源名逐段转 Pascal：`oauth-apps` → `Operations/OauthApps`；共用 DTO 可放 `Operations/<主题>/XxxContracts.cs`。
 - 跨包协作只经 `Contracts` 的接口（`IConfigValueReader`、`ITenantQuota`、`IRealtimePush`、`IMessageSender`、`IWorkbenchWidgetProvider`、`IEditionGate` 等），实现方在自己的 Feature 里登记，消费方 `IEnumerable<>` 注入时要处理没有实现的情形。
+- 常驻的后台循环（轮询、发送、核对）由所在包的 Feature 实现 `IHostedFeature`，在 `StartAsync` 里开始、`StopAsync` 里取消并等它结束（照 `NotificationFeature`、`RuntimeFeature`），每一轮的意外异常记日志后继续；不登记成宿主的 `BackgroundService`：它在内核启动核对之前就开始，核对失败时还没跑起来就被取消也会被宿主记成后台服务故障（`BackgroundServicesTests` 守护）。定时作业另走框架的作业调度（`AddJob`）。
 - 产出给人下载的文件（导出结果、代码生成的产物包）经 Contracts `Files/ITemporaryFiles` 存成临时文件（存在调用方这一侧、带到期时间、读取不核对通用的文件权限）：业务先按自己的权限核对，再由宿主的普通端点（`Host/Endpoints`，可选模块按 `HostModules` 开关才映射，挂 `RequireXiHanPermission`、带元数据进 `openapi.json`）以附件下载，不把文件以 Base64 放进操作的响应。
 - 异步解耦用领域事件（方案修订（八十九），Organization → Chat 的部门群同步）：发出方的实体是聚合根、在方法里记事件，`Configure` 里 `AddDomainEvent(Topics.X, type, jsonTypeInfo, subject)`；主题常量在 `Contracts/Topics.cs`，事件记录放 `Contracts/<发出方>/`；订阅方 `AddMessageHandler<THandler>(topic)`。投递至少一次、可能乱序，处理器按处理时的当前状态核对，重复处理无副作用。
 
@@ -45,13 +46,14 @@ src/XiHan.BasicApp.<包>/
 | 后台对租户库的工作 | `TenantShardScope.BindTenantAsync`（框架 ADR-0057）或 `ITenantScopeRunner` |
 
 - 库决定协议：平台库实体（租户、用户与账号、角色与授权、菜单、参数、字典、模板、存储配置……）不实现 `IMultiTenant`，用 `OwnerTenantId`（平台 = `TenantIds.Platform`）分侧；租户库实体（部门、文件、日志、通知投递……）用 `TenantScoped*` 基类，没有租户上下文时什么都查不到。
-- 基类：`AppEntity` / `AppRecord` / `AppAuditedEntity` / `AppAggregateRoot` 及 `TenantScoped*` 变体。软删除实体的唯一约束写 `[ActiveUniqueIndex]`（部分唯一索引），不软删除的用唯一 `[SugarIndex]`。
+- 基类：`AppEntity` / `AppRecord` / `AppAuditedEntity` / `AppAggregateRoot` 及 `TenantScoped*` 变体。软删除实体的唯一约束写 `[EntityIndex(…, IsUnique = true, Name = "ux_<表>_<列>…")]`（框架建成部分唯一索引，并发撞上返回 `PERSISTENCE_CONFLICT_003`），不软删除的用唯一 `[SugarIndex]`。
+- 映射全部显式写，不靠命名约定（缩写会被拆错）：实体 `[SugarTable(TableName = "sys_xxx", TableDescription = "<summary> 那一句")]`，每个映射属性 `[SugarColumn(ColumnName = "xxx_yyy", Length = n, IsNullable = …, ColumnDescription = "…")]`，名字小写下划线，可空与属性类型一致，字符串写 `Length`、长文本不写长度另标 `[LongText]`，不用 `[StringLength]` / `[MaxLength]`；索引名 `ix_` / `ux_` + 表名 + 列（按月分表用 `{split_table}`）。`EntityMappingTests` 守护。
 - 实体字段用的枚举：只被一个实体用到的，写在那个实体的文件里（实体类之后，同一命名空间，照 OpenPlatform 的 `SysOAuthApp.cs`）；两个以上实体共用的才单独成文件（如 `SettingStatus.cs`、`DataScope.cs`），一个包几个共用枚举可以合在 `<主题>Enums.cs`。
 - 规约里可空值类型判空写 `!x.HasValue`；查询 `Take` 只收 1–1000，读全量按主键分页读完。
 - 没有实体的原始表（代码生成导入的表、外部数据源）用 `client.Queryable<object>().AS(表名)` 读：表名只取配置里的、不接受请求给的；列名逐个经 `QueryBuilder.Builder.GetTranslationColumnName` 加引号（大小写混合的照原样），不写 `*`（Oracle 的分页不接受 `*` 与行号并列）；主库的表不经实体过滤，租户与软删的条件显式补；库报错（`SqlSugarException` / `DbException`）转成本包的 `Unavailable` 错误、带原因，不原样抛出。
 - 只读操作（动词 `get` / `list` 或声明 `ReadOnly`）跑在只读工作单元里，写入即 500 `PERSISTENCE_UNEXPECTED_001`（按缺陷处理，计入熔断）：要补建的行放到写操作里建，读路径缺行按缺省值读（参照 `UserAccountService.SecurityOfAsync`）。
 - 授予存储、权限检查器与收窄过滤器返回 `Result`：判定本身失败要原样向上返回（框架给 503），不能当作没有权限或悄悄隐藏东西。
-- 字符串列没写长度缺省 512，更长的显式 `[SugarColumn]` / `[LongText]`；给已有行的表加列，非可空的字符串与日期列声明成可空。
+- 常规短文本列写 `Length = 512`，更长或更短按内容定，长文本 `[LongText]`；给已有行的表加列，非可空的字符串与日期列声明成可空。
 - 高频写入的实体标 `[DiffLogIgnored]`；读操作别标 `audited`。
 
 ## 缓存、消息与宿主 Provider
@@ -65,14 +67,16 @@ src/XiHan.BasicApp.<包>/
 ## 种子与表结构
 
 - 种子实现 `ISeeder`、`AddSeeder<T>()`，号段取 `Contracts.Seeding.SeedOrders`（身份 100、操作字典 200、权限目录 300、菜单 400、套餐 500、平台数据 600、演示 900，模块偏移 +10）；目录类每次对齐，运营数据只首写，演示数据看 `BasicApp:Seed:EnableDemoData`。
-- 开发库靠 Development 的 `InitTables` 建表；正式库只认 `Host/Schema/<版本>/*.sql` 与版本台账（`SchemaUpgrader` 启动时执行、失败即中断）。Agent 不对任何库手工执行脚本。
-- 首个正式版发布前改表就重生成 `6.0.0` 基线：`XIHAN_TEST_POSTGRES=<服务器> XIHAN_UPDATE_SCHEMA_BASELINE=1` 跑 `SchemaBaselineTests.Baseline_BuildsTheSameTablesAsInitTables_AndRunsOnce`，测试自建临时库、按 InitTables 写回 `0001-baseline.sql` 并校验基线建的库与之一致；只提交基线里属于本次改动的变化。
+- 表结构由 ORM 按实体建出：开发库靠 Development 的 `InitTables`；正式库由 `SchemaUpgrader` 启动时执行（新库按实体建表；已有库先跑比台账新的脚本，再按实体补表补列；失败即中断）。Agent 不对任何库手工执行脚本。
+- 加表、加列、加索引只改实体；改名、改类型或长度、可空改非空、删列、搬数据才写升级脚本：`Host/Schema/<新版本>/<库类型>/*.sql`，`postgresql`、`mysql`、`sqlserver`、`oracle` 各一份，租户库实体的另放各库类型目录的 `tenant/`；可重复执行，Oracle 语句以只有 `/` 的行分隔。`SchemaUpgradeTests` 守着升级器建的库与 InitTables 一致。
 
 ## XML 文档
 
 注释简洁明了：只写代码表达不了的意图、约束与理由，不写铺垫、复述代码、版本对照或来源。
 
 `<summary>` 三行写法、正文一句、显示宽度不超过 40、不出现「；」与「。」；细节进 `<remarks>` / `<param>` / `<returns>`。DTO 的注释会成为 OpenAPI 字段说明。
+
+实体类的 `<remarks>` 讲这个实体在整个系统里为什么这样设计（样例 `Auditing/Domain/Entities/SysAccessLog.cs`）：每行一个决定和它的理由，挑实体真正有的写——为什么单独成表、落平台库还是租户库、结构取舍（存散列、快照、闭包表、按编码引用）、唯一性与删除方式、一致性与缓存、已知限制。不罗列操作 ID、错误码与每个索引的用途，不套固定分段；简单的实体一两行，复杂的可按它自身的主题加小标题。
 
 所有注释（`///`、`//`、`/* */`）句末不加「。」，结束标签之前的也不加（`…</param>`）；一行里有多句时句间照常用「。」。`XmlDocumentationTests.Comments_DoNotEndWithAFullStop` 守护 src 与 test。生成的代码同样：代码生成的模板（`Seeds/Templates/**/*.sbn`，`CodeGenerationPreviewTests` 核对产物）、渲染器拼进注释的文案（用 `CodeGenItems.PhraseOf` 去掉消息文案的句号）与前端 `gen-contracts.mjs` 写出的注释都不带。消息目录、本地化文案与异常信息不是注释，照常带标点。提交前：
 

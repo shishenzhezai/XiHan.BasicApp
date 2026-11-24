@@ -22,7 +22,7 @@ namespace XiHan.BasicApp.Access.Seeds;
 /// </summary>
 /// <remarks>
 /// 号段 100 + 模块偏移 10，在平台身份种子之后
-/// 内建平台角色 <c>admin</c>（全局授予 <c>*</c>）并把 <c>superadmin</c> 指派进去。已有的角色不改名；缺了 <c>*</c> 时补授予，其余授予不动
+/// 内建平台角色 <c>admin</c>（平台授予 <c>*</c>）并把 <c>superadmin</c> 指派进去。已有的角色不改名；缺了 <c>*</c> 时补授予，其余授予不动
 /// </remarks>
 /// <param name="roles">角色仓储</param>
 /// <param name="members">指派仓储</param>
@@ -68,7 +68,12 @@ public sealed class PlatformRoleSeeder(
             }
         }
 
-        var current = await grants.ListAsync(admin, context.CancellationToken).ConfigureAwait(false);
+        var listed = await grants.ListAsync(admin, context.CancellationToken).ConfigureAwait(false);
+        if (!listed.TryGetValue(out var current))
+        {
+            return listed.Error!;
+        }
+
         if (!current.Contains(PermissionGrant.All, StringComparer.Ordinal))
         {
             foreach (var outcome in await grants.GrantAsync(admin, [PermissionGrant.All], context.CancellationToken).ConfigureAwait(false))

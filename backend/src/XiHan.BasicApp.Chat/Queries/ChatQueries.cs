@@ -6,6 +6,7 @@ using XiHan.BasicApp.Chat.Domain.Entities;
 using XiHan.BasicApp.Chat.Domain.Services;
 using XiHan.BasicApp.Chat.Operations.ChatConversations;
 using XiHan.BasicApp.Chat.Operations.ChatMessages;
+using XiHan.BasicApp.Contracts.Realtime;
 using XiHan.BasicApp.Identity.Domain.Entities;
 using XiHan.BasicApp.Organization.Domain.Entities;
 using XiHan.BasicApp.Runtime.Queries;
@@ -18,13 +19,17 @@ namespace XiHan.BasicApp.Chat.Queries;
 /// </summary>
 /// <remarks>
 /// 只看调用方所在一侧，会话里的内容只给成员看。历史按会话内序号取，一次 1 到 100 条、多取一条判断还有没有更早的；
-/// 搜索匹配正文与附件、不含已撤回的，一次 1 到 50 条、按时间倒序、不带回应
+/// 搜索匹配正文与附件、不含已撤回的，一次 1 到 50 条、按时间倒序、不带回应：会话内的按序号翻页，跨会话的在调用方所在的全部会话里找、按偏移翻页
+/// 图片与文件的汇总取会话里未撤回的图片消息或文件消息，最近的在前；看一个人的资料只给聊天里本来就看得到的那些，另带两个人都在的群
+/// 会话列表的单聊对端、会话成员与选人候选都带此刻的在线状态（任一 Hub 上有连接即在线），之后的变化由推送补
 /// </remarks>
 /// <param name="store">按侧读写聊天表</param>
-public sealed class ChatQueries(ChatStore store)
+/// <param name="presence">在线状态</param>
+public sealed class ChatQueries(ChatStore store, IRealtimePresence presence)
 {
     private const int DefaultHistoryTake = 30;
     private const int DefaultSearchTake = 20;
+    private const int DefaultMediaTake = 30;
     private const int DefaultUserLimit = 50;
 
     /// <summary>
@@ -49,6 +54,7 @@ public sealed class ChatQueries(ChatStore store)
             : await store.Members(caller.Side).Where(m => singleIds.Contains(m.ConversationId) && m.UserId != caller.UserId).ToListAsync(cancellationToken).ConfigureAwait(false);
         var peerUsers = await store.UsersAsync([.. peers.Select(static m => m.UserId)], cancellationToken).ConfigureAwait(false);
         var peerOf = peers.GroupBy(static m => m.ConversationId).ToDictionary(static g => g.Key, static g => g.First().UserId);
+        var online = await presence.ConnectedUsersAsync(caller.Side, [.. peerOf.Values.Distinct()], cancellationToken).ConfigureAwait(false);
 
         var items = new List<ChatConversationListItem>(mine.Count);
         foreach (var member in mine)
@@ -74,12 +80,14 @@ public sealed class ChatQueries(ChatStore store)
                 member.UnreadCount,
                 member.IsMuted,
                 member.IsPinned,
+                member.HiddenUpToSeq is { } hiddenUpTo && conversation.LastSeq <= hiddenUpTo,
                 member.IsSilenced,
                 conversation.Announcement,
                 conversation.Description,
                 conversation.LastMessageAt,
                 conversation.LastMessagePreview,
-                conversation.LastSeq));
+                conversation.LastSeq,
+                peerId is { } who && online.Contains(who)));
         }
 
         return new ChatConversationsResponse([.. items
@@ -155,7 +163,8 @@ public sealed class ChatQueries(ChatStore store)
 
         var take = request.Take ?? DefaultSearchTake;
         var conversationId = request.ConversationId;
-        var query = store.Messages(caller.Side).Where(m => m.ConversationId == conversationId && !m.IsRecalled && ((m.Content != null && m.Content.Contains(keyword)) || (m.Attachments != null && m.Attachments.Contains(keyword))));
+        // 通话记录与聊天记录的正文是 JSON，不参与搜索
+        var query = store.Messages(caller.Side).Where(m => m.ConversationId == conversationId && !m.IsRecalled && m.Type != ChatMessageType.Call && m.Type != ChatMessageType.Record && ((m.Content != null && m.Content.Contains(keyword)) || (m.Attachments != null && m.Attachments.Contains(keyword))));
         if (request.BeforeMessageId is { } beforeId)
         {
             var before = await SeqOfAsync(caller.Side, conversationId, beforeId, context.CancellationToken).ConfigureAwait(false);
@@ -169,6 +178,123 @@ public sealed class ChatQueries(ChatStore store)
 
         var rows = await query.OrderBy(m => m.Seq, OrderByType.Desc).Take(take + 1).ToListAsync(context.CancellationToken).ConfigureAwait(false);
         return new ChatMessagePageResponse([.. rows.Take(take).Select(static m => ChatStore.ItemOf(m))], rows.Count > take);
+    }
+
+    /// <summary>
+    /// 跨会话搜索：在调用方所在的全部会话里找
+    /// </summary>
+    /// <remarks>
+    /// 结果跨着会话，没有共同的序号可作游标，按偏移翻页；翻页之间来了新消息会错开一两条，再搜一次即可
+    /// </remarks>
+    public async Task<ChatMessagePageResponse> SearchAllAsync(InvocationContext context, ChatCaller caller, ChatMessageSearchAllRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var keyword = request.Keyword?.Trim();
+        if (string.IsNullOrEmpty(keyword))
+        {
+            return new ChatMessagePageResponse([], false);
+        }
+
+        var cancellationToken = context.CancellationToken;
+        var userId = caller.UserId;
+        var conversationIds = await store.Members(caller.Side).Where(m => m.UserId == userId).Select(static m => m.ConversationId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (conversationIds.Count == 0)
+        {
+            return new ChatMessagePageResponse([], false);
+        }
+
+        var take = request.Take ?? DefaultSearchTake;
+        // 通话记录与聊天记录的正文是 JSON，不参与搜索
+        var rows = await store.Messages(caller.Side)
+            .Where(m => conversationIds.Contains(m.ConversationId) && !m.IsRecalled && m.Type != ChatMessageType.Call && m.Type != ChatMessageType.Record && ((m.Content != null && m.Content.Contains(keyword)) || (m.Attachments != null && m.Attachments.Contains(keyword))))
+            .OrderBy(m => m.CreatedAt, OrderByType.Desc)
+            .OrderBy(m => m.Id, OrderByType.Desc)
+            .Skip(request.Skip ?? 0)
+            .Take(take + 1)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return new ChatMessagePageResponse([.. rows.Take(take).Select(static m => ChatStore.ItemOf(m))], rows.Count > take);
+    }
+
+    /// <summary>
+    /// 会话里的图片或文件（最近的在前）
+    /// </summary>
+    /// <remarks>
+    /// 取未撤回的图片消息或文件消息；聊天记录里套着的附件不在这里
+    /// </remarks>
+    public async Task<Result<ChatMessagePageResponse>> MediaAsync(InvocationContext context, ChatCaller caller, ChatMessageMediaRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var cancellationToken = context.CancellationToken;
+        var member = await store.RequireMemberAsync(caller.Side, request.ConversationId, caller.UserId, cancellationToken).ConfigureAwait(false);
+        if (member.IsFailure)
+        {
+            return member.Error!;
+        }
+
+        var conversationId = request.ConversationId;
+        var type = request.Kind == ChatMediaKind.Image ? ChatMessageType.Image : ChatMessageType.File;
+        var query = store.Messages(caller.Side).Where(m => m.ConversationId == conversationId && !m.IsRecalled && m.Type == type);
+        if (request.BeforeMessageId is { } beforeId)
+        {
+            var before = await SeqOfAsync(caller.Side, conversationId, beforeId, cancellationToken).ConfigureAwait(false);
+            if (!before.TryGetValue(out var cursor))
+            {
+                return before.Error!;
+            }
+
+            query = query.Where(m => m.Seq < cursor);
+        }
+
+        var take = request.Take ?? DefaultMediaTake;
+        var rows = await query.OrderBy(m => m.Seq, OrderByType.Desc).Take(take + 1).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return new ChatMessagePageResponse([.. rows.Take(take).Select(static m => ChatStore.ItemOf(m))], rows.Count > take);
+    }
+
+    /// <summary>
+    /// 聊天里看一个人的资料
+    /// </summary>
+    /// <remarks>
+    /// 那个人须属于当前一侧；共同的群是两个人都在的群聊与部门群，按群名排
+    /// </remarks>
+    public async Task<Result<ChatUserProfileResponse>> UserProfileAsync(InvocationContext context, ChatCaller caller, Guid userId)
+    {
+        var cancellationToken = context.CancellationToken;
+        var found = await store.RequireUsersInSideAsync(caller.Side, [userId], cancellationToken).ConfigureAwait(false);
+        if (!found.TryGetValue(out var users))
+        {
+            return found.Error!;
+        }
+
+        var user = users[userId];
+        var departments = await PrimaryDepartmentNamesAsync(context, [userId]).ConfigureAwait(false);
+        var online = await presence.ConnectedUsersAsync(caller.Side, [userId], cancellationToken).ConfigureAwait(false);
+        List<SysChatConversation> common = [];
+        if (userId != caller.UserId)
+        {
+            var me = caller.UserId;
+            var mine = await store.Members(caller.Side).Where(m => m.UserId == me).Select(static m => m.ConversationId).ToListAsync(cancellationToken).ConfigureAwait(false);
+            var shared = mine.Count == 0
+                ? []
+                : await store.Members(caller.Side).Where(m => m.UserId == userId && mine.Contains(m.ConversationId)).Select(static m => m.ConversationId).ToListAsync(cancellationToken).ConfigureAwait(false);
+            if (shared.Count > 0)
+            {
+                common = await store.Conversations(caller.Side)
+                    .Where(c => shared.Contains(c.Id) && (c.Type == ChatConversationType.Group || c.Type == ChatConversationType.Department))
+                    .OrderBy(c => c.Name)
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+
+        return new ChatUserProfileResponse(
+            user.Id,
+            user.UserName,
+            user.DisplayName,
+            user.AvatarFileId,
+            departments.GetValueOrDefault(userId),
+            online.Contains(userId),
+            [.. common.Select(static c => new ChatCommonGroup(c.Id, c.Type, c.Name ?? string.Empty, c.Avatar, c.MemberCount))]);
     }
 
     /// <summary>
@@ -204,16 +330,23 @@ public sealed class ChatQueries(ChatStore store)
     /// 会话成员的条目（聊天审计也用）
     /// </summary>
     public async Task<IReadOnlyList<ChatMemberItem>> MemberItemsAsync(string side, Guid conversationId, CancellationToken cancellationToken)
+        => await MemberItemsAsync(side, await store.MembersAsync(side, conversationId, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>
+    /// 这些成员行的条目（按角色再按入会时间）
+    /// </summary>
+    public async Task<IReadOnlyList<ChatMemberItem>> MemberItemsAsync(string side, IReadOnlyList<SysChatConversationMember> members, CancellationToken cancellationToken)
     {
-        var members = await store.MembersAsync(side, conversationId, cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(members);
         var users = await store.UsersAsync([.. members.Select(static m => m.UserId)], cancellationToken).ConfigureAwait(false);
+        var online = await presence.ConnectedUsersAsync(side, [.. members.Select(static m => m.UserId)], cancellationToken).ConfigureAwait(false);
         return [.. members
             .OrderBy(static m => m.Role)
             .ThenBy(static m => m.JoinedAt)
             .Select(m =>
             {
                 var user = users.GetValueOrDefault(m.UserId);
-                return new ChatMemberItem(m.UserId, user?.UserName, user?.DisplayName, m.Role, m.IsSilenced, m.JoinedAt);
+                return new ChatMemberItem(m.UserId, user?.UserName, user?.DisplayName, m.Role, m.IsSilenced, m.JoinedAt, user?.AvatarFileId, online.Contains(m.UserId));
             })];
     }
 
@@ -249,11 +382,13 @@ public sealed class ChatQueries(ChatStore store)
     /// 选人：当前一侧的正常账号
     /// </summary>
     /// <remarks>
-    /// 平台是注册在平台的账号，租户是注册在本租户的用户与租户成员；按创建时间倒序
+    /// 平台是注册在平台的账号，租户是注册在本租户的用户与租户成员；按显示名排序、多取一条判断后面还有没有
+    /// 按部门筛选取部门自身与全部下级里任职的人；用户在平台库、任职在租户库，不能联表，先取任职的用户再按主键筛，主部门的名称也按主键批量补
     /// </remarks>
     public async Task<ChatUserOptionsResponse> UserOptionsAsync(InvocationContext context, ChatCaller caller, ChatUserOptionsRequest request)
     {
-        var members = (await store.TenantMembersAsync(caller.Side, context.CancellationToken).ConfigureAwait(false)).ToList();
+        var cancellationToken = context.CancellationToken;
+        var members = (await store.TenantMembersAsync(caller.Side, cancellationToken).ConfigureAwait(false)).ToList();
         var side = caller.Side;
         var query = TenantScopedQuery.For<SysUser>(context).Where(u => u.Status == UserStatus.Active && (u.HomeTenantId == side || members.Contains(u.Id)));
         if (!string.IsNullOrWhiteSpace(request.Keyword))
@@ -262,8 +397,60 @@ public sealed class ChatQueries(ChatStore store)
             query = query.Where(u => u.UserName.Contains(keyword) || u.DisplayName.Contains(keyword));
         }
 
-        var users = await query.OrderBy(u => u.CreatedAt, OrderByType.Desc).Take(request.Limit ?? DefaultUserLimit).ToListAsync(context.CancellationToken).ConfigureAwait(false);
-        return new ChatUserOptionsResponse([.. users.Select(static u => new ChatUserOption(u.Id, u.UserName, u.DisplayName, u.AvatarFileId))]);
+        if (request.DepartmentId is { } departmentId)
+        {
+            var staff = await DepartmentStaffAsync(context, departmentId).ConfigureAwait(false);
+            if (staff.Count == 0)
+            {
+                return new ChatUserOptionsResponse([], false);
+            }
+
+            query = query.Where(u => staff.Contains(u.Id));
+        }
+
+        var limit = request.Limit ?? DefaultUserLimit;
+        var users = await query.OrderBy(u => u.DisplayName).OrderBy(u => u.Id).Skip(request.Skip ?? 0).Take(limit + 1).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var page = users.Take(limit).ToList();
+        List<Guid> pageIds = [.. page.Select(static u => u.Id)];
+        var departments = await PrimaryDepartmentNamesAsync(context, pageIds).ConfigureAwait(false);
+        var online = await presence.ConnectedUsersAsync(side, pageIds, cancellationToken).ConfigureAwait(false);
+        return new ChatUserOptionsResponse([.. page.Select(u => new ChatUserOption(u.Id, u.UserName, u.DisplayName, u.AvatarFileId, departments.GetValueOrDefault(u.Id), online.Contains(u.Id)))], users.Count > limit);
+    }
+
+    private static async Task<List<Guid>> DepartmentStaffAsync(InvocationContext context, Guid departmentId)
+    {
+        // 闭包表带深度 0 的自身行，一次取到部门自身与全部下级
+        var subtree = await TenantScopedQuery.For<SysDepartmentHierarchy>(context).Where(h => h.AncestorId == departmentId).Select(static h => h.DescendantId).ToListAsync(context.CancellationToken).ConfigureAwait(false);
+        return subtree.Count == 0
+            ? []
+            : [.. (await TenantScopedQuery.For<SysUserDepartment>(context).Where(m => subtree.Contains(m.DepartmentId)).Select(static m => m.UserId).ToListAsync(context.CancellationToken).ConfigureAwait(false)).Distinct()];
+    }
+
+    private static async Task<Dictionary<Guid, string>> PrimaryDepartmentNamesAsync(InvocationContext context, List<Guid> userIds)
+    {
+        if (userIds.Count == 0)
+        {
+            return [];
+        }
+
+        var primary = await TenantScopedQuery.For<SysUserDepartment>(context).Where(m => userIds.Contains(m.UserId) && m.IsPrimary).ToListAsync(context.CancellationToken).ConfigureAwait(false);
+        if (primary.Count == 0)
+        {
+            return [];
+        }
+
+        var departmentIds = primary.Select(static m => m.DepartmentId).Distinct().ToList();
+        var names = (await TenantScopedQuery.For<SysDepartment>(context).Where(d => departmentIds.Contains(d.Id)).ToListAsync(context.CancellationToken).ConfigureAwait(false)).ToDictionary(static d => d.Id, static d => d.Name);
+        var result = new Dictionary<Guid, string>(primary.Count);
+        foreach (var membership in primary)
+        {
+            if (names.TryGetValue(membership.DepartmentId, out var name))
+            {
+                result[membership.UserId] = name;
+            }
+        }
+
+        return result;
     }
 
     private async Task<Result<long>> SeqOfAsync(string side, Guid conversationId, Guid messageId, CancellationToken cancellationToken)

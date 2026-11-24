@@ -103,7 +103,7 @@
   "workflow.assignees.codes_required": "A regra de responsáveis '{type}' precisa de pelo menos um código.",
   "workflow.assignees.level_invalid": "A regra de responsáveis '{type}' aceita no máximo um nível de 1 a {max}, mas recebeu '{value}'.",
   "workflow.tasks.not_found": "A tarefa '{id}' não existe, já foi tratada ou não está atribuída a você.",
-  "workflow.assignees.unavailable": "O usuário '{id}' não existe ou não está ativo, então não pode ser aprovador.",
+  "workflow.assignees.unavailable": "Um dos aprovadores escolhidos não existe ou não está ativo. Escolha novamente.",
   "workflow.business.not_registered": "O processo de aprovação '{code}' não está registrado.",
   "workflow.business.id_missing": "A instância de fluxo '{instance}' de um processo de aprovação não tem ID de documento para gravar o resultado.",
   "workflow.business.progress_too_many": "É possível consultar no máximo {max} documentos de uma vez.",
@@ -121,5 +121,7 @@
   "workflow.notify.transfer_content": "Uma tarefa de aprovação foi transferida para você.",
   "workflow.notify.transfer_content_comment": "Uma tarefa de aprovação foi transferida para você: {comment}",
   "workflow.notify.fault_title": "Falha no fluxo: {instance}",
-  "workflow.notify.fault_content": "O fluxo \"{instance}\" que você iniciou falhou: {reason}"
+  "workflow.notify.fault_content": "O fluxo \"{instance}\" que você iniciou falhou: {reason}",
+  "jobs.workflow.receipts.cleanup.title": "Limpar recibos de eventos de fluxo",
+  "jobs.workflow.receipts.cleanup.description": "Exclui recibos de eventos de fluxo de trabalho com mais de 90 dias. Os recibos só evitam processar o mesmo evento duas vezes e as reentregas acontecem todas dentro desse prazo; a plataforma e cada locatário são limpos separadamente."
 }

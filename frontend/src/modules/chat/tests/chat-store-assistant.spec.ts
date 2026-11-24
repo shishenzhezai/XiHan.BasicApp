@@ -8,11 +8,17 @@
 import type { ChatApiContract, ChatConversationListItem, ChatConversationOpenResult, ChatMessageItem } from '@/modules/chat/types'
 import type { ChatAssistantProvider, Session } from '~/stores'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setChatApi } from '@/modules/chat/api-contract'
 import { useChatStore } from '@/modules/chat/store'
+import { setLocale } from '~/locales'
 import { ApiError } from '~/request'
 import { useAuthStore } from '~/stores'
+
+// 断言按中文文案写
+beforeAll(async () => {
+  await setLocale('zh-CN')
+})
 
 const hub = vi.hoisted(() => ({ calls: [] as string[] }))
 
@@ -41,6 +47,7 @@ vi.mock('~/composables/useSignalR', () => ({
 function conversation(patch: Partial<ChatConversationListItem> & { conversationId: string }): ChatConversationListItem {
   return {
     lastSeq: 0,
+    peerOnline: false,
     conversationType: 'Single',
     displayName: '会话',
     memberCount: 2,
@@ -48,6 +55,7 @@ function conversation(patch: Partial<ChatConversationListItem> & { conversationI
     unreadCount: 0,
     isMuted: false,
     isPinned: false,
+    isHidden: false,
     isSilenced: false,
     ...patch,
   }
@@ -65,6 +73,7 @@ function message(patch: Partial<ChatMessageItem> & { messageId: string }): ChatM
     isRecalled: false,
     createdAt: '2026-08-27T00:00:00Z',
     mentionedUserIds: [],
+    mentionAll: false,
     isPinned: false,
     reactions: [],
     ...patch,
@@ -520,6 +529,57 @@ describe('会话变更推送', () => {
 
     store.applyConversationChanged({ conversationId: 'a', changeType: 'member-removed' })
     await vi.waitFor(() => expect(listCalls).toBe(1))
+  })
+
+  it('群被解散：直接从列表里拿掉、正开着就收起，不重读列表也不动修订号（重读它的成员只会被拒绝）', async () => {
+    let listCalls = 0
+    const store = setup({
+      myConversations: () => {
+        listCalls += 1
+        return Promise.resolve([
+          conversation({ conversationId: 'a', unreadCount: 2 }),
+          conversation({ conversationId: 'b', unreadCount: 1 }),
+        ])
+      },
+    })
+    await store.loadConversations()
+    await store.openConversation('a')
+    store.replyTarget = message({ messageId: '1', conversationId: 'a' })
+
+    store.applyConversationChanged({ conversationId: 'a', changeType: 'dissolved' })
+    await Promise.resolve()
+
+    expect(store.conversations.map(item => item.conversationId)).toEqual(['b'])
+    expect([store.activeConversationId, store.replyTarget]).toEqual([null, null])
+    expect(store.totalUnread).toBe(1)
+    expect([listCalls, store.conversationRevisions.a]).toEqual([1, undefined])
+
+    // 解散的不是正开着的那个：只拿掉它，开着的不动
+    await store.openConversation('b')
+    store.applyConversationChanged({ conversationId: 'gone-already', changeType: 'dissolved' })
+    expect([store.activeConversationId, store.conversations.length]).toEqual(['b', 1])
+  })
+
+  it.each(['removed', 'left'] as const)('我已经不在里面了（%s）：同样直接拿掉、正开着就收起，不重读列表也不动修订号', async (changeType) => {
+    let listCalls = 0
+    const store = setup({
+      myConversations: () => {
+        listCalls += 1
+        return Promise.resolve([
+          conversation({ conversationId: 'a', unreadCount: 2 }),
+          conversation({ conversationId: 'b', unreadCount: 1 }),
+        ])
+      },
+    })
+    await store.loadConversations()
+    await store.openConversation('a')
+
+    store.applyConversationChanged({ conversationId: 'a', changeType })
+    await Promise.resolve()
+
+    expect(store.conversations.map(item => item.conversationId)).toEqual(['b'])
+    expect([store.activeConversationId, store.totalUnread]).toEqual([null, 1])
+    expect([listCalls, store.conversationRevisions.a]).toEqual([1, undefined])
   })
 })
 

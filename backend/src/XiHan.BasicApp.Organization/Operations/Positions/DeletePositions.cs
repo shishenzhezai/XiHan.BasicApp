@@ -20,7 +20,7 @@ namespace XiHan.BasicApp.Organization.Operations.Positions;
 /// </remarks>
 /// <param name="positions">岗位仓储</param>
 /// <param name="memberships">归属仓储</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Permission = OrganizationPermissions.PositionsDelete)]
+[Operation(Id, Expose = Expose.Http, Permission = OrganizationPermissions.PositionsDelete)]
 public sealed class DeletePositions(IRepository<SysPosition, Guid> positions, IRepository<SysUserDepartment, Guid> memberships) : IOperation<PositionIdsRequest, BatchResult>
 {
     /// <summary>
@@ -53,7 +53,7 @@ public sealed class DeletePositions(IRepository<SysPosition, Guid> positions, IR
             var positionId = position.Id;
             if (await memberships.CountAsync(EntityQuery.All<SysUserDepartment>().Where(new Specification<SysUserDepartment>(m => m.PositionId == positionId)), context.CancellationToken).ConfigureAwait(false) > 0)
             {
-                failed.Add(new BatchFailure(id, OrganizationErrors.PositionInUse, OrganizationMessages.PositionInUse.L(("id", position.Name))));
+                failed.Add(new BatchFailure(id, OrganizationErrors.PositionInUse, OrganizationMessages.PositionInUse.L(("name", position.Name))));
                 continue;
             }
 

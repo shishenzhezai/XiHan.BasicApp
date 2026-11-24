@@ -40,7 +40,7 @@ public sealed record ActivateRolesRequest([Required, MinLength(1), MaxLength(100
 /// <param name="options">身份配置</param>
 /// <param name="clock">时间源</param>
 /// <param name="tenants">框架租户目录</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Policy = Policies.Authenticated)]
+[Operation(Id, Expose = Expose.Http, Policy = Policies.Authenticated)]
 public sealed class ActivateRoles(
     IRepository<SysUser, Guid> users,
     IRepository<SysUserSession, Guid> sessions,
@@ -113,7 +113,12 @@ public sealed class ActivateRoles(
         }
 
         var access = issuer.Issue(user, session.Id, session.ActiveTenantId, active);
-        var tenantName = await TenantNames.ResolveAsync(tenants, session.ActiveTenantId, context.CancellationToken).ConfigureAwait(false);
-        return new TokenResponse(access.Token, access.ExpiresAt, refreshToken, session.RefreshExpiresAt, session.Id, session.ActiveTenantId, session.IsPasswordChangeRequired(), UserResponse.From(user), tenantName);
+        var resolvedName = await TenantNames.ResolveAsync(tenants, session.ActiveTenantId, context.CancellationToken).ConfigureAwait(false);
+        if (!resolvedName.TryGetValue(out var tenantName))
+        {
+            return resolvedName.Error!;
+        }
+
+        return new TokenResponse(access.Token, access.ExpiresAt, refreshToken, session.RefreshExpiresAt, session.Id, session.ActiveTenantId, session.IsPasswordChangeRequired(), UserResponse.From(user), tenantName.TryGetValue(out var displayName) ? displayName : null);
     }
 }

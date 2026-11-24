@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SESSION_LOCK_CHANGED_EVENT } from '~/composables/session-lock'
 import { destroyAllSignalRConnections } from '~/composables/useSignalR'
-import { HOME_PATH, LOCK_STATE_KEY, LOGIN_PATH, TABS_LIST_KEY } from '~/constants'
+import { LOCK_STATE_KEY, LOGIN_PATH, TABS_LIST_KEY } from '~/constants'
 import { configureRequest } from '~/request'
 import { registerAppContext } from '~/stores/app-context'
 import { oauthChallengeUrl, takeIdentitySwitchedMarker, takeOAuthPending, useAuthStore } from '~/stores/auth'
@@ -16,6 +16,10 @@ import { useTabbarStore } from '~/stores/tabbar'
 // 切换上下文 / 身份后整页重建：测试里只核对它被调用
 vi.mock('~/stores/relaunch', () => ({
   relaunchApp: vi.fn(),
+}))
+// 设备指纹换成固定值：各种登录都报它
+vi.mock('~/utils/device-fingerprint', () => ({
+  generateDeviceFingerprint: async () => 'dfp_test',
 }))
 vi.mock('~/composables/useSignalR', () => ({
   destroyAllSignalRConnections: vi.fn(async () => {}),
@@ -168,6 +172,7 @@ describe('auth store', () => {
       tenant: null,
       captchaId: 'c-1',
       captchaCode: '1234',
+      deviceId: 'dfp_test',
     })
     expect(store.isAuthenticated).toBe(false)
 
@@ -181,7 +186,12 @@ describe('auth store', () => {
     }, '//evil.example')).toBeNull()
     expect(bodies[1]).toEqual({
       url: '/api/auth:verify-two-factor',
-      body: { ticket: 't-1', method: 'Totp', code: '654321' },
+      body: {
+        ticket: 't-1',
+        method: 'Totp',
+        code: '654321',
+        deviceId: 'dfp_test',
+      },
     })
     expect(store.accessToken).toBe('a-1')
     expect(replace).toHaveBeenCalledWith('/')
@@ -244,7 +254,12 @@ describe('auth store', () => {
     })).toBeNull()
     expect(calls[1]).toEqual({
       url: '/api/auth:verify-two-factor',
-      body: { ticket: 't-1', method: 'Phone', code: '246801' },
+      body: {
+        ticket: 't-1',
+        method: 'Phone',
+        code: '246801',
+        deviceId: 'dfp_test',
+      },
       auth: null,
     })
     expect(store.accessToken).toBe('a-1')
@@ -298,6 +313,7 @@ describe('auth store', () => {
         target: 'ann@example.com',
         code: '135790',
         tenant: 'acme',
+        deviceId: 'dfp_test',
       },
       auth: null,
     })
@@ -311,6 +327,7 @@ describe('auth store', () => {
       target: '13800000000',
       code: '246810',
       tenant: null,
+      deviceId: 'dfp_test',
     })
     expect(replace).toHaveBeenLastCalledWith({
       path: '/auth/login',
@@ -499,7 +516,7 @@ describe('退出登录的本地清理', () => {
     localStorage.setItem('xihan.next.session', JSON.stringify(session('a-1', 'r-1')))
   })
 
-  it('先断开实时连接再吊销会话，最后回登录页；标签栏只剩首页（置顶的也不留）', async () => {
+  it('先断开实时连接再吊销会话，最后回登录页；标签栏清空（固定的也不留）', async () => {
     const tabbar = useTabbarStore()
     tabbar.ensureTab({
       key: '/ai/providers',
@@ -516,7 +533,7 @@ describe('退出登录的本地清理', () => {
     expect(replace).toHaveBeenCalledWith(LOGIN_PATH)
     expect(store.isAuthenticated).toBe(false)
     expect(store.permissions).toBeNull()
-    expect(tabbar.tabs.map(tab => tab.key)).toEqual([HOME_PATH])
+    expect(tabbar.tabs).toEqual([])
     expect(sessionStorage.getItem(TABS_LIST_KEY)).toBeNull()
   })
 
@@ -561,7 +578,7 @@ describe('退出登录的本地清理', () => {
     await useAuthStore().logout()
 
     expect(order).toEqual(['hub', 'route'])
-    expect(tabbar.tabs.map(tab => tab.key)).toEqual([HOME_PATH])
+    expect(tabbar.tabs).toEqual([])
     expect(localStorage.getItem(LOCK_STATE_KEY)).toBeNull()
   })
 
@@ -714,7 +731,7 @@ describe('第三方登录与绑定', () => {
     expect(calls).toEqual([
       {
         url: '/api/auth:external-login',
-        body: { ticket: 'x-1' },
+        body: { ticket: 'x-1', deviceId: 'dfp_test' },
         authorization: undefined,
       },
     ])
@@ -782,7 +799,12 @@ describe('第三方登录与绑定', () => {
     }, '/oauth/authorize?client_id=c')).toBeNull()
     expect(bodies[1]).toEqual({
       url: '/api/auth:verify-two-factor',
-      body: { ticket: 't-1', method: 'Totp', code: '654321' },
+      body: {
+        ticket: 't-1',
+        method: 'Totp',
+        code: '654321',
+        deviceId: 'dfp_test',
+      },
     })
     expect(store.accessToken).toBe('a-1')
   })

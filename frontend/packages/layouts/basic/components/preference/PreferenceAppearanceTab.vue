@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n'
 import { XHelpTip as PrefTip, XColorPicker, XInput, XNumberInput, XSegmented, XSlider } from '~/components'
 import { LOADER_CURVES } from '~/components/common/math-curve-loaders'
 import PageLoader from '~/components/common/PageLoader.vue'
+import { desktopNotificationPermission, onDesktopNotificationPermissionChange, requestDesktopNotificationPermission, toast } from '~/composables'
 import { ALL_THEME_COLORS, CHART_PALETTES, DEFAULT_THEME_COLOR, THEME_COLOR_PRESETS, UI_DENSITY_COMFORTABLE, UI_DENSITY_COMPACT } from '~/constants'
 import { useTheme } from '~/hooks'
 import { Icon } from '~/iconify'
@@ -43,6 +44,28 @@ watch(
       appStore.sidebarSubDark = false
   },
 )
+
+// ── 桌面通知：打开开关时才向浏览器申请授权（只能在用户手势里问）；这个浏览器没授权时开关显示为关 ──
+const desktopPermission = ref(desktopNotificationPermission())
+const notifyDesktopOn = computed(() => appStore.notifyDesktop && desktopPermission.value === 'granted')
+// 抽屉关上也不卸载：授权在开关之外变了（进入页面后第一下操作时的询问、浏览器的网站设置），开关跟着变
+onBeforeUnmount(onDesktopNotificationPermissionChange(() => {
+  desktopPermission.value = desktopNotificationPermission()
+}))
+
+async function handleNotifyDesktopChange(next: boolean) {
+  if (!next) {
+    appStore.notifyDesktop = false
+    return
+  }
+  desktopPermission.value = await requestDesktopNotificationPermission()
+  if (desktopPermission.value === 'granted') {
+    appStore.notifyDesktop = true
+  }
+  else {
+    toast.warning(t('preference.general.notify_desktop_denied'))
+  }
+}
 
 interface PreferenceAppearanceTabProps {
   appStore: ReturnType<typeof useAppStore>
@@ -373,8 +396,7 @@ const loaderItems = computed(() =>
             :max="20"
             :step="1"
             size="sm"
-            class="pref-num pref-num--center"
-            style="width: 130px"
+            class="pref-num pref-num--center w-37"
             :aria-label="t('preference.appearance.font.size')"
             @update:value="(value) => value !== null && appStore.setFontSize(value)"
           />
@@ -510,6 +532,18 @@ const loaderItems = computed(() =>
       </div>
       <div class="pref-row">
         <div class="flex gap-1 items-center">
+          <span>{{ t('preference.general.notify_desktop') }}</span>
+          <PrefTip :content="t('preference.general.notify_desktop_tip')" />
+        </div>
+        <XhSwitch
+          :checked="notifyDesktopOn"
+          :disabled="desktopPermission === 'unsupported'"
+          :aria-label="t('preference.general.notify_desktop')"
+          @update:checked="handleNotifyDesktopChange"
+        />
+      </div>
+      <div class="pref-row">
+        <div class="flex gap-1 items-center">
           <span>{{ t('preference.general.table_row_peek') }}</span>
           <PrefTip :content="t('preference.general.table_row_peek_tip')" />
         </div>
@@ -538,7 +572,7 @@ const loaderItems = computed(() =>
           :step="1"
           show-value
           :aria-label="t('preference.general.frosted_glass_intensity')"
-          style="width: 150px"
+          class="w-43"
         />
       </div>
       <div class="pref-row">
@@ -553,7 +587,7 @@ const loaderItems = computed(() =>
         <XInput
           v-model:value="appStore.watermarkText"
           size="sm"
-          style="width: 150px"
+          class="w-43"
           :placeholder="t('preference.general.watermark_text')"
           :aria-label="t('preference.general.watermark_content')"
         />
@@ -578,6 +612,13 @@ const loaderItems = computed(() =>
           <PrefTip :content="t('preference.appearance.other.grayscale_tip')" />
         </div>
         <XhSwitch v-model:checked="appStore.grayscaleEnabled" :aria-label="t('preference.appearance.other.grayscale')" />
+      </div>
+      <div class="pref-row">
+        <div class="flex gap-1 items-center">
+          <span>{{ t('preference.appearance.other.high_contrast') }}</span>
+          <PrefTip :content="t('preference.appearance.other.high_contrast_tip')" />
+        </div>
+        <XhSwitch v-model:checked="appStore.highContrastEnabled" :aria-label="t('preference.appearance.other.high_contrast')" />
       </div>
     </section>
   </div>

@@ -66,6 +66,8 @@ export interface ListFieldSchema<TRow = Record<string, unknown>> {
   exportable?: boolean
   /** 是否可导入 */
   importable?: boolean
+  /** 导入模板说明行里的取值提示（缺省按数据类型或选项生成） */
+  importHint?: string
   /** 是否必填 */
   required?: boolean
   /** 字段级权限码；当前用户无此权限时该字段隐藏 */
@@ -169,6 +171,13 @@ export interface SchemaQueryParams {
   conditionFilters?: QueryFilter[]
 }
 
+/** 按批导入里不能导入的一条：index 是这一批记录里的序号，field 是导入字段的 key（整条的问题不带） */
+export interface ImportManyFailure {
+  index: number
+  field?: string
+  message: string
+}
+
 /**
  * 资源契约 —— 框架仅依赖归一化的 page / remove
  * 与 defineResource 产出兼容（页面侧用适配器包装），亦可手工提供
@@ -194,14 +203,30 @@ export interface SchemaResource<TRow> {
    */
   create?: (record: Record<string, unknown>) => Promise<unknown>
   /**
-   * 导出中心提交（可选）—— 存在时 SchemaPage 导出按钮提供「提交到导出中心」异步入口
-   * businessType 须匹配后端 IExportProvider.BusinessType（即导出按钮所属的后端页面码，与本页 pageCode 一致）；buildQuery 复用页面适配器的查询构建，
-   * 返回资源自身分页查询 DTO（含分页/过滤），随快照交后端 Provider 反序列化（与线上报文同形，枚举按成员名或数值均可）
+   * 按批导入（导入闭环依赖，与 create 二选一）—— 一次交一批按导入字段组装的记录，返回其中不能导入的记录与原因（index 为这一批里的序号）；
+   * 后端有批量导入操作时用它：校验与写入在后端一次完成
    */
-  export?: {
-    businessType: string
-    buildQuery?: (params: SchemaQueryParams) => unknown
-  }
+  importMany?: (records: Record<string, unknown>[]) => Promise<ImportManyFailure[]>
+  /**
+   * 导出中心提交（可选）—— 存在时 SchemaPage 导出按钮提供「提交到导出中心」异步入口（CSV 与 Excel）
+   * 后台以发起人的身份逐页调列表操作，导出的列按字段键从响应的一行里取值；用 `~/contracts` 的 `exportCenter()` 生成
+   */
+  export?: SchemaExportCenter
+}
+
+/** 提交到导出中心的配置 */
+export interface SchemaExportCenter {
+  /** 业务类型：列表操作 ID（如 `users.list`） */
+  businessType: string
+  /** 查询快照：列表操作的请求（与列表页的分页请求同形） */
+  buildQuery?: (params: SchemaQueryParams) => unknown
+  /** 列表操作一次返回整份、不分页也不收筛选（筛选在浏览器里做）：只给「全部」 */
+  wholeList?: boolean
+  /**
+   * 在浏览器里算出来的字段：响应的一行里没有这个键
+   * 值是响应里的取值路径（点号接下一层、数组用下标，如 `last.startedAt`、`triggers.0.kind`），`null` 即导出中心不导这一列
+   */
+  columnPaths?: Readonly<Record<string, null | string>>
 }
 
 /**
@@ -228,6 +253,13 @@ export interface PageSchema<TRow = Record<string, unknown>> {
   exportPermission?: string
   /** 导入按钮所需权限码（声明后导入按钮仅在用户拥有该权限时显示；缺省则不限制） */
   importPermission?: string
+  /**
+   * 导入列（缺省取 importable 字段）—— 导入模板与列表列对不上时显式给出：列表一列合并显示了几个字段，或导入要的字段列表里没有；
+   * 同样按字段权限过滤、按 order 排序；选项要直接给 options（不经 dictCode / optionsLoader 解析）
+   */
+  importFields?: ListFieldSchema<TRow>[]
+  /** 导入前页面自己的条件是否满足（如导入弹窗 import-options 插槽里的必填项）；缺省即满足 */
+  importReady?: () => boolean
   /** 数据资源 */
   resource: SchemaResource<TRow>
   /** 字段单一事实源 */

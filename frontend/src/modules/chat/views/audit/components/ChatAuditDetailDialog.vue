@@ -17,11 +17,11 @@ import { useI18n } from 'vue-i18n'
 import { Icon, XDataTable } from '~/components'
 import { formatDate } from '~/utils'
 import { formatFileSize } from '../../../components/chat-helpers'
-import { conversationTypeLabel, messageTypeLabel } from '../use-chat-audit'
+import { auditContentText, conversationTypeLabel, messageTypeLabel } from '../use-chat-audit'
 
 defineOptions({ name: 'ChatAuditDetailDialog' })
 
-defineProps<{
+const props = defineProps<{
   loading: boolean
   detail: ChatAuditDetail | null
 }>()
@@ -48,6 +48,25 @@ function yesNo(value: boolean, at?: null | string): string {
     ? `${t('common.statuses.yes')}（${formatDate(at)}）`
     : t('common.statuses.yes')
 }
+
+/** 提及：提及了所有人的写在最前，后面是点名的用户 */
+const mentionsText = computed(() => {
+  const detail = props.detail
+  if (!detail) {
+    return '-'
+  }
+  const mentioned = [
+    ...(detail.mentionAll
+      ? [
+          t('chat.audit.mention_all'),
+        ]
+      : []),
+    ...detail.mentionedUserIds,
+  ]
+  return mentioned.length
+    ? mentioned.join(', ')
+    : '-'
+})
 
 const attachmentColumns = computed<XDataTableColumn<ChatMessageAttachment>[]>(() => [
   {
@@ -179,13 +198,13 @@ const reactionColumns = computed<XDataTableColumn<ChatReactionItem>[]>(() => [
               </XhDescriptionsItem>
               <XhDescriptionsItem style="grid-column: span 2">
                 <XhDescriptionsLabel>{{ t('chat.audit.mentions') }}</XhDescriptionsLabel>
-                <XhDescriptionsValue>{{ detail.mentionedUserIds.length ? detail.mentionedUserIds.join(', ') : '-' }}</XhDescriptionsValue>
+                <XhDescriptionsValue>{{ mentionsText }}</XhDescriptionsValue>
               </XhDescriptionsItem>
               <XhDescriptionsItem style="grid-column: span 2">
                 <XhDescriptionsLabel>{{ t('chat.audit.content') }}</XhDescriptionsLabel>
                 <XhDescriptionsValue>
                   <span v-if="detail.message.isRecalled && !detail.message.content" class="text-caption text-fg-muted">{{ t('chat.audit.content_recalled') }}</span>
-                  <span v-else class="chat-audit-content">{{ text(detail.message.content) }}</span>
+                  <span v-else class="chat-audit-content">{{ text(auditContentText(t, detail.message.messageType, detail.message.content, detail.conversation.conversationType)) }}</span>
                 </XhDescriptionsValue>
               </XhDescriptionsItem>
             </XhDescriptionsRoot>
@@ -219,6 +238,10 @@ const reactionColumns = computed<XDataTableColumn<ChatReactionItem>[]>(() => [
               <XhDescriptionsItem>
                 <XhDescriptionsLabel>{{ t('chat.audit.last_message_at') }}</XhDescriptionsLabel>
                 <XhDescriptionsValue>{{ formatDate(detail.conversation.lastMessageAt) }}</XhDescriptionsValue>
+              </XhDescriptionsItem>
+              <XhDescriptionsItem v-if="detail.conversation.dissolvedAt" style="grid-column: span 2">
+                <XhDescriptionsLabel>{{ t('chat.audit.dissolved_at') }}</XhDescriptionsLabel>
+                <XhDescriptionsValue>{{ formatDate(detail.conversation.dissolvedAt) }}</XhDescriptionsValue>
               </XhDescriptionsItem>
             </XhDescriptionsRoot>
           </section>

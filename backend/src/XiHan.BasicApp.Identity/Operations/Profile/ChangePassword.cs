@@ -19,15 +19,16 @@ namespace XiHan.BasicApp.Identity.Operations.Profile;
 /// </summary>
 /// <remarks>
 /// 自助操作，只要求已认证。<c>POST /api/profile:change-password</c>。校验当前密码后设新密码，吊销除当前会话外的其他会话
-/// 当前会话处于强制改密锁定时一并解开（门禁单独放行本操作）
+/// 当前会话处于强制改密锁定时一并解开（门禁单独放行本操作）；改完给本人发一条「密码已修改」的安全通知
 /// </remarks>
 /// <param name="users">用户仓储</param>
 /// <param name="sessions">会话仓储</param>
 /// <param name="accounts">账号域服务</param>
+/// <param name="notices">发给本人的安全通知</param>
 /// <param name="gate">会话门禁</param>
 /// <param name="clock">时间源</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Policy = Policies.Authenticated)]
-public sealed class ChangePassword(IRepository<SysUser, Guid> users, IRepository<SysUserSession, Guid> sessions, UserAccountService accounts, SessionGate gate, TimeProvider clock) : IOperation<ChangePasswordRequest, PasswordChangedResponse>
+[Operation(Id, Expose = Expose.Http, Policy = Policies.Authenticated)]
+public sealed class ChangePassword(IRepository<SysUser, Guid> users, IRepository<SysUserSession, Guid> sessions, UserAccountService accounts, SecurityNotices notices, SessionGate gate, TimeProvider clock) : IOperation<ChangePasswordRequest, PasswordChangedResponse>
 {
     /// <summary>
     /// 操作 ID
@@ -57,7 +58,7 @@ public sealed class ChangePassword(IRepository<SysUser, Guid> users, IRepository
             return Error.Denied(IdentityErrors.InvalidCredentials, IdentityMessages.InvalidCredentials);
         }
 
-        var set = await accounts.SetPasswordAsync(security, request.NewPassword, mustChange: false, context.CancellationToken).ConfigureAwait(false);
+        var set = await accounts.SetPasswordAsync(security, request.NewPassword, mustChange: false, context).ConfigureAwait(false);
         if (set.IsFailure)
         {
             return set.Error!;
@@ -65,7 +66,7 @@ public sealed class ChangePassword(IRepository<SysUser, Guid> users, IRepository
 
         var sid = principal.ClaimValues(IdentityClaims.Session).FirstOrDefault();
         var current = sid is not null && Guid.TryParse(sid, out var sessionId) ? sessionId : (Guid?)null;
-        var revoked = await accounts.RevokeSessionsAsync(user.Id, "password-changed", context.CancellationToken, except: current).ConfigureAwait(false);
+        var revoked = await accounts.EndStaleSessionsAsync(security, "password-changed", context.CancellationToken, keep: current).ConfigureAwait(false);
         if (revoked.IsFailure)
         {
             return revoked.Error!;
@@ -84,6 +85,7 @@ public sealed class ChangePassword(IRepository<SysUser, Guid> users, IRepository
             await gate.InvalidateAsync(id, context.CancellationToken).ConfigureAwait(false);
         }
 
+        await notices.PasswordChangedAsync(user, context).ConfigureAwait(false);
         return new PasswordChangedResponse(user.Id, clock.GetUtcNow(), SessionsRevoked: true);
     }
 }

@@ -37,7 +37,7 @@ dotnet run --project backend/src/XiHan.BasicApp.Host --launch-profile Developmen
 
 1. 装配全部能力包；数据库绑定缺失即以 `RUNTIME_VALIDATION_001` 中断启动。
 2. Development 打开了 `InitTables`，按已登记的实体建缺表、加缺列。
-3. 表结构升级器执行 `Schema/6.0.0/*.sql` 并写版本台账，失败即中断启动（`BasicApp:Schema:AutoUpgrade`，缺省开）；库不存在时先建库（`BasicApp:Schema:CreateDatabase`，Development 打开）。
+3. 表结构升级器按实体建表补列、执行比台账新的升级脚本并写版本台账，平台库失败即中断启动（`BasicApp:Schema:AutoUpgrade`，缺省开）；库不存在时先建库（`BasicApp:Schema:CreateDatabase`，Development 打开）。
 4. 执行一遍种子，失败即中断启动（`BasicApp:Seed:RunOnStartup`，Development 打开），见下一节。
 5. 监听 `http://localhost:9710`（HTTP）与 `http://127.0.0.1:9711`（gRPC），浏览器打开 `/scalar` 接口文档。
 
@@ -54,10 +54,11 @@ dotnet run --project backend/src/XiHan.BasicApp.Host --launch-profile Developmen
 | 种子 | 写入 |
 | --- | --- |
 | `identity.platform` | 平台账号 `superadmin` |
-| `access.platform` | 平台内置角色 `admin`（全局授予 `*`），并把 `superadmin` 指派进去 |
+| `access.platform` | 平台内置角色 `admin`（通配授予 `*`），并把 `superadmin` 指派进去 |
 | `access.menus` | 从各包页面登记对齐菜单 |
 | `tenancy.editions` | 套餐免费版（缺省）/ 基础版 / 专业版 / 企业版 |
 | `files.storage-configs` | 平台本地存储配置 |
+| `settings.configs` | 各包登记的内建参数（如登录方式），元数据每次对齐，值归运营 |
 | `notification.templates` | 平台消息模板 |
 | `access.policies` | 访问策略的平台缺省 |
 | `codegeneration.templates` | 代码生成的内置模板（每次对齐） |

@@ -13,6 +13,7 @@ using XiHan.BasicApp.Runtime.Persistence;
 using XiHan.Framework.Kernel.Security;
 using XiHan.Framework.ObjectStorage.Abstractions;
 using XiHan.Framework.ObjectStorage.Abstractions.Blobs;
+using XiHan.Framework.ObjectStorage.Abstractions.Keys;
 using XiHan.Framework.ObjectStorage.Abstractions.Signing;
 using XiHan.Framework.Persistence.Abstractions.Identifiers;
 using XiHan.Framework.Persistence.SqlSugar;
@@ -119,7 +120,7 @@ public sealed partial class FileService(
         var temp = Path.Combine(Path.GetTempPath(), "xihan-upload-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var spooled = await SpoolAsync(content, temp, cancellationToken).ConfigureAwait(false);
+            var spooled = await SpoolAsync(content, temp, options.MaxUploadBytes, cancellationToken).ConfigureAwait(false);
             if (!spooled.TryGetValue(out var written))
             {
                 return spooled.Error!;
@@ -250,7 +251,7 @@ public sealed partial class FileService(
         }
 
         var request = BlobUrlRequest.ForDownload(span, download || !FileKinds.IsInlineSafe(file.ContentType) ? file.OriginalName : null);
-        var signed = await stores.SignerOf(target.Config, target.Store).SignAsync(target.Storage.Bucket, target.Storage.Key, request, cancellationToken).ConfigureAwait(false);
+        var signed = await stores.SignerOf(target.Config, target.Store).SignAsync(new ContainerName(target.Storage.Bucket), new BlobKey(target.Storage.Key), request, cancellationToken).ConfigureAwait(false);
         if (!signed.TryGetValue(out var url))
         {
             return signed.Error!;
@@ -281,8 +282,8 @@ public sealed partial class FileService(
         }
 
         var opened = range is null
-            ? await target.Store.GetAsync(target.Storage.Bucket, target.Storage.Key, cancellationToken).ConfigureAwait(false)
-            : await target.Store.GetAsync(target.Storage.Bucket, target.Storage.Key, range, cancellationToken).ConfigureAwait(false);
+            ? await target.Store.GetAsync(new ContainerName(target.Storage.Bucket), new BlobKey(target.Storage.Key), cancellationToken).ConfigureAwait(false)
+            : await target.Store.GetAsync(new ContainerName(target.Storage.Bucket), new BlobKey(target.Storage.Key), range, cancellationToken).ConfigureAwait(false);
         if (opened.IsFailure)
         {
             return opened.Error!;
@@ -517,7 +518,7 @@ public sealed partial class FileService(
         }
 
         string? problem;
-        var opened = await blobs.GetAsync(storage.Bucket, storage.Key, cancellationToken).ConfigureAwait(false);
+        var opened = await blobs.GetAsync(new ContainerName(storage.Bucket), new BlobKey(storage.Key), cancellationToken).ConfigureAwait(false);
         if (opened.TryGetValue(out var blob))
         {
             await using (blob.ConfigureAwait(false))
@@ -587,6 +588,110 @@ public sealed partial class FileService(
         }
 
         return Result.Success();
+    }
+
+    /// <summary>
+    /// 把文件复制一份到另一条存储配置
+    /// </summary>
+    /// <remarks>
+    /// 主副本的内容先落到临时文件、按 SHA-256 核对与文件记录一致，再以新的对象键写进目标配置，记为正常、已校验的非主副本；之后把它设为主副本即完成迁移
+    /// 目标要是这一侧或平台的启用配置，同一配置里只放一份；读出的内容与记录不符即拒绝，先校验主副本。副本不计入存储配额（配额按文件计）
+    /// </remarks>
+    /// <param name="file">文件</param>
+    /// <param name="storageConfigId">目标存储配置 ID</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>新副本与它的配置</returns>
+    public async Task<Result<(SysFileStorage Storage, SysStorageConfig Config)>> CopyAsync(SysFile file, Guid storageConfigId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        if (!(await configs.FindForSideAsync(storageConfigId, file.TenantId, cancellationToken).ConfigureAwait(false)).TryGetValue(out var config))
+        {
+            return Error.NotFound(FilesErrors.StorageConfigNotFound, FilesMessages.StorageConfigNotFound, MessageArguments.Of(("id", storageConfigId)));
+        }
+
+        if (config.Status != StorageConfigStatus.Active)
+        {
+            return Error.Conflict(FilesErrors.CopyTargetDisabled, FilesMessages.CopyTargetDisabled, MessageArguments.Of(("name", config.Name)));
+        }
+
+        if ((await StoragesOfAsync(file, cancellationToken).ConfigureAwait(false)).Any(s => s.StorageConfigId == config.Id))
+        {
+            return Error.Conflict(FilesErrors.StorageCopyExists, FilesMessages.StorageCopyExists, MessageArguments.Of(("name", config.Name)));
+        }
+
+        var located = await LocateAsync(file, cancellationToken).ConfigureAwait(false);
+        if (!located.TryGetValue(out var source))
+        {
+            return located.Error!;
+        }
+
+        var store = await stores.GetAsync(config, cancellationToken).ConfigureAwait(false);
+        if (!store.TryGetValue(out var blobs))
+        {
+            return store.Error!;
+        }
+
+        var temp = Path.Combine(Path.GetTempPath(), "xihan-copy-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var opened = await source.Store.GetAsync(new ContainerName(source.Storage.Bucket), new BlobKey(source.Storage.Key), cancellationToken).ConfigureAwait(false);
+            if (!opened.TryGetValue(out var blob))
+            {
+                return opened.Error!;
+            }
+
+            Result<(long Size, string Hash)> spooled;
+            await using (blob.ConfigureAwait(false))
+            {
+                spooled = await SpoolAsync(blob.Content, temp, long.MaxValue, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (!spooled.TryGetValue(out var read) || read.Size != file.Size || !string.Equals(read.Hash, file.Hash, StringComparison.Ordinal))
+            {
+                return Error.Conflict(FilesErrors.CopySourceMismatch, FilesMessages.CopySourceMismatch);
+            }
+
+            var now = clock.GetUtcNow();
+            var key = $"{file.TenantId}/{now:yyyy}/{now:MM}/{now:dd}/{file.Id:N}{file.Extension}";
+            var put = new BlobPutOptions
+            {
+                ContentType = file.ContentType,
+                Metadata = new Dictionary<string, string>(StringComparer.Ordinal) { ["file-id"] = file.Id.ToString("N"), ["sha256"] = file.Hash },
+                Overwrite = StorageInstances.UploadOverwrites(config),
+            };
+            var content = new FileStream(temp, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            await using (content.ConfigureAwait(false))
+            {
+                var written = await blobs.PutAsync(new ContainerName(config.Bucket), new BlobKey(key), content, put, cancellationToken).ConfigureAwait(false);
+                if (written.IsFailure)
+                {
+                    return written.Error!;
+                }
+            }
+
+            var copy = new SysFileStorage
+            {
+                Id = ids.NewId(),
+                TenantId = file.TenantId,
+                FileId = file.Id,
+                StorageConfigId = config.Id,
+                StorageType = config.Type,
+                Bucket = config.Bucket,
+                Key = key,
+                IsPrimary = false,
+                Status = FileStorageStatus.Normal,
+                VerifiedAt = now,
+            };
+            await rows.InsertAsync(copy, cancellationToken).ConfigureAwait(false);
+            return (copy, config);
+        }
+        finally
+        {
+            if (File.Exists(temp))
+            {
+                File.Delete(temp);
+            }
+        }
     }
 
     /// <summary>
@@ -670,7 +775,7 @@ public sealed partial class FileService(
         var reused = await ReuseAsync(upload.TenantId, hash, upload.Size, upload.OriginalName, upload.ContentType, details, SourceUpload, cancellationToken).ConfigureAwait(false);
         if (reused.TryGetValue(out var copy))
         {
-            var removed = await store.DeleteAsync(upload.Bucket, upload.Key, cancellationToken).ConfigureAwait(false);
+            var removed = await store.DeleteAsync(new ContainerName(upload.Bucket), new BlobKey(upload.Key), cancellationToken).ConfigureAwait(false);
             if (removed.Error is { } error)
             {
                 LogDuplicateNotRemoved(logger, upload.Id, upload.Bucket, upload.Key, error.Code);
@@ -787,7 +892,7 @@ public sealed partial class FileService(
         return joined.Length == 0 ? null : joined;
     }
 
-    private async Task<Result<(long Size, string Hash)>> SpoolAsync(Stream content, string path, CancellationToken cancellationToken)
+    private static async Task<Result<(long Size, string Hash)>> SpoolAsync(Stream content, string path, long maxBytes, CancellationToken cancellationToken)
     {
         using var hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = ArrayPool<byte>.Shared.Rent(BufferSize);
@@ -801,9 +906,9 @@ public sealed partial class FileService(
                 while ((read = await content.ReadAsync(buffer.AsMemory(0, BufferSize), cancellationToken).ConfigureAwait(false)) > 0)
                 {
                     size += read;
-                    if (size > options.MaxUploadBytes)
+                    if (size > maxBytes)
                     {
-                        return Error.Validation(FilesErrors.FileTooLarge, FilesMessages.FileTooLarge, MessageArguments.Of(("max", options.MaxUploadBytes)));
+                        return Error.Validation(FilesErrors.FileTooLarge, FilesMessages.FileTooLarge, MessageArguments.Of(("max", maxBytes)));
                     }
 
                     hasher.AppendData(buffer, 0, read);
@@ -887,7 +992,7 @@ public sealed partial class FileService(
         var source = new FileStream(temp, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan);
         await using (source.ConfigureAwait(false))
         {
-            var written = await blobs.PutAsync(config.Bucket, key, source, put, cancellationToken).ConfigureAwait(false);
+            var written = await blobs.PutAsync(new ContainerName(config.Bucket), new BlobKey(key), source, put, cancellationToken).ConfigureAwait(false);
             if (written.IsFailure)
             {
                 return written.Error!;
@@ -956,7 +1061,7 @@ public sealed partial class FileService(
         var error = store.Error;
         if (store.TryGetValue(out var blobs))
         {
-            var removed = await blobs.DeleteAsync(copy.Bucket, copy.Key, cancellationToken).ConfigureAwait(false);
+            var removed = await blobs.DeleteAsync(new ContainerName(copy.Bucket), new BlobKey(copy.Key), cancellationToken).ConfigureAwait(false);
             error = removed.Error;
         }
 

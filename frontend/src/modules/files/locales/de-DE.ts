@@ -6,6 +6,7 @@
 // Textdatei: Der Schlüsselsatz muss exakt mit en-US.ts übereinstimmen (geprüft von scripts/check-i18n.mjs).
 export default {
   files: {
+    download_unavailable: 'Die Datei kann gerade nicht heruntergeladen werden. Sie wurde möglicherweise gelöscht oder der Speicher ist nicht verfügbar.',
     library: {
       title: 'Dateiverwaltung',
       kinds: {
@@ -140,6 +141,16 @@ export default {
         load_failed: 'Speicherkopien konnten nicht geladen werden',
         primary_tag: 'Primär',
         confirm_toggle: 'Aktion „{action}“ für diese Kopie ausführen?',
+        copy: 'In Speicher kopieren',
+        copy_dialog: {
+          title: 'Kopie anlegen - {name}',
+          target: 'Ziel-Speicherkonfiguration',
+          description: 'Die primäre Kopie wird gelesen, geprüft und in die gewählte Speicherkonfiguration geschrieben. Wird die neue Kopie danach primär, liegt die Datei dort.',
+          placeholder: 'Speicherkonfiguration wählen',
+          option: '{name} ({type})',
+          empty: 'Keine Speicherkonfiguration als Ziel verfügbar: Jede aktive Konfiguration dieser Seite hat bereits eine Kopie dieser Datei.',
+          confirm: 'Kopieren',
+        },
         columns: {
           storage_type: 'Speichertyp',
           storage_config: 'Speicherkonfiguration',
@@ -184,6 +195,9 @@ export default {
         verify_failed: 'Prüfung der Kopie fehlgeschlagen',
         storage_status_updated: 'Status der Kopie aktualisiert',
         storage_status_failed: 'Status der Kopie konnte nicht aktualisiert werden',
+        copied: 'Nach {name} kopiert',
+        copy_failed: 'Kopieren fehlgeschlagen',
+        copy_options_failed: 'Speicherkonfigurationen konnten nicht geladen werden',
       },
     },
     storage_configs: {
@@ -287,15 +301,6 @@ export default {
         current_page: 'Aktuelle Seite',
         search_result: 'Suchergebnis',
         all: 'Alle',
-      },
-      business_types: {
-        users: 'Benutzer',
-        operation_logs: 'Vorgangsprotokolle',
-        access_logs: 'Zugriffsprotokolle',
-        login_logs: 'Anmeldeprotokolle',
-        exception_logs: 'Ausnahmeprotokolle',
-        diff_logs: 'Datenänderungsprotokolle',
-        open_api_logs: 'Open-API-Protokolle',
       },
       fields: {
         keyword: 'Stichwort',

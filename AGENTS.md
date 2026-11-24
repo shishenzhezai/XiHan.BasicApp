@@ -45,7 +45,7 @@ XiHan.BasicApp 是基于 XiHan.Framework 的 .NET 10 后端与基于 XiHan.UI �
 │  └─ scripts/                          # gen-contracts 与各门禁
 ├─ docs/                                # 文档站
 ├─ plans/                               # 总体方案、对齐矩阵与方案脚本
-└─ .github/workflows/ci.yml             # 后端构建测试、契约漂移、前端门禁
+└─ .github/workflows/                   # ci.yml 构建测试与门禁、release.yml 发布镜像、deploy-docs.yml 部署文档
 ```
 
 ## 常用命令
@@ -76,6 +76,7 @@ XiHan.BasicApp 是基于 XiHan.Framework 的 .NET 10 后端与基于 XiHan.UI �
 | 综合门禁 | `pnpm check`（type-check → lint → px → token → i18n → modules → tests → headers → contracts → permissions） |
 | 单测 | `pnpm test` |
 | 生产构建 | `pnpm build` |
+| 端到端冒烟 | `pnpm e2e`（自起后端 9730 与前端 9130，用本机 PostgreSQL 的 `xihan_basicapp_e2e` 库；首次先 `pnpm exec playwright install chromium`） |
 
 前端没有锁文件；不要添加 `--frozen-lockfile` 或虚构锁文件流程。
 
@@ -99,8 +100,9 @@ XiHan.BasicApp 是基于 XiHan.Framework 的 .NET 10 后端与基于 XiHan.UI �
 
 - 平台库实体不实现 `IMultiTenant`，用 `OwnerTenantId`（平台 = `TenantIds.Platform`）分侧；租户库实体用 `TenantScoped*` 基类，没有租户上下文时什么都查不到。租户只从令牌声明解析。
 - 用 `AppEntity`、`AppAuditedEntity`、`AppAggregateRoot` 等现有基类与 SqlSugar 仓储；分页、投影、联表在 `Queries/` 以 `TenantScopedQuery.For<T>` 起手。不引入 EF Core 作为平行业务数据层。
-- 软删除实体的唯一约束写 `[ActiveUniqueIndex]`（部分唯一索引），删除后可重新创建。
-- 开发库由 Development 的 `InitTables` 建表补列；正式库只认 `backend/src/XiHan.BasicApp.Host/Schema/<版本>/*.sql`（PostgreSQL、可重复执行）与版本台账，`BasicApp:Schema:AutoUpgrade` 开启（缺省）时启动自动执行、失败即中断启动。Agent 不手工对任何库执行脚本。
+- 实体显式写 `[SugarTable]`（表名、说明）与每个映射属性的 `[SugarColumn]`（列名、长度、可空、说明），名字小写下划线，不靠命名约定推导；索引名 `ix_` / `ux_` + 表名 + 列，`EntityMappingTests` 守护。
+- 软删除实体的唯一约束写 `[EntityIndex(…, IsUnique = true, Name = …)]`（框架建成部分唯一索引），删除后可重新创建；其余索引写 `[SugarIndex]`。
+- 表结构由 ORM 按实体建出：开发库由 Development 的 `InitTables` 建表补列；正式库由表结构升级器按实体建表补列，ORM 做不了的改动（改名、改类型、删列、搬数据）写进 `backend/src/XiHan.BasicApp.Host/Schema/<版本>/<库类型>/*.sql`（每种库一份、可重复执行），版本台账记每一步；`BasicApp:Schema:AutoUpgrade` 开启（缺省）时启动自动执行、平台库失败即中断启动（租户独立库失败只让这个租户暂不可用）；`schema plan` 只读预览。Agent 不手工对任何库执行脚本。
 - 框架的默认内存实现保持零外部依赖；配了 Redis / RabbitMQ 绑定，宿主才装对应 Provider。
 
 ## 前端架构与设计
@@ -138,6 +140,7 @@ XiHan.BasicApp 是基于 XiHan.Framework 的 .NET 10 后端与基于 XiHan.UI �
 - 后端修改先跑相关的集成测试类，再跑解决方案构建与全量测试；Release 构建 0 警告。
 - 架构测试守护层级、`Expose`、权限码文法、匿名白名单、目录结构、文案键集、DTO 写法与 XML 文档格式；集成测试经 `BasicAppTestServer` 走真实 HTTP，验证权限、租户隔离、事务、取消与错误码。
 - 前端逻辑使用 Vitest，测试放所属包或模块的 `tests/` 目录、按被测文件的子路径摆放、命名 `*.spec.ts`；视觉与交互改动还要在真实浏览器检查亮 / 暗色、窄视口、键盘、焦点和 reduced motion。
+- 端到端冒烟（Playwright）在 `frontend/e2e/`，按真实用户操作走登录、开通租户、成员申请与审批这条主干，聊天另有一条（单聊、语音通话与聊天审计）；`playwright.config.ts` 以 Development 环境自起后端（专用库、关掉图形验证码）与前端生产构建的预览。改登录、壳层、路由、列表页引擎或这两条主干上的页面时跑 `pnpm e2e`。
 - 修改共享组件、路由、请求、权限或主题时，运行 `pnpm check`、`pnpm test` 和 `pnpm build`。
 - 不删除断言、忽略失败、扩大 allowlist 或降低门禁来制造绿色结果。
 
@@ -155,7 +158,7 @@ XiHan.BasicApp 是基于 XiHan.Framework 的 .NET 10 后端与基于 XiHan.UI �
 - 任务对应 Issue 或 PR 编号时归入 `issue/`、`pr/` 并以编号命名；其余按改动性质取 `feat/` 或 `fix/`，后缀沿用 worktree 目录名。
 - 进入 worktree 后先看 `git branch --show-current`。分支是工具生成的 `claude/<名>` 等形式时，在首次提交前就地改名：`git branch -m <分组>/<名>`；worktree 目录名不变。改名后上游若指向 `main` 等别的分支，执行 `git branch --unset-upstream`。分支已推送到远端时不改名，先向用户说明。
 - 自行创建时直接带分组，以当前开发分支为基线：`git worktree add -b feat/<名> .claude/worktrees/<名> dev`。审阅他人 PR 时先 `git fetch origin pull/<编号>/head:pr/<编号>-review`，再 `git worktree add .claude/worktrees/pr-<编号> pr/<编号>-review`。
-- 发布分支：预览版（带预发布后缀的版本）从 `preview` 分支发，正式版从 `main` 发，都由 `dev` 快进（`git fetch . dev:preview`、`git fetch . dev:main`，不是快进就停下查）。这两个分支只接收发版，日常改动不提交到这里，worktree 也不以它们为基线；修复先进开发分支，再快进过来。`ci.yml` 在开发分支与发布分支上都跑；仓库没有发包工作流，打标签与建 GitHub Release 按 `version-release` 技能手工做。
+- 发布分支：预览版（带预发布后缀的版本）从 `preview` 分支发，正式版从 `main` 发，都由 `dev` 快进（`git fetch . dev:preview`、`git fetch . dev:main`，不是快进就停下查）。这两个分支只接收发版，日常改动不提交到这里，worktree 也不以它们为基线；修复先进开发分支，再快进过来。`ci.yml` 在开发分支与发布分支上都跑；推送版本标签触发 `release.yml`，核对标签所在分支与四处版本号后构建后端镜像推到 GHCR；打标签与建 GitHub Release 按 `version-release` 技能手工做。
 - 基线默认是当前开发分支；热修复以对应 `hotfix/v<主版本>` 为基线，用户指定 `release/*` 时以其为准。工具从 `main` 或 `origin/main` 切出且还没有提交时，用 `git merge --ff-only <开发分支>` 对齐；不能快进就停下说明，不 reset。
 - 一个 worktree 只承载一项任务、一条分支。并行任务会改到同一操作或 DTO、权限码、页面登记种子或同一版本的 `Schema/<版本>` 脚本时，先说明冲突风险再动手。
 - 新 worktree 没有还原结果、`node_modules` 和被 gitignore 的本地配置（如 `frontend/.env.local`）：后端先执行 `dotnet restore backend/XiHan.BasicApp.slnx`（用 NuGet 包，不需要框架检出），前端在 `frontend/` 执行 `pnpm install --no-frozen-lockfile`。

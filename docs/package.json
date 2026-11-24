@@ -1,6 +1,6 @@
 {
   "name": "xihan-basicapp-docs",
-  "version": "6.0.0-preview.1",
+  "version": "6.0.0-preview.3",
   "type": "module",
   "description": "XiHan.BasicApp 6.0 document site. Capability-package admin application built on XiHan.Framework 5 and XiHan.UI.",
   "author": {
@@ -28,7 +28,7 @@
   },
   "dependencies": {
     "@xihanfun/vitepress-theme": "^1.2.1",
-    "vue": "^3.5.43",
-    "vitepress": "2.0.0-alpha.20"
+    "vue": "^3.5.45",
+    "vitepress": "2.0.0-alpha.21"
   }
 }

@@ -20,7 +20,7 @@ namespace XiHan.BasicApp.Access.Operations.Roles;
 /// <param name="scopes">角色数据范围服务</param>
 /// <param name="members">指派仓储</param>
 /// <param name="rules">授予规则</param>
-[Operation(Id, Stability = Stability.Preview, Expose = Expose.Http, Permission = AccessPermissions.RolesRead)]
+[Operation(Id, Expose = Expose.Http, Permission = AccessPermissions.RolesRead)]
 public sealed class GetRole(RoleService service, RoleGrants grants, IRepository<SysUserRole, Guid> members, RoleDataScopeService scopes, PermissionRuleWriter rules) : IOperation<GetRoleRequest, RoleDetailResponse>
 {
     /// <summary>
@@ -38,7 +38,12 @@ public sealed class GetRole(RoleService service, RoleGrants grants, IRepository<
             return Error.NotFound(AccessErrors.RoleNotFound, AccessMessages.RoleNotFound, MessageArguments.Of(("id", request.Id)));
         }
 
-        var permissions = await grants.ListAsync(role, context.CancellationToken).ConfigureAwait(false);
+        var listed = await grants.ListAsync(role, context.CancellationToken).ConfigureAwait(false);
+        if (!listed.TryGetValue(out var permissions))
+        {
+            return listed.Error!;
+        }
+
         var roleId = role.Id;
         var count = await members.CountAsync(EntityQuery.All<SysUserRole>().Where(new Specification<SysUserRole>(m => m.RoleId == roleId)), context.CancellationToken).ConfigureAwait(false);
         var custom = role.DataScope == DataScope.Custom

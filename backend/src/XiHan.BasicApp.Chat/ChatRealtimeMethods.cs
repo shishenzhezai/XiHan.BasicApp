@@ -7,7 +7,7 @@ namespace XiHan.BasicApp.Chat;
 /// 聊天 Hub 的方法名
 /// </summary>
 /// <remarks>
-/// 服务端推 9 个方法（助手的两个随 N4 发出），客户端可调 3 个；<c>contracts export</c> 一并写进 <c>realtime.json</c>
+/// 服务端推 12 个方法（助手的两个随 N4 发出），客户端可调 4 个；<c>contracts export</c> 一并写进 <c>realtime.json</c>
 /// </remarks>
 public static class ChatRealtimeMethods
 {
@@ -25,7 +25,7 @@ public static class ChatRealtimeMethods
     /// 会话变更
     /// </summary>
     /// <remarks>
-    /// 成员、信息、群主、角色、禁言、置顶消息、个人设置与部门同步，种类见 <see cref="ChangeTypes"/>
+    /// 成员、信息、群主、角色、禁言、置顶消息、个人设置、部门同步与解散，种类见 <see cref="ChangeTypes"/>
     /// </remarks>
     public const string ChatConversationChanged = "ChatConversationChanged";
 
@@ -50,6 +50,14 @@ public static class ChatRealtimeMethods
     public const string ChatReadPositionChanged = "ChatReadPositionChanged";
 
     /// <summary>
+    /// 有人上线或离线了
+    /// </summary>
+    /// <remarks>
+    /// 发给他的单聊对端，以及正开着他所在的群或部门群的连接
+    /// </remarks>
+    public const string ChatPresenceChanged = "ChatPresenceChanged";
+
+    /// <summary>
     /// 助手回复的流式增量（N4）
     /// </summary>
     public const string ChatAssistantDelta = "ChatAssistantDelta";
@@ -58,6 +66,27 @@ public static class ChatRealtimeMethods
     /// 助手回复结束（N4）
     /// </summary>
     public const string ChatAssistantCompleted = "ChatAssistantCompleted";
+
+    /// <summary>
+    /// 通话变了：响铃、接通或结束
+    /// </summary>
+    /// <remarks>
+    /// 载荷是通话此刻的样子，发给参与者的全部连接
+    /// </remarks>
+    public const string ChatCallChanged = "ChatCallChanged";
+
+    /// <summary>
+    /// 对端转来的通话信令（SDP、ICE 候选与静音这类状态）
+    /// </summary>
+    public const string ChatCallSignal = "ChatCallSignal";
+
+    /// <summary>
+    /// 客户端可调：通话信令
+    /// </summary>
+    /// <remarks>
+    /// 核对是这通接通了的电话里的人后转给指定的那个人（没指定即通话里的其他人），不落库
+    /// </remarks>
+    public const string CallSignal = "CallSignal";
 
     /// <summary>
     /// 客户端可调：进入会话
@@ -85,14 +114,14 @@ public static class ChatRealtimeMethods
     /// </summary>
     public static IReadOnlyList<string> All { get; } =
     [
-        ChatAssistantCompleted, ChatAssistantDelta, ChatConversationChanged, ChatMessageEdited, ChatMessageRecalled,
-        ChatReactionChanged, ChatReadPositionChanged, ChatTyping, ReceiveChatMessage,
+        ChatAssistantCompleted, ChatAssistantDelta, ChatCallChanged, ChatCallSignal, ChatConversationChanged, ChatMessageEdited,
+        ChatMessageRecalled, ChatPresenceChanged, ChatReactionChanged, ChatReadPositionChanged, ChatTyping, ReceiveChatMessage,
     ];
 
     /// <summary>
     /// 客户端可调的全部方法名（按字母序）
     /// </summary>
-    public static IReadOnlyList<string> Invocations { get; } = [JoinConversation, LeaveConversation, Typing];
+    public static IReadOnlyList<string> Invocations { get; } = [CallSignal, JoinConversation, LeaveConversation, Typing];
 
     /// <summary>
     /// 会话变更的种类
@@ -153,5 +182,24 @@ public static class ChatRealtimeMethods
         /// 随部门归属移出了部门群
         /// </summary>
         public const string DepartmentKicked = "department-kicked";
+
+        /// <summary>
+        /// 被移出了会话（只推被移出的人）
+        /// </summary>
+        /// <remarks>
+        /// 群主或管理员移出，或随部门归属移出部门群；他再读这个会话只会被拒绝，端上直接把它拿掉
+        /// 留下的成员收到的是 <see cref="MemberRemoved"/> 或 <see cref="DepartmentKicked"/>
+        /// </remarks>
+        public const string Removed = "removed";
+
+        /// <summary>
+        /// 本人退了群（只推本人的连接）
+        /// </summary>
+        public const string Left = "left";
+
+        /// <summary>
+        /// 群被群主解散了
+        /// </summary>
+        public const string Dissolved = "dissolved";
     }
 }

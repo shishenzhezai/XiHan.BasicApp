@@ -8,10 +8,12 @@ import type { ChatLocalMessage } from '../store'
 import type {
   ChatMessageItem,
 } from '../types'
+import type { ChatRecord } from './chat-record'
 import type { ChatContextMenuItem } from './ChatContextMenu.vue'
-import type { ChatMemberRole } from '~/contracts'
-import { useMessageFeed, XhButton, XhEmptyStateDescription, XhEmptyStateIndicator, XhEmptyStateRoot, XhEmptyStateTitle, XhImageViewerCloseTrigger, XhImageViewerContent, XhImageViewerCounter, XhImageViewerFlipHorizontalTrigger, XhImageViewerFlipVerticalTrigger, XhImageViewerImage, XhImageViewerNextTrigger, XhImageViewerPrevTrigger, XhImageViewerResetTrigger, XhImageViewerRoot, XhImageViewerRotateLeftTrigger, XhImageViewerRotateRightTrigger, XhImageViewerToolbar, XhImageViewerViewport, XhImageViewerZoomInTrigger, XhImageViewerZoomOutTrigger, XhPopoverContent, XhPopoverPositioner, XhPopoverRoot, XhPopoverTitle, XhPopoverTrigger, XhSpinner, XhTagLabel, XhTagRoot } from '@xihan-ui/vue'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import type { ChatCallMedia, ChatMemberRole } from '~/contracts'
+import { useElementSize, useEventListener } from '@vueuse/core'
+import { useMessageFeed, XhButton, XhCheckbox, XhEmptyStateDescription, XhEmptyStateIndicator, XhEmptyStateRoot, XhEmptyStateTitle, XhPopoverContent, XhPopoverPositioner, XhPopoverRoot, XhPopoverTitle, XhPopoverTrigger, XhSpinner, XhTagLabel, XhTagRoot } from '@xihan-ui/vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import XUserAvatar from '~/components/common/UserAvatar.vue'
 import XIconButton from '~/components/common/XIconButton.vue'
@@ -19,8 +21,12 @@ import XInput from '~/components/common/XInput.vue'
 import { dialog, toast, xhTranslationsOfCurrentLocale } from '~/composables'
 
 import { Icon } from '~/iconify'
+import { ApiError } from '~/request'
 import { useUserStore } from '~/stores'
 import { getChatApi } from '../api-contract'
+import { callMediaFailureText, callMediaIcon, callParticipantName } from '../call/call-helpers'
+import { canShareScreen, ChatCallMediaError } from '../call/call-media'
+import { useChatCallStore } from '../call/call-store'
 import {
   CHAT_PERMISSIONS,
 } from '../constants'
@@ -29,26 +35,35 @@ import {
   CHAT_EDIT_WINDOW_MINUTES,
   CHAT_RECALL_WINDOW_MINUTES,
 } from '../types'
-import { chatErrorText, formatMessageTime, hasReadReceipt, messageBodyLabel } from './chat-helpers'
+import { chatErrorText, droppedFiles, formatMessageTime, hasReadReceipt, messageBodyLabel } from './chat-helpers'
 import { provideChatImageGallery } from './chat-image-gallery'
+import { CHAT_MAX_FORWARD_MESSAGES, isForwardableMessage } from './chat-record'
+import { useChatUserCard } from './chat-user-card'
 import ChatAssistantMarkdown from './ChatAssistantMarkdown.vue'
+import ChatCallInviteDialog from './ChatCallInviteDialog.vue'
 import ChatComposer from './ChatComposer.vue'
 import ChatContextMenu from './ChatContextMenu.vue'
 import ChatForwardDialog from './ChatForwardDialog.vue'
+import ChatImageViewer from './ChatImageViewer.vue'
 import ChatMessageItemView from './ChatMessageItemView.vue'
+import ChatPresenceBadge from './ChatPresenceBadge.vue'
+import ChatRecordDialog from './ChatRecordDialog.vue'
 
 defineOptions({ name: 'ChatMessageThread' })
 
 const props = withDefaults(defineProps<{
   /** 抽屉窄布局：显示返回按钮 */
   showBack?: boolean
+  /** 会话详情正开着：详情钮呈按下态 */
+  detailsOpen?: boolean
 }>(), {
   showBack: false,
+  detailsOpen: false,
 })
 
 const emit = defineEmits<{
   back: []
-  members: []
+  details: []
 }>()
 
 const { t } = useI18n()
@@ -90,6 +105,114 @@ const isGroupLike = computed(() =>
   conversation.value?.conversationType === 'Group'
   || conversation.value?.conversationType === 'Department',
 )
+
+// 单聊：头像带对端的在线点，副行写在线或离线
+const peerUserId = computed(() =>
+  conversation.value?.conversationType === 'Single'
+    ? conversation.value.peerUserId ?? null
+    : null)
+
+// 通话：单聊直接打给对方，群聊与部门群先点名邀请；要通话权限
+// 这个页签眼前已经有一通（在响或在通）、群里已经有一通在进行时不能再打
+const callStore = useChatCallStore()
+const canCall = computed(() => (Boolean(peerUserId.value) || isGroupLike.value) && userStore.hasPermission(CHAT_PERMISSIONS.call))
+const groupCall = computed(() => {
+  const id = conversationId.value
+  return isGroupLike.value && id
+    ? callStore.ongoingCalls[id] ?? null
+    : null
+})
+const callBusy = computed(() => callStore.call !== null || callStore.working || groupCall.value !== null)
+const showCallInvite = ref(false)
+const callInviteMedia = ref<ChatCallMedia>('Voice')
+/** 这个浏览器能共享屏幕才出「屏幕共享」那颗钮（手机浏览器多半不能） */
+const screenShareable = canShareScreen()
+
+function notifyCallFailure(error: unknown) {
+  toast.danger(error instanceof ChatCallMediaError
+    ? callMediaFailureText(t, error.failure)
+    : chatErrorText(error) || t('common.messages.operation_failed'))
+}
+
+async function handleStartCall(media: ChatCallMedia) {
+  const id = conversationId.value
+  if (!id || callBusy.value) {
+    return
+  }
+  if (isGroupLike.value) {
+    callInviteMedia.value = media
+    showCallInvite.value = true
+    return
+  }
+  try {
+    await callStore.start(id, media)
+  }
+  catch (error) {
+    notifyCallFailure(error)
+  }
+}
+
+/** 横幅上的话按媒体分：谁发起了什么、什么在进行中 */
+const RINGING_BANNER: Record<ChatCallMedia, string> = {
+  Voice: 'chat.call.banner_ringing_voice',
+  Video: 'chat.call.banner_ringing_video',
+  Screen: 'chat.call.banner_ringing_screen',
+}
+const ONGOING_BANNER: Record<ChatCallMedia, string> = {
+  Voice: 'chat.call.banner_ongoing_voice',
+  Video: 'chat.call.banner_ongoing_video',
+  Screen: 'chat.call.banner_ongoing_screen',
+}
+
+// 群里还没结束的那通电话：没在里面的成员看得到、能加入；这个页签正占着它（通话窗开着）时不出横幅
+const ongoingCall = computed(() => (groupCall.value && !(callStore.engaged && callStore.call?.callId === groupCall.value.callId)
+  ? groupCall.value
+  : null))
+/** 我在别的页签或别的端已经在这通电话里 */
+const joinedElsewhere = computed(() =>
+  ongoingCall.value?.participants.some(participant => participant.userId === currentUserId.value && participant.status === 'Joined') ?? false)
+const ongoingCallText = computed(() => {
+  const current = ongoingCall.value
+  if (!current) {
+    return ''
+  }
+  if (joinedElsewhere.value) {
+    return t('chat.call.banner_elsewhere')
+  }
+  if (current.status === 'Ringing') {
+    const initiator = current.participants.find(participant => participant.userId === current.initiatorUserId) ?? null
+    return t(RINGING_BANNER[current.media], { name: callParticipantName(initiator) || t('chat.call.unknown_peer') })
+  }
+  return t(ONGOING_BANNER[current.media], { n: current.participants.filter(participant => participant.status === 'Joined').length })
+})
+const canJoinCall = computed(() => ongoingCall.value !== null && !joinedElsewhere.value && userStore.hasPermission(CHAT_PERMISSIONS.call))
+/** 眼前在响的正是这一通时加入即接听；占着别的通话、请求在路上时不能加入 */
+const joinBusy = computed(() => callStore.working || (callStore.call !== null && callStore.call.callId !== ongoingCall.value?.callId))
+
+async function handleJoinCall() {
+  const target = ongoingCall.value
+  if (!target || joinBusy.value) {
+    return
+  }
+  try {
+    await callStore.join(target)
+  }
+  catch (error) {
+    notifyCallFailure(error)
+    // 进不去多半是它变了（结束了、满了）：重取一遍
+    callStore.loadOngoing(target.conversationId).catch(() => {})
+  }
+}
+
+// 打开群会话时取它里面的通话，之后的变化经会话组推来
+watch([
+  conversationId,
+  isGroupLike,
+], ([id, group]) => {
+  callStore.watchConversation(group && id
+    ? id
+    : null).catch(() => {})
+}, { immediate: true })
 
 const conversationTypeLabel = computed(() => {
   switch (conversation.value?.conversationType) {
@@ -160,6 +283,20 @@ const pinnedList = computed(() =>
     : [])
 
 /** 公告首行（横条内单行预览，全文在弹层） */
+/**
+ * 公告全文的浮层与公告条等宽（两侧各让出一点边距），读起来是这一条往下展开
+ * 浮层缺省按内容收窄、另有自己的最大宽度，这里把两样都换成公告条的宽度；可用宽度的上限仍归组件库
+ */
+const ANNOUNCEMENT_PANEL_INSET = 24
+const announcementBarRef = ref<HTMLElement | null>(null)
+const { width: announcementBarWidth } = useElementSize(announcementBarRef)
+const announcementPanelStyle = computed(() => {
+  const width = announcementBarWidth.value - ANNOUNCEMENT_PANEL_INSET
+  return width > 0
+    ? { 'inlineSize': `${width}px`, '--xh-popover-max-w': `${width}px` }
+    : undefined
+})
+
 const announcementFirstLine = computed(() =>
   (conversation.value?.announcement ?? '').split('\n')[0] ?? '')
 
@@ -224,6 +361,10 @@ const memberTarget = ref<ChatLocalMessage | null>(null)
 const memberTargetRole = ref<ChatMemberRole | null>(null)
 const memberTargetSilenced = ref(false)
 
+// 多选的状态（右键菜单要看它，函数定义见下方多选段）
+const selecting = ref(false)
+const selectedIds = ref<string[]>([])
+
 const ctxItems = computed<ChatContextMenuItem[]>(() => {
   const target = ctxMessage.value
   if (!target) {
@@ -246,6 +387,11 @@ const ctxItems = computed<ChatContextMenuItem[]>(() => {
     key: 'forward',
     label: t('chat.thread.forward'),
     icon: 'lucide:corner-up-right',
+  })
+  items.push({
+    key: 'select',
+    label: t('chat.thread.select'),
+    icon: 'lucide:list-checks',
   })
   if (canEdit(target)) {
     items.push({
@@ -280,8 +426,13 @@ const ctxItems = computed<ChatContextMenuItem[]>(() => {
 })
 
 function openContextMenu(event: MouseEvent, item: ChatLocalMessage) {
-  // 系统提示/已撤回/未落库消息无可用操作
-  if (item.messageType === 'System' || item.isRecalled || item.pending || item.failed) {
+  // 多选时整行只管勾选，不弹菜单
+  if (selecting.value) {
+    event.preventDefault()
+    return
+  }
+  // 系统提示/通话记录/已撤回/未落库消息无可用操作
+  if (item.messageType === 'System' || item.messageType === 'Call' || item.isRecalled || item.pending || item.failed) {
     return
   }
   event.preventDefault()
@@ -298,10 +449,184 @@ function handleCtxReact(emoji: string) {
   }
 }
 
-// ===== 转发 =====
+// ===== 转发：单条从右键菜单来，多条先进多选 =====
 
 const showForward = ref(false)
-const forwardTarget = ref<ChatLocalMessage | null>(null)
+const forwardMessages = ref<ChatLocalMessage[]>([])
+const forwardMerge = ref(false)
+
+function openForward(messages: ChatLocalMessage[], merge: boolean) {
+  forwardMessages.value = messages
+  forwardMerge.value = merge
+  showForward.value = true
+}
+
+// ===== 多选：勾选消息后逐条或合并转发 =====
+
+/** 勾选的消息按会话里的先后排 */
+const selectedMessages = computed(() => {
+  const picked = new Set(selectedIds.value)
+  return chatStore.activeMessages.filter(item => picked.has(item.messageId))
+})
+
+function startSelecting(item: ChatLocalMessage) {
+  selecting.value = true
+  selectedIds.value = [item.messageId]
+}
+
+function stopSelecting() {
+  selecting.value = false
+  selectedIds.value = []
+}
+
+function toggleSelected(item: ChatLocalMessage) {
+  if (!isForwardableMessage(item)) {
+    return
+  }
+  if (selectedIds.value.includes(item.messageId)) {
+    selectedIds.value = selectedIds.value.filter(id => id !== item.messageId)
+    return
+  }
+  if (selectedIds.value.length >= CHAT_MAX_FORWARD_MESSAGES) {
+    toast.warning(t('chat.thread.select_limit', { max: CHAT_MAX_FORWARD_MESSAGES }))
+    return
+  }
+  selectedIds.value = [
+    ...selectedIds.value,
+    item.messageId,
+  ]
+}
+
+function handleRowClick(item: ChatLocalMessage) {
+  if (selecting.value) {
+    toggleSelected(item)
+  }
+}
+
+// Esc 退出多选：刚从右键菜单过来时焦点不在线程里，得在窗口上听；转发对话框开着时 Esc 归它
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  if (selecting.value && event.key === 'Escape' && !showForward.value) {
+    stopSelecting()
+  }
+})
+
+// 换了会话，勾选的是上一个会话的消息：收起多选
+watch(conversationId, stopSelecting)
+
+// ===== 聊天记录：点卡片看里面的消息 =====
+
+const showRecord = ref(false)
+const openedRecord = ref<ChatRecord | null>(null)
+
+function handleOpenRecord(record: ChatRecord) {
+  openedRecord.value = record
+  showRecord.value = true
+}
+
+// ===== 成员资料卡：点别人的头像打开（卡片由聊天面板统一提供） =====
+
+const userCard = useChatUserCard()
+
+/** 发送人是这一侧的用户才有资料可看：助手的回复、中性的系统提示与本人的不行 */
+function canOpenUserCard(item: ChatLocalMessage): boolean {
+  return userCard !== null
+    && Boolean(item.senderUserId)
+    && item.senderUserId !== currentUserId.value
+    && item.messageType !== 'Assistant'
+    && conversation.value?.conversationType !== 'Assistant'
+}
+
+function handleAvatarClick(item: ChatLocalMessage) {
+  if (item.senderUserId && canOpenUserCard(item)) {
+    userCard?.open(item.senderUserId)
+  }
+}
+
+// ===== 被 @ 的人：正文里的「@名字」点开他的资料卡 =====
+// 消息只带被提及的用户 ID，名字取会话成员名单；眼前有带提及的消息才去取，成员变了重取
+
+/** 当前会话成员的名字（userId → 名字）；没有资料卡可开的地方不取 */
+const mentionNames = shallowRef<Record<string, string>>({})
+let mentionNamesSeq = 0
+const hasMentions = computed(() =>
+  userCard !== null && isGroupLike.value && chatStore.activeMessages.some(message => message.mentionedUserIds?.length))
+
+async function loadMentionNames() {
+  const id = conversationId.value
+  const seq = ++mentionNamesSeq
+  if (!id || !hasMentions.value) {
+    mentionNames.value = {}
+    return
+  }
+  try {
+    const members = await getChatApi().members(id)
+    if (seq === mentionNamesSeq) {
+      mentionNames.value = Object.fromEntries(members.map(member => [member.userId, member.userName ?? '']))
+    }
+  }
+  catch {
+    // 名单取不到：「@名字」照普通文字显示，不打扰
+    if (seq === mentionNamesSeq) {
+      mentionNames.value = {}
+    }
+  }
+}
+
+watch([
+  conversationId,
+  hasMentions,
+  () => chatStore.conversationRevisions[conversationId.value ?? ''],
+], () => void loadMentionNames(), { immediate: true })
+
+// ===== 拖文件进来：整个消息流都是落点，松开即暂存到输入区待发 =====
+const composerRef = ref<InstanceType<typeof ChatComposer> | null>(null)
+/** 正拖着文件悬在消息流上 */
+const draggingOver = ref(false)
+const dropActive = computed(() => draggingOver.value && (composerRef.value?.acceptsFiles ?? false))
+
+function draggingFiles(event: DragEvent): boolean {
+  return event.dataTransfer?.types.includes('Files') ?? false
+}
+
+function handleDragEnter(event: DragEvent) {
+  if (draggingFiles(event)) {
+    draggingOver.value = true
+  }
+}
+
+/**
+ * 在里面的子元素之间挪也会收到 dragleave：看它去了哪，还在消息流里就不算离开
+ * 不按进出次数计数：消息流重排时被换掉的元素不发 dragleave，数会对不上、提示层收不起来
+ */
+function handleDragLeave(event: DragEvent) {
+  const root = event.currentTarget
+  const next = event.relatedTarget
+  if (root instanceof Node && next instanceof Node && root.contains(next)) {
+    return
+  }
+  draggingOver.value = false
+}
+
+function handleDragOver(event: DragEvent) {
+  if (!draggingFiles(event) || !event.dataTransfer) {
+    return
+  }
+  // 不拦下来浏览器会直接打开这个文件；这会儿收不了的显示成不可放
+  event.preventDefault()
+  draggingOver.value = true
+  event.dataTransfer.dropEffect = composerRef.value?.acceptsFiles
+    ? 'copy'
+    : 'none'
+}
+
+function handleDrop(event: DragEvent) {
+  draggingOver.value = false
+  if (!draggingFiles(event)) {
+    return
+  }
+  event.preventDefault()
+  composerRef.value?.addFiles(droppedFiles(event.dataTransfer))
+}
 
 // ===== 头像右键成员菜单（QQ 式；状态 refs 声明在消息菜单段旁） =====
 
@@ -340,6 +665,11 @@ const memberCtxItems = computed<ChatContextMenuItem[]>(() => {
     return []
   }
   const items: ChatContextMenuItem[] = [
+    {
+      key: 'profile',
+      label: t('chat.member_menu.profile'),
+      icon: 'lucide:contact',
+    },
     {
       key: 'dm',
       label: t('chat.member_menu.send_message'),
@@ -410,6 +740,9 @@ function handleMemberCtxSelect(key: string) {
   }
   const userName = target.senderUserName ?? ''
   switch (key) {
+    case 'profile':
+      userCard?.open(userId)
+      break
     case 'dm':
       chatStore.startSingleConversation(userId).catch(notifyFailure)
       break
@@ -470,8 +803,10 @@ async function handleCtxSelect(key: string | number) {
       handleReply(target)
       break
     case 'forward':
-      forwardTarget.value = target
-      showForward.value = true
+      openForward([target], false)
+      break
+    case 'select':
+      startSelecting(target)
       break
     case 'edit':
       handleEdit(target)
@@ -553,6 +888,36 @@ async function handleLocate(item: ChatMessageItem) {
   }
   catch {
     // 定位失败静默（消息可能已被清理）
+  }
+}
+
+/**
+ * 点引用块：跳到被回复的那条消息
+ * 它已经在眼前这一段里就直接滚过去，不在就以它为中心重载；被保留期清理掉了的说一声
+ */
+async function handleJumpToReply(item: ChatLocalMessage) {
+  const id = conversationId.value
+  const target = item.replyToMessageId
+  if (!id || !target) {
+    return
+  }
+  try {
+    if (chatStore.activeMessages.some(message => message.messageId === target)) {
+      chatStore.highlightMessage(target)
+    }
+    else {
+      await chatStore.jumpToMessage(id, target)
+    }
+    await nextTick()
+    document.getElementById(`chat-msg-${target}`)?.scrollIntoView({ block: 'center' })
+  }
+  catch (error) {
+    if (error instanceof ApiError && error.code === 'CHAT_NOTFOUND_002') {
+      toast.warning(t('chat.thread.reply_gone'))
+    }
+    else {
+      notifyFailure(error)
+    }
   }
 }
 
@@ -667,11 +1032,20 @@ onBeforeUnmount(() => {
     </XhEmptyStateRoot>
   </div>
 
-  <div v-else class="flex h-full min-h-0 flex-col">
+  <div
+    v-else
+    class="relative flex h-full min-h-0 flex-col"
+    @dragenter="handleDragEnter"
+    @dragleave="handleDragLeave"
+    @dragover="handleDragOver"
+    @drop="handleDrop"
+  >
     <!-- 会话头（固定高度：单聊无副行时与群聊保持一致） -->
-    <div class="flex h-[56px] shrink-0 items-center gap-2 border-b border-border px-3">
+    <div class="flex h-16 shrink-0 items-center gap-2 border-b border-border px-3">
       <XIconButton v-if="props.showBack" icon="lucide:arrow-left" :label="t('header.toolbar.nav_back')" @click="emit('back')" />
-      <XUserAvatar :avatar="conversation.avatar" :name="conversation.displayName" :size="32" />
+      <ChatPresenceBadge :user-id="peerUserId">
+        <XUserAvatar :avatar="conversation.avatar" :name="conversation.displayName" :size="32" />
+      </ChatPresenceBadge>
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-1.5">
           <span class="truncate text-sm font-semibold text-foreground">{{ conversation.displayName }}</span>
@@ -681,12 +1055,27 @@ onBeforeUnmount(() => {
             </XhTagLabel>
           </XhTagRoot>
         </div>
-        <div v-if="isGroupLike" class="text-[11px] text-muted-foreground">
+        <div v-if="isGroupLike" class="text-caption text-muted-foreground">
           {{ t('chat.members.count', { n: conversation.memberCount }) }}
         </div>
+        <div v-else-if="peerUserId" class="text-caption text-muted-foreground">
+          {{ chatStore.isUserOnline(peerUserId) ? t('chat.presence.online') : t('chat.presence.offline') }}
+        </div>
       </div>
-      <XIconButton icon="lucide:search" :label="t('chat.thread.search')" @click="toggleSearch" />
-      <XIconButton v-if="isGroupLike" icon="lucide:users" :label="t('chat.members.section_members', { n: conversation.memberCount })" @click="emit('members')" />
+      <!-- 会话头的操作：语音通话、视频通话与屏幕共享（群里先点名邀请），搜索与详情（资料、设置与成员都收在详情里） -->
+      <template v-if="canCall">
+        <XIconButton icon="lucide:phone" :label="t('chat.call.voice')" :disabled="callBusy" @click="handleStartCall('Voice')" />
+        <XIconButton icon="lucide:video" :label="t('chat.call.video')" :disabled="callBusy" @click="handleStartCall('Video')" />
+        <XIconButton v-if="screenShareable" icon="lucide:screen-share" :label="t('chat.call.screen')" :disabled="callBusy" @click="handleStartCall('Screen')" />
+      </template>
+      <XIconButton icon="lucide:search" :label="t('chat.thread.search')" :variant="showSearch ? 'subtle' : 'ghost'" :aria-pressed="showSearch" @click="toggleSearch" />
+      <XIconButton
+        icon="lucide:panel-right"
+        :label="t('chat.details.title')"
+        :variant="props.detailsOpen ? 'subtle' : 'ghost'"
+        :aria-pressed="props.detailsOpen"
+        @click="emit('details')"
+      />
     </div>
 
     <!-- 会话内搜索面板 -->
@@ -716,8 +1105,8 @@ onBeforeUnmount(() => {
           @click="handleLocate(hit)"
         >
           <span class="flex items-center justify-between gap-2">
-            <span class="text-[11px] text-muted-foreground">{{ hit.senderUserName }} · {{ formatMessageTime(hit.createdAt) }}</span>
-            <span class="text-[11px] text-primary">{{ t('chat.thread.locate') }}</span>
+            <span class="text-caption text-muted-foreground">{{ hit.senderUserName }} · {{ formatMessageTime(hit.createdAt) }}</span>
+            <span class="text-caption text-primary">{{ t('chat.thread.locate') }}</span>
           </span>
           <span class="block truncate text-left text-xs text-foreground">{{ messageBodyLabel(hit) }}</span>
         </button>
@@ -732,8 +1121,17 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
+    <!-- 群里有通话在进行：谁发起的、几个人在里面，没在里面的可以加入 -->
+    <div v-if="ongoingCall" class="chat-call-banner" role="status">
+      <Icon :icon="callMediaIcon(ongoingCall.media)" width="13" height="13" class="chat-call-banner__icon shrink-0" />
+      <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{ ongoingCallText }}</span>
+      <XhButton v-if="canJoinCall" size="sm" variant="subtle" tone="success" :disabled="joinBusy" @click="handleJoinCall">
+        {{ t('chat.call.banner_join') }}
+      </XhButton>
+    </div>
+
     <!-- 群公告横条（同置顶栏样式，点开看全文，换行经 pre-wrap 正确渲染） -->
-    <div v-if="isGroupLike && conversation.announcement" class="border-b border-border bg-amber-500/5">
+    <div v-if="isGroupLike && conversation.announcement" ref="announcementBarRef" class="border-b border-border bg-amber-500/5">
       <XhPopoverRoot placement="bottom">
         <!-- 整条横栏就是触发器：点哪都展开全文 -->
         <XhPopoverTrigger class="flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-start">
@@ -744,10 +1142,10 @@ onBeforeUnmount(() => {
           <Icon icon="lucide:chevron-down" width="12" height="12" class="shrink-0 text-muted-foreground/60" />
         </XhPopoverTrigger>
         <XhPopoverPositioner>
-          <XhPopoverContent>
+          <XhPopoverContent :style="announcementPanelStyle">
             <div class="max-h-64 overflow-y-auto">
               <!-- 标题部件给浮层起名（content 的 aria-labelledby 指向它） -->
-              <XhPopoverTitle class="mb-1 flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
+              <XhPopoverTitle class="mb-1 flex items-center gap-1.5 text-secondary font-semibold text-foreground">
                 <Icon icon="lucide:megaphone" width="13" height="13" class="text-amber-500" />
                 {{ t('chat.members.announcement_title') }}
               </XhPopoverTitle>
@@ -782,7 +1180,7 @@ onBeforeUnmount(() => {
                 class="flex items-start gap-2 border-b border-border/50 py-1.5 last:border-b-0"
               >
                 <div class="min-w-0 flex-1">
-                  <div class="text-[11px] text-muted-foreground">
+                  <div class="text-caption text-muted-foreground">
                     {{ pinnedItem.senderUserName }} · {{ formatMessageTime(pinnedItem.createdAt) }}
                   </div>
                   <div class="truncate text-xs text-foreground">
@@ -838,25 +1236,46 @@ onBeforeUnmount(() => {
             v-bind="feed.getItemProps({ id: String(item.messageId), index })"
             :id="`chat-msg-${item.messageId}`"
             :key="item.messageId"
+            class="chat-msg-row"
+            :class="{ 'chat-msg-row--highlight': chatStore.highlightMessageId === item.messageId }"
             @contextmenu="openContextMenu($event, item)"
+            @click="handleRowClick(item)"
           >
-            <ChatMessageItemView
-              :message="item"
-              :is-self="item.senderUserId === currentUserId"
-              :show-sender-name="isGroupLike"
-              :conversation-type="conversation.conversationType"
-              :read-count="readCountOf(item)"
-              :highlighted="chatStore.highlightMessageId === item.messageId"
-              @retry="item.clientMessageId && chatStore.retryMessage(conversation.conversationId, item.clientMessageId).catch(() => {})"
-              @remove="item.clientMessageId && chatStore.removeLocalMessage(conversation.conversationId, item.clientMessageId)"
-              @react="emoji => handleReact(item, emoji)"
-              @avatar-contextmenu="event => openMemberMenu(event, item)"
-            />
+            <!-- 条目的排布归消息流，多选的横排另套一层：每条前面一个勾选框；不能转发的（系统提示、通话记录、已撤回）占着位、选不了 -->
+            <div :class="{ 'chat-select-row': selecting, 'chat-select-row--picked': selecting && selectedIds.includes(item.messageId) }">
+              <span v-if="selecting" class="chat-select-row__box">
+                <XhCheckbox
+                  v-if="isForwardableMessage(item)"
+                  :checked="selectedIds.includes(item.messageId)"
+                  :aria-label="t('chat.thread.select_message', { name: item.senderUserName ?? '' })"
+                  @update:checked="toggleSelected(item)"
+                  @click.stop
+                />
+              </span>
+              <ChatMessageItemView
+                :message="item"
+                :is-self="item.senderUserId === currentUserId"
+                :show-sender-name="isGroupLike"
+                :conversation-type="conversation.conversationType"
+                :read-count="readCountOf(item)"
+                :avatar-clickable="canOpenUserCard(item)"
+                :mention-names="mentionNames"
+                @avatar-click="handleAvatarClick(item)"
+                @mention="userId => userCard?.open(userId)"
+                @retry="item.clientMessageId && chatStore.retryMessage(conversation.conversationId, item.clientMessageId).catch(() => {})"
+                @remove="item.clientMessageId && chatStore.removeLocalMessage(conversation.conversationId, item.clientMessageId)"
+                @react="emoji => handleReact(item, emoji)"
+                @call="media => handleStartCall(media)"
+                @record="handleOpenRecord"
+                @jump-reply="handleJumpToReply(item)"
+                @avatar-contextmenu="event => openMemberMenu(event, item)"
+              />
+            </div>
           </div>
 
           <!-- 助手回复流：生成期间的临时气泡，落库消息到达后由 store 丢弃 -->
           <div v-if="assistantStream" class="flex justify-start px-2 py-1">
-            <div class="max-w-[80%] rounded-lg bg-card px-3 py-2 text-[13px] leading-relaxed whitespace-pre-wrap break-words">
+            <div class="max-w-[80%] rounded-lg bg-card px-3 py-2 text-secondary leading-relaxed whitespace-pre-wrap break-words">
               <template v-if="assistantStream.error">
                 <span class="text-error">{{ assistantStream.error }}</span>
                 <XhButton variant="subtle" size="sm" tone="brand" class="ml-2" @click="chatStore.dismissAssistantStream(conversation.conversationId)">
@@ -891,32 +1310,12 @@ onBeforeUnmount(() => {
         />
 
         <!-- 转发目标选择 -->
-        <ChatForwardDialog v-model:show="showForward" :message="forwardTarget" />
+        <ChatForwardDialog v-model:show="showForward" :messages="forwardMessages" :merge="forwardMerge" @forwarded="stopSelecting" />
+        <ChatRecordDialog v-model:show="showRecord" :conversation-id="conversationId" :record="openedRecord" />
+        <ChatCallInviteDialog v-model:show="showCallInvite" :conversation-id="conversationId" :media="callInviteMedia" />
 
-        <!-- 会话图片组的看片浮层：图片消息点缩略图从那一张打开，左右翻得到同会话的其他图片
-             计数、翻页、工具条、关闭各自钉在浮层的一条边上，都是 content 的直接子件；只有一张时不出计数与翻页 -->
-        <XhImageViewerRoot v-model:open="galleryOpen" v-model:index="galleryIndex" :collection="galleryItems">
-          <XhImageViewerContent>
-            <XhImageViewerViewport>
-              <XhImageViewerImage />
-            </XhImageViewerViewport>
-            <template v-if="galleryItems.length > 1">
-              <XhImageViewerCounter />
-              <XhImageViewerPrevTrigger />
-              <XhImageViewerNextTrigger />
-            </template>
-            <XhImageViewerToolbar>
-              <XhImageViewerZoomOutTrigger />
-              <XhImageViewerZoomInTrigger />
-              <XhImageViewerRotateLeftTrigger />
-              <XhImageViewerRotateRightTrigger />
-              <XhImageViewerFlipHorizontalTrigger />
-              <XhImageViewerFlipVerticalTrigger />
-              <XhImageViewerResetTrigger />
-            </XhImageViewerToolbar>
-            <XhImageViewerCloseTrigger />
-          </XhImageViewerContent>
-        </XhImageViewerRoot>
+        <!-- 会话图片组的看片浮层：图片消息点缩略图从那一张打开，左右翻得到同会话的其他图片 -->
+        <ChatImageViewer v-model:open="galleryOpen" v-model:index="galleryIndex" :items="galleryItems" />
 
         <!-- 视口分离态：回到最新 -->
         <div v-if="isDetached" class="sticky bottom-1 flex justify-center">
@@ -929,12 +1328,36 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- 输入中提示 -->
-    <div v-if="chatStore.activeTyping" class="app-fade px-4 pb-1 text-[11px] text-muted-foreground">
+    <div v-if="chatStore.activeTyping" class="app-fade px-4 pb-1 text-caption text-muted-foreground">
       {{ t('chat.thread.typing', { name: chatStore.activeTyping.userName ?? '' }) }}
     </div>
 
+    <!-- 多选时输入区换成操作条：已选几条，逐条或合并转发 -->
+    <div v-if="selecting" class="chat-select-bar" role="toolbar" :aria-label="t('chat.thread.select')">
+      <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground" aria-live="polite">{{ t('chat.thread.selected_count', { n: selectedIds.length }) }}</span>
+      <XhButton variant="subtle" size="sm" :disabled="!selectedIds.length" @click="openForward(selectedMessages, false)">
+        <Icon icon="lucide:corner-up-right" />
+        {{ t('chat.thread.forward_one_by_one') }}
+      </XhButton>
+      <XhButton variant="subtle" size="sm" tone="brand" :disabled="!selectedIds.length" @click="openForward(selectedMessages, true)">
+        <Icon icon="lucide:messages-square" />
+        {{ t('chat.thread.forward_merged') }}
+      </XhButton>
+      <XhButton variant="ghost" size="sm" @click="stopSelecting">
+        {{ t('chat.start.cancel') }}
+      </XhButton>
+    </div>
+
     <!-- 输入区 -->
-    <ChatComposer :conversation-id="conversation.conversationId" />
+    <ChatComposer v-else ref="composerRef" :conversation-id="conversation.conversationId" />
+
+    <!-- 拖着文件悬在上面：罩一层提示，松开即加到待发 -->
+    <Transition name="app-fade">
+      <div v-if="dropActive" class="chat-drop-overlay" aria-hidden="true">
+        <Icon icon="lucide:upload" width="28" height="28" />
+        <span>{{ t('chat.thread.drop_hint') }}</span>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -942,6 +1365,86 @@ onBeforeUnmount(() => {
 /* 元信息行里的文字链：字号随这一行压到 xs，经按钮的公开槽给 */
 .chat-meta-link {
   --xh-button-font-size: var(--xh-font-size-xs);
+}
+
+/* 定位到的消息（引用块、搜索命中、置顶）：整行铺一条底色，几秒后撤掉时淡出 */
+.chat-msg-row {
+  border-radius: var(--xh-shape-control);
+  transition: background var(--xh-motion-duration-slide) var(--xh-motion-ease-exit);
+}
+
+.chat-msg-row--highlight {
+  background: var(--xh-bg-brand-subtle);
+  transition-duration: var(--xh-motion-duration-micro);
+}
+
+/* 多选：每条消息前面留一格勾选框，整行可点；消息里的按钮这时不接点击，免得点图片、点文件抢了勾选 */
+.chat-select-row {
+  display: flex;
+  gap: var(--xh-space-2);
+  align-items: center;
+  border-radius: var(--xh-shape-control);
+  cursor: pointer;
+  transition: background var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
+}
+
+.chat-select-row > :deep(:not(.chat-select-row__box)) {
+  flex: 1;
+  min-inline-size: 0;
+  pointer-events: none;
+}
+
+.chat-select-row--picked {
+  background: var(--xh-bg-subtle);
+}
+
+.chat-select-row__box {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  inline-size: var(--xh-space-6);
+}
+
+/* 拖着文件悬在消息流上的罩层：不接指针，底下照常收拖放事件 */
+.chat-drop-overlay {
+  position: absolute;
+  inset: var(--xh-space-2);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--xh-space-2);
+  align-items: center;
+  justify-content: center;
+  border: var(--xh-stroke-thick) dashed var(--xh-fg-brand);
+  border-radius: var(--xh-shape-control);
+  background: color-mix(in srgb, var(--xh-bg-surface) 88%, transparent);
+  color: var(--xh-fg-brand);
+  font-size: var(--xh-font-size-sm);
+  pointer-events: none;
+}
+
+/* 多选的操作条：占输入区的位置 */
+.chat-select-bar {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--xh-space-2);
+  align-items: center;
+  padding: var(--xh-space-3);
+  border-block-start: var(--xh-stroke-thin) solid var(--xh-border-default);
+}
+
+/* 通话进行中的横条：与公告、置顶同一排的样子，电话图标用成功色 */
+.chat-call-banner {
+  display: flex;
+  gap: var(--xh-space-2);
+  align-items: center;
+  padding: var(--xh-space-1) var(--xh-space-3);
+  border-block-end: var(--xh-stroke-thin) solid var(--xh-border-default);
+  background: var(--xh-bg-subtle);
+}
+
+.chat-call-banner__icon {
+  color: var(--xh-fg-success);
 }
 
 .chat-search-hit {

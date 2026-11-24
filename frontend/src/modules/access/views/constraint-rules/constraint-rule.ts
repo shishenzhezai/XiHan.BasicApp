@@ -4,8 +4,8 @@
  */
 
 import type { SchemaQueryParams, SchemaResource } from '~/components'
-import type { RequestOf, ResponseOf } from '~/contracts'
-import { constraintRules as constraintRulesApi, toPageRequest, toSchemaPageResult } from '~/contracts'
+import type { PageQueryMapping, RequestOf, ResponseOf } from '~/contracts'
+import { constraintRules as constraintRulesApi, exportCenter, toPageRequest, toSchemaPageResult } from '~/contracts'
 import { throwOnFailed } from '~/request'
 
 export type ConstraintRuleRow = ResponseOf<'constraint-rules.list'>['items'][number]
@@ -36,6 +36,24 @@ export const CONSTRAINT_ACTIONS: readonly ConstraintViolationAction[] = [
   'RequireApproval',
 ]
 export const CONSTRAINT_STATUSES: readonly ConstraintRuleStatus[] = ['Active', 'Disabled']
+
+/** 批量结果里「已转审批」的错误码：触犯需审批的约束规则，已替用户发起授权申请，审批通过后生效 */
+export const APPROVAL_SUBMITTED = 'ACCESS_CONFLICT_019'
+
+/** 把批量结果的失败项分成已转审批的与真正失败的：前者不是失败，单独提示 */
+export function partitionApprovals<T extends { code: string }>(failed: readonly T[]): { submitted: T[], failed: T[] } {
+  return {
+    submitted: failed.filter(item => item.code === APPROVAL_SUBMITTED),
+    failed: failed.filter(item => item.code !== APPROVAL_SUBMITTED),
+  }
+}
+
+/** 约束类型可用的处理方式（与后端一致）：动态职责分离在激活会话角色时判定，没有可审批的变更 */
+export function actionsOf(type: ConstraintType): readonly ConstraintViolationAction[] {
+  return type === 'Dsd'
+    ? CONSTRAINT_ACTIONS.filter(action => action !== 'RequireApproval')
+    : CONSTRAINT_ACTIONS
+}
 
 /** 约束类型可用的目标类型（与后端一致） */
 export function targetTypesOf(type: ConstraintType): readonly ConstraintTargetType[] {
@@ -129,6 +147,16 @@ export function toListRow(row: ConstraintRuleRow): ConstraintRuleListRow {
   return { ...row, itemCount: row.items.length }
 }
 
+/** 约束规则列表的筛选登记 */
+const CONSTRAINT_RULE_QUERY: PageQueryMapping = {
+  multiples: [
+    'type',
+    'targetType',
+    'violationAction',
+    'status',
+  ],
+}
+
 /**
  * 约束规则的 SchemaPage 资源
  * 作用侧为当前租户或平台，缺省按求值顺序；关键字匹配编码、名称、说明与备注
@@ -136,19 +164,16 @@ export function toListRow(row: ConstraintRuleRow): ConstraintRuleListRow {
 export function constraintRuleResource(): SchemaResource<ConstraintRuleListRow> {
   return {
     page: async (params: SchemaQueryParams) => {
-      const result = await constraintRulesApi.list(toPageRequest(params, {
-        multiples: [
-          'type',
-          'targetType',
-          'violationAction',
-          'status',
-        ],
-      }))
+      const result = await constraintRulesApi.list(toPageRequest(params, CONSTRAINT_RULE_QUERY))
       return toSchemaPageResult({
         ...result,
         items: result.items.map(toListRow),
       }, params)
     },
+    // 规则项数在浏览器里算，导出中心不导
+    export: exportCenter('constraint-rules.list', CONSTRAINT_RULE_QUERY, {
+      columnPaths: { itemCount: null },
+    }),
     remove: async id => throwOnFailed(await constraintRulesApi.delete({
       ids: [
         String(id),

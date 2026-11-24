@@ -42,7 +42,7 @@ public sealed class WorkflowDefinitionsTests : IDisposable
         }
         """;
 
-    private readonly SqliteDatabase _database = new();
+    private readonly TestDatabase _database = new();
 
     public void Dispose() => _database.Dispose();
 
@@ -146,7 +146,7 @@ public sealed class WorkflowDefinitionsTests : IDisposable
 
         // 详情：变量、节点历史、等着用户任务的等待、所用的定义
         var detail = (await SendAsync(server, HttpMethod.Get, $"/api/workflow-instances/{id}", null, platform)).Body;
-        Assert.Equal(42, JsonDocument.Parse(detail.GetProperty("variables").GetString()!).RootElement.GetProperty("amount").GetInt32());
+        Assert.Equal(42, JsonElement.Parse(detail.GetProperty("variables").GetString()!).GetProperty("amount").GetInt32());
         Assert.Contains(detail.GetProperty("nodes").EnumerateArray(), n => n.GetProperty("nodeId").GetString() == "approve");
         var wait = Assert.Single(detail.GetProperty("waits").EnumerateArray());
         Assert.Equal(("approve", "UserTask", me), (wait.GetProperty("nodeId").GetString(), wait.GetProperty("kind").GetString(), wait.GetProperty("key").GetString()));
@@ -217,7 +217,7 @@ public sealed class WorkflowDefinitionsTests : IDisposable
             => await SettingsTestHost.InvokeAsync(server, "demo", async ctx =>
             {
                 var instance = (await ctx.Services.GetRequiredService<IWorkflowEngine>().StartAsync(new WorkflowStartRequest { Name = new WorkflowName(name), StarterId = people[starter], Variables = System.Text.Json.Nodes.JsonNode.Parse(variables)!.AsObject() }, ctx.CancellationToken)).ValueOrThrow();
-                var pending = (await ctx.Services.GetRequiredService<IWorkflowTaskService>().PendingByInstanceAsync(instance.Id, ctx.CancellationToken)).ValueOrThrow();
+                var pending = (await ctx.Services.GetRequiredService<IWorkflowTaskService>().QueryAsync(new UserTaskQuery { InstanceId = instance.Id, Take = UserTaskQuery.MaxTake }, ctx.CancellationToken)).ValueOrThrow().Items;
                 return pending.Select(t => people.First(p => p.Value == t.AssigneeId).Key).Distinct().Order(StringComparer.Ordinal).ToList();
             });
 

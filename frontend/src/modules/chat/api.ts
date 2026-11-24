@@ -9,8 +9,9 @@ import type {
   ChatDepartmentPickerNode,
 } from './types'
 import type { components } from '~/contracts'
-import { chatConversations, chatMessages } from '~/contracts'
+import { chatCalls, chatConversations, chatMessages } from '~/contracts'
 import { endpointUrl, throwOnFailed, uploadForm } from '~/request'
+import { canHashForFastUpload, sha256Hex } from '~/utils'
 
 type ChatAttachmentResponse = components['schemas']['ChatAttachmentResponse']
 type ChatAttachmentUploadResponse = components['schemas']['ChatAttachmentUploadResponse']
@@ -18,9 +19,6 @@ type ChatDepartmentNode = components['schemas']['ChatDepartmentNode']
 
 /** 普通上传端点（multipart 字段 file，只要聊天的发送权限；不在操作路由表里） */
 export const CHAT_ATTACHMENT_UPLOAD_PATH = '/api/chat-messages/attachments'
-
-/** 秒传探测的大小上限：整份读进内存算 SHA-256，超大文件直接走普通上传 */
-export const FAST_UPLOAD_MAX_BYTES = 200 * 1024 * 1024
 
 function mapDepartment(node: ChatDepartmentNode): ChatDepartmentPickerNode {
   return {
@@ -34,14 +32,6 @@ function mapDepartment(node: ChatDepartmentNode): ChatDepartmentPickerNode {
 
 function toUploadResult(attachment: ChatAttachmentResponse): ChatAttachmentUploadResult {
   return { fileId: attachment.fileId, fileName: attachment.fileName, fileSize: attachment.fileSize }
-}
-
-/** SHA-256（十六进制小写，与后端秒传同一算法） */
-async function sha256Hex(file: File): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
-  return [
-    ...new Uint8Array(digest),
-  ].map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
 /**
@@ -62,6 +52,9 @@ export function createChatApi(): ChatApiContract {
     leaveConversation: async (conversationId) => {
       await chatConversations.leave({ conversationId })
     },
+    dissolveConversation: async (conversationId) => {
+      await chatConversations.dissolve({ conversationId })
+    },
     sendMessage: input => chatMessages.send(input),
     recallMessage: async (messageId) => {
       await chatMessages.recall({ messageId })
@@ -71,7 +64,7 @@ export function createChatApi(): ChatApiContract {
     },
     editMessage: (messageId, content) => chatMessages.edit({ messageId, content }),
     toggleReaction: (messageId, emoji) => chatMessages.react({ messageId, emoji }),
-    forwardMessage: async (messageId, conversationIds) => throwOnFailed(await chatMessages.forward({ messageId, conversationIds })),
+    forwardMessages: async (messageIds, conversationIds, merge = false) => throwOnFailed(await chatMessages.forward({ messageIds, conversationIds, merge })),
     pinMessage: async (messageId) => {
       await chatMessages.pin({ messageId })
     },
@@ -80,6 +73,7 @@ export function createChatApi(): ChatApiContract {
     },
     setConversationPinned: (conversationId, isPinned) => chatConversations.pin({ conversationId, isPinned }),
     setConversationMuted: (conversationId, isMuted) => chatConversations.mute({ conversationId, isMuted }),
+    setConversationHidden: (conversationId, isHidden) => chatConversations.hide({ conversationId, isHidden }),
     updateConversationInfo: async (input) => {
       await chatConversations.updateInfo(input)
     },
@@ -97,21 +91,19 @@ export function createChatApi(): ChatApiContract {
     myConversations: async () => (await chatConversations.mine({})).items,
     messageHistory: query => chatMessages.history(query),
     searchMessages: query => chatMessages.search(query),
+    searchAllMessages: query => chatMessages.searchAll(query),
+    conversationMedia: query => chatMessages.media(query),
+    userProfile: userId => chatConversations.userProfile({ userId }),
     members: async conversationId => (await chatConversations.members({ conversationId })).items,
     readPositions: async conversationId => (await chatConversations.readPositions({ conversationId })).items,
     pinnedMessages: async conversationId => (await chatMessages.pinned({ conversationId })).items,
-    // 聊天专属选人端点（只要会话读权限）；显示名放进 nickName 槽位，头像是文件主键
-    selectUsers: async (keyword, limit = 20) => (await chatConversations.userOptions({ keyword: keyword.trim() || null, limit })).items.map(user => ({
-      userId: user.userId,
-      userName: user.userName,
-      nickName: user.displayName,
-      avatar: user.avatarFileId ?? null,
-    })),
+    // 聊天专属选人端点（只要会话读权限）；空白关键字不发，免得查询串里带一段空格
+    userOptions: query => chatConversations.userOptions({ ...query, keyword: query.keyword?.trim() || null }),
     // 聊天专属部门树：当前一侧启用的部门（平台侧没有部门）
     departmentTree: async () => (await chatConversations.departmentTree({})).items.map(mapDepartment),
     async uploadAttachment(file, onProgress) {
       // 秒传：同一侧已有内容相同的文件即直接得到附件；没命中、浏览器不支持或文件超大时走普通上传
-      if (file.size > 0 && file.size <= FAST_UPLOAD_MAX_BYTES && globalThis.crypto?.subtle) {
+      if (canHashForFastUpload(file)) {
         try {
           const fast = await chatMessages.fastUpload({
             hash: await sha256Hex(file),
@@ -143,5 +135,14 @@ export function createChatApi(): ChatApiContract {
         expiresAt: signed.expiresAt,
       }
     },
+    startCall: (conversationId, media, inviteeUserIds) => chatCalls.start({ conversationId, media, inviteeUserIds }),
+    acceptCall: callId => chatCalls.accept({ callId }),
+    rejectCall: callId => chatCalls.reject({ callId }),
+    joinCall: callId => chatCalls.join({ callId }),
+    hangupCall: callId => chatCalls.hangup({ callId }),
+    activeCall: () => chatCalls.active({}),
+    ongoingCall: conversationId => chatCalls.ongoing({ conversationId }),
+    callSettings: () => chatCalls.settings({}),
+    callIceServers: async () => (await chatCalls.iceServers({})).iceServers,
   }
 }

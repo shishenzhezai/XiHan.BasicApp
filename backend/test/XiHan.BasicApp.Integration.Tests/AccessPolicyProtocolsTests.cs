@@ -10,6 +10,7 @@ using XiHan.Framework.Auditing.Database.Trail;
 using XiHan.Framework.Kernel.Hosting;
 using XiHan.Framework.Kernel.Pipeline;
 using XiHan.Framework.Primitives;
+using XiHan.Framework.Workflow.Abstractions;
 using XiHan.Framework.Workflow.Abstractions.Definitions;
 using XiHan.Framework.Workflow.Abstractions.Engine;
 using XiHan.Framework.Workflow.Abstractions.Instances;
@@ -28,7 +29,7 @@ public sealed class AccessPolicyProtocolsTests : IDisposable
     private const string TestClient = "xihan-test-client";
     private const string DenyAll = "deny-all";
 
-    private readonly SqliteDatabase _database = new();
+    private readonly TestDatabase _database = new();
 
     public void Dispose() => _database.Dispose();
 
@@ -152,7 +153,7 @@ public sealed class AccessPolicyProtocolsTests : IDisposable
         await EventuallyAsync(async () =>
         {
             var (_, inbox) = await SendAsync(server, HttpMethod.Post, "/api/inbox:list", new { page = new { index = 1, size = 20 } }, aliceToken);
-            return inbox.GetProperty("items").GetArrayLength() > 0;
+            return inbox.GetProperty("items").EnumerateArray().Any(static n => !SecurityNoticeTests.IsSignInNotice(n));
         }, "the message handler did not notify the assignee");
         await AssertNoHitsAsync(server, platform);
     }
@@ -168,9 +169,9 @@ public sealed class AccessPolicyProtocolsTests : IDisposable
         var id = await SettingsTestHost.InvokeAsync(server, null, async ctx =>
         {
             var catalog = ctx.Services.GetRequiredService<IWorkflowDefinitionCatalog>();
-            var definition = (await catalog.CreateAsync(WorkflowDefinitionBuilder.Create("protocols-delay").AddStart().AddDelay("wait", TimeSpan.FromMinutes(1)).AddEnd().AddTransition("start", "wait").AddTransition("wait", "end").Build(), ctx.CancellationToken)).ValueOrThrow();
+            var definition = (await catalog.CreateAsync(WorkflowDefinitionBuilder.Create(new WorkflowName("protocols-delay")).AddStart().AddDelay("wait", TimeSpan.FromMinutes(1)).AddEnd().AddTransition("start", "wait").AddTransition("wait", "end").Build(), ctx.CancellationToken)).ValueOrThrow();
             (await catalog.PublishAsync(definition.Id, ctx.CancellationToken)).ValueOrThrow();
-            return (await ctx.Services.GetRequiredService<IWorkflowEngine>().StartAsync(new WorkflowStartRequest { Name = "protocols-delay" }, ctx.CancellationToken)).ValueOrThrow().Id;
+            return (await ctx.Services.GetRequiredService<IWorkflowEngine>().StartAsync(new WorkflowStartRequest { Name = new WorkflowName("protocols-delay") }, ctx.CancellationToken)).ValueOrThrow().Id;
         });
         await DenyAllButTheTestClientAsync(server, platform);
 

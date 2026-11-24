@@ -21,7 +21,7 @@ export interface ViewSnapshot {
 }
 
 /**
- * 个人视图（运行时数据，存 localStorage）
+ * 条件预设（运行时数据，存 localStorage）
  */
 export interface PersonalView {
   /** 视图码（唯一） */
@@ -36,7 +36,7 @@ export interface PersonalView {
 
 const STORAGE_PREFIX = 'xh:views:'
 
-/** 视图管理状态机：个人视图的增删改查与默认设置，按 pageCode 持久化 */
+/** 条件预设的状态：增删改查与默认设置，按 pageCode 持久化 */
 export function useViewManager(pageCode: string) {
   const storageKey = `${STORAGE_PREFIX}${pageCode}`
   const sync = useUserSettingSync(pageCode)
@@ -103,8 +103,8 @@ export function useViewManager(pageCode: string) {
     persist()
   }
 
-  /** 设为默认（唯一） */
-  function setDefault(code: string) {
+  /** 设为默认（唯一）；传 null 取消默认 */
+  function setDefault(code: null | string) {
     for (const v of views.value) {
       v.isDefault = v.code === code
     }
@@ -124,6 +124,8 @@ export function useViewManager(pageCode: string) {
   return {
     /** 首屏能否渲染：开着同步时等后端那份回来 */
     ready: remote.ready,
+    /** 后端那份处理完（或本来就不用等）时 resolve：首次加载据此决定用不用默认视图 */
+    settled: remote.settled,
     views,
     activeCode,
     addView,

@@ -727,7 +727,7 @@ function formatNullableDate(value: null | string | undefined): string {
     @action="onAction"
   >
     <XhDrawerRoot v-model:open="detail.open.value" side="right">
-      <XhDrawerContent style="--xh-drawer-size: 800px">
+      <XhDrawerContent class="w-4xl">
         <XhDrawerHeader>
           <XhDrawerTitle>{{ t('tenancy.tenants.detail_title') }}</XhDrawerTitle>
         </XhDrawerHeader>
@@ -847,6 +847,10 @@ function formatNullableDate(value: null | string | undefined): string {
                   </XhDescriptionsItem>
                   <!-- 前面十四个单格项两两成行；说明是长文本，独占一行 -->
                   <XhDescriptionsItem :span="2">
+                    <XhDescriptionsLabel>{{ t('tenancy.tenants.fields.domain') }}</XhDescriptionsLabel>
+                    <XhDescriptionsValue>{{ formatNullable(detail.detail.value.tenant.domain) }}</XhDescriptionsValue>
+                  </XhDescriptionsItem>
+                  <XhDescriptionsItem>
                     <XhDescriptionsLabel>{{ t('tenancy.tenants.fields.description') }}</XhDescriptionsLabel>
                     <XhDescriptionsValue>{{ formatNullable(detail.detail.value.tenant.description) }}</XhDescriptionsValue>
                   </XhDescriptionsItem>
@@ -945,7 +949,7 @@ function formatNullableDate(value: null | string | undefined): string {
 
     <!-- 配额核对：只列超出席位或存储上限的租户；配额只拦新增，已超额的不回收 -->
     <XhDrawerRoot v-model:open="audit.open.value" side="right">
-      <XhDrawerContent style="--xh-drawer-size: 760px">
+      <XhDrawerContent class="w-4xl">
         <XhDrawerHeader>
           <XhDrawerTitle>{{ t('tenancy.tenants.quota.audit_title') }}</XhDrawerTitle>
         </XhDrawerHeader>
@@ -1026,6 +1030,17 @@ function formatNullableDate(value: null | string | undefined): string {
           </XhFieldControl>
           <XhFieldErrorText v-if="editor.fieldError('editionId')">
             {{ editor.fieldError('editionId') }}
+          </XhFieldErrorText>
+        </XhFieldRoot>
+        <XhFieldRoot :invalid="!!editor.fieldError('domain')">
+          <XFieldLabel :help="t('tenancy.tenants.domain_hint')">
+            {{ t('tenancy.tenants.fields.domain') }}
+          </XFieldLabel>
+          <XhFieldControl>
+            <XInput v-model:value="editor.form.domain" name="domain" clearable autocomplete="off" :placeholder="t('tenancy.tenants.domain_placeholder')" />
+          </XhFieldControl>
+          <XhFieldErrorText v-if="editor.fieldError('domain')">
+            {{ editor.fieldError('domain') }}
           </XhFieldErrorText>
         </XhFieldRoot>
         <XhFieldRoot :invalid="!!editor.fieldError('expiresAt')">
@@ -1163,9 +1178,11 @@ function formatNullableDate(value: null | string | undefined): string {
           </XhFieldErrorText>
         </XhFieldRoot>
         <XhFieldRoot :invalid="!!admin.fieldError('password')" required>
-          <XhFieldLabel>{{ t('tenancy.tenants.admin_form.password') }}</XhFieldLabel>
+          <XFieldLabel :help="t('tenancy.tenants.admin_form.password_help')">
+            {{ t('tenancy.tenants.admin_form.password') }}
+          </XFieldLabel>
           <XhFieldControl>
-            <XInput v-model:value="admin.form.password" name="password" type="password" autocomplete="new-password" :placeholder="t('tenancy.tenants.admin_form.password_placeholder')" />
+            <XInput v-model:value="admin.form.password" name="password" type="password" autocomplete="new-password" />
           </XhFieldControl>
           <XhFieldErrorText v-if="admin.fieldError('password')">
             {{ admin.fieldError('password') }}
