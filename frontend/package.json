@@ -81,6 +81,7 @@
     "eslint": "catalog:",
     "eslint-plugin-format": "catalog:",
     "jsdom": "catalog:",
+    "lint-staged": "^17.6.3",
     "openapi-typescript": "catalog:",
     "oxlint": "catalog:",
     "postcss-html": "catalog:",

@@ -1,10 +1,13 @@
 // Copyright (c) 2021-Present XiHanFun and contributors.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+using System.Text;
 using XiHan.BasicApp.Host;
 using XiHan.BasicApp.Host.Commands;
 using XiHan.BasicApp.Host.Contracts;
 using XiHan.Framework.Hosting.CommandLine;
+
+Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
 // contracts export：构建宿主、导出接口文档，不启动应用、不连数据库
 if (ContractsExporter.TryParse(args, out var outputDirectory))
