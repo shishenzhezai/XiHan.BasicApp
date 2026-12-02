@@ -347,6 +347,14 @@ public static class OpenPlatformMessages
     public const string SigningKeyInUse = "openplatform.oauth_signing_keys.in_use";
 
     /// <summary>
+    /// 开放接口凭证的缺省额度参数写错了
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>key</c>
+    /// </remarks>
+    public const string ApiRateLimitConfigInvalid = "openplatform.api_rate_limit.config_invalid";
+
+    /// <summary>
     /// 作业 <c>openplatform.oauth-cleanup</c> 的显示名
     /// </summary>
     public const string OAuthCleanupJobTitle = "jobs.openplatform.oauth_cleanup.title";
@@ -355,6 +363,223 @@ public static class OpenPlatformMessages
     /// 作业 <c>openplatform.oauth-cleanup</c> 的说明
     /// </summary>
     public const string OAuthCleanupJobDescription = "jobs.openplatform.oauth_cleanup.description";
+
+    /// <summary>
+    /// 操作 <c>inbound-webhooks.list</c> 的说明
+    /// </summary>
+    public const string InboundWebhooksListDescription = "inbound_webhooks.list.description";
+
+    /// <summary>
+    /// 操作 <c>inbound-webhooks.get</c> 的说明
+    /// </summary>
+    public const string InboundWebhooksGetDescription = "inbound_webhooks.get.description";
+
+    /// <summary>
+    /// 操作 <c>inbound-webhooks.replay</c> 的说明
+    /// </summary>
+    public const string InboundWebhooksReplayDescription = "inbound_webhooks.replay.description";
+
+    /// <summary>
+    /// 入站报文不存在（或已过保留期删掉）
+    /// </summary>
+    public const string InboundWebhookNotFound = "openplatform.inbound_webhooks.not_found";
+
+    /// <summary>
+    /// 入站报文保留天数的参数值不合法
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>value</c>
+    /// </remarks>
+    public const string RetentionInvalid = "openplatform.inbound_webhooks.retention_invalid";
+
+    /// <summary>
+    /// 作业 <c>openplatform.inbound-webhooks.cleanup</c> 的显示名
+    /// </summary>
+    public const string InboundWebhookCleanupJobTitle = "jobs.openplatform.inbound_webhooks.cleanup.title";
+
+    /// <summary>
+    /// 作业 <c>openplatform.inbound-webhooks.cleanup</c> 的说明
+    /// </summary>
+    public const string InboundWebhookCleanupJobDescription = "jobs.openplatform.inbound_webhooks.cleanup.description";
+
+    /// <summary>
+    /// Webhook 投递记录保留天数的参数值不合法
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>value</c>
+    /// </remarks>
+    public const string WebhookDeliveryRetentionInvalid = "openplatform.webhook_deliveries.retention_invalid";
+
+    /// <summary>
+    /// 作业 <c>openplatform.webhook-deliveries.cleanup</c> 的显示名
+    /// </summary>
+    public const string WebhookDeliveryCleanupJobTitle = "jobs.openplatform.webhook_deliveries.cleanup.title";
+
+    /// <summary>
+    /// 作业 <c>openplatform.webhook-deliveries.cleanup</c> 的说明
+    /// </summary>
+    public const string WebhookDeliveryCleanupJobDescription = "jobs.openplatform.webhook_deliveries.cleanup.description";
+
+    /// <summary>
+    /// 操作 <c>webhook-subscriptions.list</c> 的说明
+    /// </summary>
+    public const string WebhookSubscriptionsListDescription = "webhook_subscriptions.list.description";
+
+    /// <summary>
+    /// 操作 <c>webhook-subscriptions.get</c> 的说明
+    /// </summary>
+    public const string WebhookSubscriptionsGetDescription = "webhook_subscriptions.get.description";
+
+    /// <summary>
+    /// 操作 <c>webhook-subscriptions.create</c> 的说明
+    /// </summary>
+    public const string WebhookSubscriptionsCreateDescription = "webhook_subscriptions.create.description";
+
+    /// <summary>
+    /// 操作 <c>webhook-subscriptions.update</c> 的说明
+    /// </summary>
+    public const string WebhookSubscriptionsUpdateDescription = "webhook_subscriptions.update.description";
+
+    /// <summary>
+    /// 操作 <c>webhook-subscriptions.set-status</c> 的说明
+    /// </summary>
+    public const string WebhookSubscriptionsSetStatusDescription = "webhook_subscriptions.set_status.description";
+
+    /// <summary>
+    /// 操作 <c>webhook-subscriptions.reset-secret</c> 的说明
+    /// </summary>
+    public const string WebhookSubscriptionsResetSecretDescription = "webhook_subscriptions.reset_secret.description";
+
+    /// <summary>
+    /// 操作 <c>webhook-subscriptions.delete</c> 的说明
+    /// </summary>
+    public const string WebhookSubscriptionsDeleteDescription = "webhook_subscriptions.delete.description";
+
+    /// <summary>
+    /// 操作 <c>webhook-subscriptions.event-types</c> 的说明
+    /// </summary>
+    public const string WebhookSubscriptionsEventTypesDescription = "webhook_subscriptions.event_types.description";
+
+    /// <summary>
+    /// 操作 <c>webhook-deliveries.list</c> 的说明
+    /// </summary>
+    public const string WebhookDeliveriesListDescription = "webhook_deliveries.list.description";
+
+    /// <summary>
+    /// 操作 <c>webhook-deliveries.get</c> 的说明
+    /// </summary>
+    public const string WebhookDeliveriesGetDescription = "webhook_deliveries.get.description";
+
+    /// <summary>
+    /// 操作 <c>webhook-deliveries.redeliver</c> 的说明
+    /// </summary>
+    public const string WebhookDeliveriesRedeliverDescription = "webhook_deliveries.redeliver.description";
+
+    /// <summary>
+    /// 操作 <c>my-webhook-subscriptions.list</c> 的说明
+    /// </summary>
+    public const string MyWebhookSubscriptionsListDescription = "my_webhook_subscriptions.list.description";
+
+    /// <summary>
+    /// 操作 <c>my-webhook-subscriptions.get</c> 的说明
+    /// </summary>
+    public const string MyWebhookSubscriptionsGetDescription = "my_webhook_subscriptions.get.description";
+
+    /// <summary>
+    /// 操作 <c>my-webhook-subscriptions.create</c> 的说明
+    /// </summary>
+    public const string MyWebhookSubscriptionsCreateDescription = "my_webhook_subscriptions.create.description";
+
+    /// <summary>
+    /// 操作 <c>my-webhook-subscriptions.update</c> 的说明
+    /// </summary>
+    public const string MyWebhookSubscriptionsUpdateDescription = "my_webhook_subscriptions.update.description";
+
+    /// <summary>
+    /// 操作 <c>my-webhook-subscriptions.set-status</c> 的说明
+    /// </summary>
+    public const string MyWebhookSubscriptionsSetStatusDescription = "my_webhook_subscriptions.set_status.description";
+
+    /// <summary>
+    /// 操作 <c>my-webhook-subscriptions.reset-secret</c> 的说明
+    /// </summary>
+    public const string MyWebhookSubscriptionsResetSecretDescription = "my_webhook_subscriptions.reset_secret.description";
+
+    /// <summary>
+    /// 操作 <c>my-webhook-subscriptions.delete</c> 的说明
+    /// </summary>
+    public const string MyWebhookSubscriptionsDeleteDescription = "my_webhook_subscriptions.delete.description";
+
+    /// <summary>
+    /// Webhook 推送地址不对
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>value</c>
+    /// </remarks>
+    public const string WebhookUrlInvalid = "openplatform.webhooks.url_invalid";
+
+    /// <summary>
+    /// Webhook 推送地址落在出站策略不允许的网段
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>host</c>
+    /// </remarks>
+    public const string WebhookAddressDenied = "openplatform.webhooks.address_denied";
+
+    /// <summary>
+    /// 不是可订阅的事件类型
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>value</c>
+    /// </remarks>
+    public const string WebhookEventTypeUnsupported = "openplatform.webhooks.event_type_unsupported";
+
+    /// <summary>
+    /// Webhook 订阅不存在
+    /// </summary>
+    public const string WebhookSubscriptionNotFound = "openplatform.webhook_subscriptions.not_found";
+
+    /// <summary>
+    /// 订阅没有启用，不能重推
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>name</c>
+    /// </remarks>
+    public const string WebhookSubscriptionNotEnabled = "openplatform.webhook_subscriptions.not_enabled";
+
+    /// <summary>
+    /// Webhook 订阅指定的所属账号不可用
+    /// </summary>
+    /// <remarks>
+    /// 文案不带账号 ID，ID 只进详情
+    /// </remarks>
+    public const string WebhookOwnerInvalid = "openplatform.webhook_subscriptions.owner_invalid";
+
+    /// <summary>
+    /// Webhook 投递不存在
+    /// </summary>
+    public const string WebhookDeliveryNotFound = "openplatform.webhook_deliveries.not_found";
+
+    /// <summary>
+    /// 投递还在等待，不能重推
+    /// </summary>
+    public const string WebhookDeliveryPending = "openplatform.webhook_deliveries.pending";
+
+    /// <summary>
+    /// 订阅自动停用的站内通知标题
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>name</c>
+    /// </remarks>
+    public const string WebhookAutoDisabledTitle = "openplatform.webhooks.auto_disabled_title";
+
+    /// <summary>
+    /// 订阅自动停用的站内通知正文
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>name</c>、<c>url</c>、<c>count</c>（连续失败次数）
+    /// </remarks>
+    public const string WebhookAutoDisabledContent = "openplatform.webhooks.auto_disabled_content";
 
     private static readonly Lazy<MessageCatalog> _catalog = new(static () => MessageCatalog.FromEmbeddedResources(CatalogName, typeof(OpenPlatformMessages)));
 

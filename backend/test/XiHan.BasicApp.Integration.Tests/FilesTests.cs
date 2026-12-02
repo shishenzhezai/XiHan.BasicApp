@@ -135,6 +135,14 @@ public sealed class FilesTests : IDisposable
 
         // 声明的类型不合法时按扩展名推，不把控制字符写进响应头
         Assert.Equal("text/plain", XiHan.BasicApp.Files.Domain.Services.FileKinds.ContentTypeOf("text/plain\r\nX-Evil: 1", "note.txt"));
+
+        // 存下的是规范写法：参数之间一律 "; "，S3 兼容存储收得下；参数里有非 ASCII 字符的存储写不了，按扩展名推
+        foreach (var declared in new[] { "text/plain;charset=utf-8", "text/plain ;  charset=utf-8 ", " text/plain; charset=utf-8" })
+        {
+            Assert.Equal("text/plain; charset=utf-8", XiHan.BasicApp.Files.Domain.Services.FileKinds.ContentTypeOf(declared, "note.bin"));
+        }
+
+        Assert.Equal("text/csv", XiHan.BasicApp.Files.Domain.Services.FileKinds.ContentTypeOf("text/plain; name=\"报告\"", "data.csv"));
     }
 
     [Fact]
@@ -177,6 +185,26 @@ public sealed class FilesTests : IDisposable
 
         var attachment = await ReadAsync("photo.png", "image/png", download: true);
         Assert.Equal(("attachment", "photo.png"), (attachment.Content.Headers.ContentDisposition?.DispositionType, attachment.Content.Headers.ContentDisposition?.FileName?.Trim('"')));
+    }
+
+    [Fact]
+    public async Task SignedDownloads_TrimLongNamesToTheByteLimit()
+    {
+        var (server, platform, _) = await StartAsync();
+        await using var running = server;
+        var content = Encoding.UTF8.GetBytes("hello");
+        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(server, platform, "hello.txt", content)).Status);
+
+        // 原始文件名按字符存、签名地址的文件名按 UTF-8 字节计：长的中文名与表情名截掉主名、保留扩展名，代理对不拆开
+        foreach (var (name, saved) in new[] { (new string('报', 200) + ".TXT", new string('报', 83) + ".TXT"), (string.Concat(Enumerable.Repeat("😀", 100)) + ".txt", string.Concat(Enumerable.Repeat("😀", 62)) + ".txt") })
+        {
+            var (status, body) = await SendAsync(server, HttpMethod.Post, "/api/files:fast-upload", JsonSerializer.Serialize(new { hash = Sha256(content), size = content.Length, originalName = name }), platform);
+            Assert.Equal(HttpStatusCode.OK, status);
+            Assert.Equal(name, body.GetProperty("file").GetProperty("originalName").GetString());
+            var (opened, _, response) = await GetRawAsync(server, await PresignAsync(server, platform, body.GetProperty("file").GetProperty("id").GetString()!, download: true));
+            Assert.Equal(HttpStatusCode.OK, opened);
+            Assert.Equal(("attachment", saved), (response.Content.Headers.ContentDisposition?.DispositionType, response.Content.Headers.ContentDisposition?.FileNameStar));
+        }
     }
 
     private static async Task<List<JsonElement>> StoragesAsync(BasicAppTestServer server, string token, string fileId)

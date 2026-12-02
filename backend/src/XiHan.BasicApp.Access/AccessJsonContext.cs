@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using XiHan.BasicApp.Access.Infrastructure;
 using XiHan.BasicApp.Access.Operations.Auth;
 using XiHan.BasicApp.Access.Operations.ConstraintRules;
+using XiHan.BasicApp.Access.Operations.DataScopeDimensions;
 using XiHan.BasicApp.Access.Operations.Delegations;
 using XiHan.BasicApp.Access.Operations.FieldSecurity;
 using XiHan.BasicApp.Access.Operations.LoginBans;
@@ -15,6 +16,7 @@ using XiHan.BasicApp.Access.Operations.Menus;
 using XiHan.BasicApp.Access.Operations.Permissions;
 using XiHan.BasicApp.Access.Operations.Roles;
 using XiHan.BasicApp.Access.Operations.SessionRoles;
+using XiHan.BasicApp.Access.Operations.StepUpRules;
 using XiHan.BasicApp.Access.Operations.UserDataScopes;
 using XiHan.BasicApp.Access.Operations.UserGrants;
 using XiHan.BasicApp.Contracts.Batch;
@@ -57,6 +59,11 @@ namespace XiHan.BasicApp.Access;
 [JsonSerializable(typeof(UserDataScopeRequest))]
 [JsonSerializable(typeof(SetUserDataScopeRequest))]
 [JsonSerializable(typeof(UserDataScopeResponse))]
+[JsonSerializable(typeof(DataScopeDimensionValuesRequest))]
+[JsonSerializable(typeof(ListDataScopeDimensionsRequest))]
+[JsonSerializable(typeof(DataScopeDimensionsResponse))]
+[JsonSerializable(typeof(SearchDataScopeDimensionOptionsRequest))]
+[JsonSerializable(typeof(DataScopeDimensionOptionsResponse))]
 [JsonSerializable(typeof(RoleMembersResponse))]
 [JsonSerializable(typeof(ListPermissionsRequest))]
 [JsonSerializable(typeof(PermissionCatalogResponse))]
@@ -145,4 +152,12 @@ namespace XiHan.BasicApp.Access;
 [JsonSerializable(typeof(UpdatePermissionRequestRequest))]
 [JsonSerializable(typeof(PermissionRequestIdsRequest))]
 [JsonSerializable(typeof(SetPermissionRequestStatusRequest))]
+[JsonSerializable(typeof(StepUpOperationsRequest))]
+[JsonSerializable(typeof(StepUpOperationsResponse))]
+[JsonSerializable(typeof(CreateStepUpRuleRequest))]
+[JsonSerializable(typeof(UpdateStepUpRuleRequest))]
+[JsonSerializable(typeof(StepUpRuleIdsRequest))]
+[JsonSerializable(typeof(StepUpRuleResponse))]
+[JsonSerializable(typeof(PageResult<StepUpRuleResponse>))]
+[JsonSerializable(typeof(Dictionary<string, int>))]
 public sealed partial class AccessJsonContext : JsonSerializerContext;

@@ -555,9 +555,60 @@
                 }
               },
               "description": "RabbitMQ（配了连接才生效）"
+            },
+            "Redis": {
+              "type": "object",
+              "properties": {
+                "Configuration": {
+                  "type": "string",
+                  "description": "StackExchange.Redis 连接字符串；类型为 cache:distributed 的绑定 queue 的值优先，没有绑定或其值为空时读本键"
+                },
+                "KeyPrefix": {
+                  "type": "string",
+                  "default": "xihan:messaging:",
+                  "description": "流键的前缀：每个主题一条流 <前缀><主题>"
+                },
+                "ConsumerGroup": {
+                  "type": "string",
+                  "default": "xihan",
+                  "description": "竞争订阅的消费组名：1 到 64 个字母、数字、.、_ 或 -，以字母或数字开头"
+                },
+                "BatchSize": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000,
+                  "default": 10,
+                  "description": "每次从流里最多取的条目数（1–1000）"
+                },
+                "PollIntervalSeconds": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "default": 0.2,
+                  "description": "没有取到新条目时再取之前的等待（秒）"
+                },
+                "ClaimIdleTimeSeconds": {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "default": 60,
+                  "description": "待确认条目空闲多久后可被别的实例回收（秒），要大于整批的最长处理时间"
+                },
+                "MaxLength": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 100000,
+                  "description": "每条流的近似长度上限：发布与死信都按它裁剪"
+                },
+                "HealthProbeIntervalSeconds": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "default": 15,
+                  "description": "健康项 messaging.redis.connection 的重探间隔与单次探测超时（秒）"
+                }
+              },
+              "description": "Redis Streams（配了连接才生效，与 RabbitMQ 只能二选一）"
             }
           },
-          "description": "消息：不配 RabbitMQ 时用进程内消息（单机）；配了绑定 queue 或 RabbitMQ:Configuration 即换成 RabbitMQ"
+          "description": "消息：不配消息代理时用进程内消息（单机）；配了类型为 cache:distributed 的绑定 queue 或 Redis:Configuration 即换成 Redis Streams，配了其余的绑定 queue 或 RabbitMQ:Configuration 即换成 RabbitMQ，两个都配了启动即报错"
         },
         "MultiTenancy": {
           "type": "object",
@@ -950,6 +1001,30 @@
                 }
               },
               "description": "CloudEvents：入站端点由 BasicApp:CloudEvents:Enabled 控制"
+            },
+            "Webhooks": {
+              "type": "object",
+              "properties": {
+                "DeferredCapacity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 1000,
+                  "description": "先存后应答方式的接收方用的后台队列容量（条）；满了报文按失败应答（PROTOCOLS_UNAVAILABLE_004），发送方稍后重试"
+                },
+                "MaxReplayBatchSize": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 100,
+                  "description": "一次重放的报文数上限，超过为 PROTOCOLS_VALIDATION_018；重放操作 inbound-webhooks.replay 本身一次最多 100 条"
+                },
+                "StoreCapacity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 1000,
+                  "description": "框架缺省内存存储的容量（条）；本应用把报文存进平台库的入站报文表，这一项不起作用"
+                }
+              },
+              "description": "入站 Webhook：第三方回调进 /webhooks/{kind}，接收方由各包登记，报文存进平台库、在开放平台的「入站 Webhook」页查看与重放"
             },
             "Grpc": {
               "type": "object",
@@ -1601,6 +1676,80 @@
                   "default": true
                 }
               }
+            },
+            "Plugins": {
+              "type": "object",
+              "description": "插件：平台上传、核对、授权与安装第三方插件包；开着时同时装配框架的进程外插件宿主",
+              "properties": {
+                "Enabled": {
+                  "type": "boolean",
+                  "description": "是否开启；不写即开启",
+                  "default": true
+                }
+              }
+            }
+          }
+        },
+        "Plugins": {
+          "type": "object",
+          "description": "插件模块：允许的隔离级别、插件包大小上限、本机解包目录、对齐的时限与间隔、签名的放行与受信任的发布者；写错的值启动即失败",
+          "properties": {
+            "Isolations": {
+              "type": "array",
+              "description": "允许安装的隔离级别；不写只有进程外，Wasm 仍是实验阶段，要显式打开",
+              "items": {
+                "type": "string",
+                "enum": [ "out-of-process", "wasm" ]
+              },
+              "minItems": 1,
+              "default": [ "out-of-process" ]
+            },
+            "MaxPackageSizeMegabytes": {
+              "type": "integer",
+              "description": "插件包的大小上限（MB），与文件上传的上限一起生效",
+              "minimum": 1,
+              "default": 100
+            },
+            "CacheDirectory": {
+              "type": "string",
+              "description": "本机解包目录，相对路径相对内容根目录；每个版本解到 <清单 ID>/<版本 ID>/，插件进程从这里启动",
+              "default": "App_Data/plugins"
+            },
+            "ReconcileTimeoutSeconds": {
+              "type": "integer",
+              "description": "一次对齐的时限（秒）；启动时对齐完成之前节点不就绪，超时的插件留到下一次对齐",
+              "minimum": 1,
+              "default": 60
+            },
+            "ReconcileIntervalSeconds": {
+              "type": "integer",
+              "description": "定时对齐的间隔（秒）；各节点每过这么久读一次库，要加载的样子变了才对齐，补上漏掉的广播",
+              "minimum": 1,
+              "default": 60
+            },
+            "AllowUnsigned": {
+              "type": "boolean",
+              "description": "是否放行没有签名或签名不受信任的插件包；不写时 Development 为 true、其余环境为 false。签名与内容对不上的包照样拒绝，关掉后已装的这类版本不再加载"
+            },
+            "TrustedPublishers": {
+              "type": "array",
+              "description": "受信任的发布者；同一发布者可以写多把公钥，换钥时新旧并存",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "Name": {
+                    "type": "string",
+                    "description": "发布者名，与旁挂清单的 publisher 一致",
+                    "minLength": 1
+                  },
+                  "PublicKey": {
+                    "type": "string",
+                    "description": "P-256 公钥 SubjectPublicKeyInfo DER 的 Base64（plugins keygen 打出的 publicKey）"
+                  }
+                },
+                "required": [ "Name", "PublicKey" ]
+              },
+              "default": []
             }
           }
         },
@@ -1636,6 +1785,11 @@
               "type": "integer",
               "description": "从右往左认几层转发（正整数）",
               "default": 1
+            },
+            "ClientIpHeader": {
+              "type": "string",
+              "description": "CDN 把客户端地址放在自己的头里时写这个头名（如 CF-Connecting-IP）：改读它、不再读 X-Forwarded-For，同样只认来自受信代理的请求；为空即读 X-Forwarded-For",
+              "default": ""
             }
           }
         },
@@ -1706,6 +1860,41 @@
               "type": "boolean",
               "default": false,
               "description": "是否映射 CloudEvents 入站端点 POST /events"
+            }
+          }
+        },
+        "InboundWebhooks": {
+          "type": "object",
+          "description": "入站 Webhook 端点 /webhooks/{kind} 的宿主设置",
+          "properties": {
+            "RateLimit": {
+              "type": "object",
+              "description": "按来源地址限流，缺省关闭：打开后在读请求体之前取许可，超出即 429 带 Retry-After（错误码 KERNEL_UNAVAILABLE_002），不读请求体、不写报文；IPv6 按前 64 位分区，额度在框架的限流存储里（配了 Redis 即多实例共用）；写错即启动失败",
+              "properties": {
+                "Enabled": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "是否限流；不写即不限，部署方自己打开"
+                },
+                "PermitLimit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 300,
+                  "description": "每个来源每个周期补充的许可数"
+                },
+                "PeriodSeconds": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 86400,
+                  "default": 60,
+                  "description": "补充许可的周期（秒，至多一天）"
+                },
+                "Burst": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "最多攒下的许可数，即一次突发的上限（1 到 PermitLimit）；不写即等于 PermitLimit"
+                }
+              }
             }
           }
         },
@@ -2082,6 +2271,11 @@
                   "description": "长轮询每次等待的秒数（不配 Webhook 时用长轮询）",
                   "default": 50
                 },
+                "PollingLeaseTimeToLive": {
+                  "type": "string",
+                  "description": "长轮询领导租约的存活时长（hh:mm:ss，至少 3 秒）：多实例只有持有租约的那个轮询，每三分之一个时长续一次，持有者挂了别的实例最迟一个时长后接手",
+                  "default": "00:00:30"
+                },
                 "Texts": {
                   "type": "object",
                   "description": "回复文案；写成空串即不发该条回复。{botUsername}、{chatId}、{userId} 会被替换",
@@ -2145,6 +2339,36 @@
                       "type": "string",
                       "default": "查看我的 Telegram Id",
                       "description": "命令菜单里 /myid 的说明"
+                    },
+                    "BindDescription": {
+                      "type": "string",
+                      "default": "用绑定码绑定本群",
+                      "description": "命令菜单里 /bind 的说明"
+                    },
+                    "BindUsageReply": {
+                      "type": "string",
+                      "default": "请发送 /bind 绑定码（绑定码在管理后台的「Telegram 群绑定」页生成）。",
+                      "description": "/bind 没带绑定码时的回复"
+                    },
+                    "BindGroupOnlyReply": {
+                      "type": "string",
+                      "default": "请在要绑定的群里发送 /bind。",
+                      "description": "/bind 不是在群里发的时候的回复"
+                    },
+                    "BindRequestedReply": {
+                      "type": "string",
+                      "default": "已收到绑定请求，管理员在后台确认后生效。",
+                      "description": "/bind 记下、等管理员确认时的回复"
+                    },
+                    "BindCodeInvalidReply": {
+                      "type": "string",
+                      "default": "绑定码无效或已过期，请在管理后台重新生成。",
+                      "description": "绑定码不对、用过或过期时的回复"
+                    },
+                    "BindChatTakenReply": {
+                      "type": "string",
+                      "default": "本群已经绑定（或正在等待确认），先在管理后台解绑再重新绑定。",
+                      "description": "群已有待确认或已生效的绑定时的回复"
                     }
                   }
                 },
@@ -2301,6 +2525,22 @@
               "type": "integer",
               "description": "id_token 有效期（秒，60–3600）",
               "default": 600
+            },
+            "Webhooks": {
+              "type": "object",
+              "description": "出站 Webhook 的投递；写错即启动失败",
+              "properties": {
+                "RetryDelaySeconds": {
+                  "type": "string",
+                  "description": "失败后的重试间隔，逗号分隔的秒数（每项 1–604800，至多 20 项）：第 n 次尝试失败后隔第 n 项再试，用完即不再试；空串即不重试",
+                  "default": "60,300,1800,7200,21600"
+                },
+                "TimeoutSeconds": {
+                  "type": "integer",
+                  "description": "一次推送请求的超时（秒，1–120）",
+                  "default": 10
+                }
+              }
             }
           }
         },

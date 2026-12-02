@@ -10,18 +10,18 @@ src/XiHan.BasicApp.<包>/
 ├─ <包>Permissions.cs      权限码常量与 All（PermissionDescriptor：码、显示名、作用侧、audited、说明）
 ├─ <包>Pages.cs            页面登记（页面码、路由、标题键、图标、排序、读权限、缺省目录、固定标签与徽标）
 ├─ <包>Messages.cs         消息键常量与 Catalog
-├─ <包>Errors.cs           错误码常量 <包大写>_<KIND>_<NNN>
+├─ <包>Errors.cs           错误码常量 <包大写>_<KIND>_<NNN>（与框架同前缀的从 101 起编）
 ├─ <包>JsonContext.cs      本包全部请求 / 响应 / 推送载荷的源生成上下文（枚举按字符串）
 ├─ Localization/<区域>.json × 10
 ├─ Domain/  Operations/<资源 Pascal>/  Queries/  Handlers/  Middleware/  Jobs/  Infrastructure/  Seeds/  Schema/
 ```
 
-- 目录只许上面这些（`PackageStructureTests`，`Contracts`、`Runtime`、`Host` 例外）。新包要进 `XiHan.BasicApp.slnx`、`Architecture.Tests` 的项目引用与 `Model/Packages.cs` 的 Tier 表，并在宿主 `UseFeature`。
+- 目录只许上面这些（`PackageStructureTests`，`Contracts`、`Runtime`、`Host` 例外）。新包要进 `XiHan.BasicApp.slnx`（联调框架另进 `XiHanFun.Local.slnx`）与宿主的工程引用，在宿主 `UseFeature`，并在 `<包>Feature.cs` 写 `[assembly: AppPackage(名称, AppPackageRanks.<层>)]` 声明层级：架构测试只引用宿主，从它引用到的程序集里收集包，不另设层级表；包前缀不限。Hub 用 `AddRealtimeHub<THub>(路径, 推送方法, 可调方法)` 登记，推送方法随登记导出进 `realtime.json`。
 - Tier 3 可选模块照 Printing 的接法（方案修订（八十五））：`HostModules` 加开关、宿主 `if (modules.<名>) UseFeature`、OpenAPI 加分组、一条开关用例（关掉后页面与权限码不下发、操作 404、`/openapi.json` 照常、写错值启动即失败）。
 - 审批接入（方案修订（九十七））：业务包实现 Contracts `Workflow/IWorkflowBusinessHandler`（描述、办理前校验、改动前校验、结论回写、中止回写、单据数据；改动前校验在转办、加签、撤回与管理员实例控制之前，批量里不过的那一项不交给引擎，方案修订（一百零三）），`Configure` 里 `services.AddWorkflowBusiness<THandler>()`，业务码即流程定义名、重复即启动失败；发起、撤回与进度经 `IEnumerable<IWorkflowBusinessService>` 注入（Workflow 关掉时没有实现）。流程定义与实例在框架的引擎表里，列表交给框架查询（过滤、排序、分页都在存储里）：排序支持多列，请求的排序项按顺序把响应字段名映射到框架的排序白名单（第一项为主），别的列 400 `WORKFLOW_VALIDATION_104`，同一列两次或超过可排序列数由框架报 `WORKFLOW_VALIDATION_002`，不在 BasicApp 内存排序；我发起的与待办顺序固定。结论在结束节点经结果处理器同事务回写；只要「至少一次、按消息幂等」做不到状态核对的处理器（如通知），照 Workflow 的 `WorkflowNotifier` 在同一事务里先写回执表（租户 + 消息 ID 唯一，方案修订（九十九））。
 - 操作命名空间按资源名逐段转 Pascal：`oauth-apps` → `Operations/OauthApps`；共用 DTO 可放 `Operations/<主题>/XxxContracts.cs`。
 - 跨包协作只经 `Contracts` 的接口（`IConfigValueReader`、`ITenantQuota`、`IRealtimePush`、`IMessageSender`、`IWorkbenchWidgetProvider`、`IEditionGate` 等），实现方在自己的 Feature 里登记，消费方 `IEnumerable<>` 注入时要处理没有实现的情形。
-- 常驻的后台循环（轮询、发送、核对）由所在包的 Feature 实现 `IHostedFeature`，在 `StartAsync` 里开始、`StopAsync` 里取消并等它结束（照 `NotificationFeature`、`RuntimeFeature`），每一轮的意外异常记日志后继续；不登记成宿主的 `BackgroundService`：它在内核启动核对之前就开始，核对失败时还没跑起来就被取消也会被宿主记成后台服务故障（`BackgroundServicesTests` 守护）。定时作业另走框架的作业调度（`AddJob`）。
+- 常驻的后台循环（轮询、发送、核对）：属于某个能力包、要随它的特性启停或参与特性健康的，由所在包的 Feature 实现 `IHostedFeature`，在 `StartAsync` 里开始、`StopAsync` 里取消并等它结束（照 `NotificationFeature`、`RuntimeFeature`），每一轮的意外异常记日志后继续。与特性无关的宿主级循环（含二开自己的）可以直接登记成 `BackgroundService`：框架 5.0.0-rc.8 起（框架 ADR-0353），宿主服务在内核启动核对通过、特性就绪之后才开始，核对失败时一个都不开始，停止时先于特性停下（`BackgroundServicesTests` 守护）。定时作业另走框架的作业调度（`AddJob`）。
 - 产出给人下载的文件（导出结果、代码生成的产物包）经 Contracts `Files/ITemporaryFiles` 存成临时文件（存在调用方这一侧、带到期时间、读取不核对通用的文件权限）：业务先按自己的权限核对，再由宿主的普通端点（`Host/Endpoints`，可选模块按 `HostModules` 开关才映射，挂 `RequireXiHanPermission`、带元数据进 `openapi.json`）以附件下载，不把文件以 Base64 放进操作的响应。
 - 异步解耦用领域事件（方案修订（八十九），Organization → Chat 的部门群同步）：发出方的实体是聚合根、在方法里记事件，`Configure` 里 `AddDomainEvent(Topics.X, type, jsonTypeInfo, subject)`；主题常量在 `Contracts/Topics.cs`，事件记录放 `Contracts/<发出方>/`；订阅方 `AddMessageHandler<THandler>(topic)`。投递至少一次、可能乱序，处理器按处理时的当前状态核对，重复处理无副作用。
 
@@ -31,7 +31,7 @@ src/XiHan.BasicApp.<包>/
 - 对已有对象按标识的写入（删除、启停、授权、撤销）只给批量形态，返回 `BatchResult`，逐项 `Result`。失败项要带文案：有 `Error` 用 `BatchFailure.From(id, error)`，只有错误码用 `new BatchFailure(id, XErrors.Y, XMessages.Y.L(("id", id)))`；`key.L()` 按这次调用的区域解析，不用传上下文。
 - 授权：`Permission = <包>Permissions.X`；自助操作 `Policy = "authenticated"`；匿名操作两者都不写，并登记进 `OperationContractTests` 的匿名白名单。
 - 请求 / 响应是 `record`：有缺省值的属性用 `set` 不用 `init`（`ContractDtoTests`）；时间 `DateTimeOffset`（UTC）；主键 `Guid`；租户 ID `string`；`long` 保持 `long`。单字段约束用 DataAnnotations，跨字段规则实现 `IValidatableObject`。
-- 文案：`<操作 ID>.title` / `.description`（资源段的 `-` 换 `_`），`openapi.tags.<资源>.name`，`permissions.<码>.name` / `.description`（`permissions.list` 按调用方区域取，界面不显示描述表里的英文）；10 个区域键集一致且与常量一一对应。
+- 文案：`<操作 ID>.title` / `.description`（资源段的 `-` 换 `_`），`openapi.tags.<资源>.name`（也是 `permissions.list` 的 `resourceName`，只给普通端点用的权限码也要登记它的资源），`permissions.<码>.name` / `.description`（`permissions.list` 按调用方区域取，界面不显示描述表里的英文）；10 个区域键集一致且与常量一一对应。
 - 在同一个调用上下文里不能再调另一个操作（派生上下文共享 Items）；要改操作响应用框架的 `IOperationResponseFilter`。
 - `Result` / `Result<T>` 是 struct：找第一个失败要写循环；`Result<T>` 不许空成功值，可空用 `Result<Maybe<T>>`。
 - 形状不定的 JSON（如零代码运行时的数据行）用 `JsonElement` / `IReadOnlyDictionary<string, JsonElement>`，框架的 Schema 生成器按「任意 JSON」写进契约；`JsonObject` 的值类型 `JsonNode?` 现在会被当成普通类型展开（已交框架会话）。
@@ -41,7 +41,7 @@ src/XiHan.BasicApp.<包>/
 | 场景 | 用什么 |
 | --- | --- |
 | 按 ID、按规约、计数、增删改、批量 | `IRepository<TEntity, Guid>`（`AddGeneratedRepositories()` 登记），自动租户、软删除、并发戳、时间 |
-| 分页、投影、联表、聚合 | `Queries/` 注入 `ISqlSugarClient`，以 `TenantScopedQuery.For<T>(client, context)` 起手，数据范围用 `ApplyDataScope(...)` |
+| 分页、投影、联表、聚合 | `Queries/` 注入 `ISqlSugarClient`，以 `TenantScopedQuery.ForAsync<T>(client, context)` 起手，数据范围用 `ApplyDataScope(...)` |
 | 独立于调用事务的读写 | `Runtime.Persistence.StoreScope.ReadAsync / WriteAsync` |
 | 后台对租户库的工作 | `TenantShardScope.BindTenantAsync`（框架 ADR-0057）或 `ITenantScopeRunner` |
 
@@ -62,7 +62,7 @@ src/XiHan.BasicApp.<包>/
 - 读穿缓存的失效写 `CacheInvalidation.RemoveAsync(cache, key, ct)`（批量 `RemoveManyAsync`，Runtime）：调用里只记下，`CacheInvalidationMiddleware` 在工作单元提交或回滚之后才删键。直接 `cache.RemoveAsync` / `RemoveManyAsync` 会在提交前删，同一请求或并发请求未命中时经 `StoreScope` 读不到未提交的行、把旧数据写回缓存，变更要等缓存过期才生效；进程内缓存的测试若靠 `ManualClock` 拨钟让条目过期会掩盖它，要写不拨钟、改完立刻请求的用例。只有并发窗口、同一请求里没有再读的，用 `server.InvokeAsync` 在一次调用里执行真实操作、提交前插一次读（`AuthFlowTests.Sessions_Revoke_IsNotUndoneByACheckBeforeCommit`）。
 - 宿主的分布式 Provider 由 `HostProviders` 按配置装配（Redis + Hybrid、RabbitMQ），`DatabaseLocalizationFeature` 常装；Realtime 由宿主按是否配了 Redis 以 `scaleOut` 装配（SignalR Redis 背板、在线状态存共享缓存、断开连接广播）。各包的 Hub 继承 `RealtimeHub` 并 `AddRealtimeHub<THub>(路径)` 登记，推送 `IRealtimePush.SendAsync(hub, …)` 随提交发出，瞬时事件用 `SendNowAsync`（事务里调用即抛出）。
 - 同阶段中间件按清单 ID 字典序排，跨包依赖要 `context.Pipeline.After<Mine, Theirs>()` 并在清单 `PipelineContribution.After` 同步声明。
-- 后台循环开平台调用前等 `app.State.IsServing()`。
+- 能力包的后台循环（`IHostedFeature`）开平台调用前等 `app.State.IsServing()`：特性启动时内核还没进入服务状态。宿主的 `BackgroundService` 开始时内核已在服务，不用等。
 
 ## 种子与表结构
 

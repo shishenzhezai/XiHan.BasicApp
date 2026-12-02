@@ -1,7 +1,7 @@
 {
   "name": "XiHanBasicAppNext",
   "type": "module",
-  "version": "6.0.0-preview.3",
+  "version": "6.0.0-rc.1",
   "private": true,
   "packageManager": "pnpm@11.28.11",
   "description": "XiHan BasicApp - An enterprise multi-tenant admin kernel built on XiHan.Framework and XiHan.UI",
@@ -36,6 +36,7 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "gen:contracts": "node scripts/gen-contracts.mjs",
+    "plugin:build": "node packages/plugin-kit/cli.ts",
     "contracts:check": "node scripts/gen-contracts.mjs --check",
     "permissions:check": "node scripts/check-permissions.mjs",
     "px:check": "node scripts/check-px.mjs",

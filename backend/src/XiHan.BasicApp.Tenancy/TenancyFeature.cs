@@ -4,6 +4,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using XiHan.BasicApp.Contracts;
 using XiHan.BasicApp.Contracts.Caching;
+using XiHan.BasicApp.Contracts.Events;
 using XiHan.BasicApp.Contracts.MultiTenancy;
 using XiHan.BasicApp.Contracts.Pages;
 using XiHan.BasicApp.Contracts.Security;
@@ -18,6 +19,7 @@ using XiHan.BasicApp.Tenancy.Seeds;
 using XiHan.Framework.Kernel;
 using XiHan.Framework.Kernel.Hosting;
 using XiHan.Framework.Localization.Abstractions;
+using XiHan.Framework.Messaging.Abstractions;
 using XiHan.Framework.MultiTenancy.Abstractions;
 using XiHan.Framework.Persistence.Abstractions;
 using XiHan.Framework.Primitives;
@@ -25,6 +27,8 @@ using XiHan.Framework.Primitives.Manifests;
 using XiHan.Framework.Scheduling.Abstractions;
 using XiHan.Framework.Scheduling.Abstractions.Jobs;
 using XiHan.Framework.Security.Abstractions;
+
+[assembly: AppPackage("Tenancy", AppPackageRanks.Tenancy)]
 
 namespace XiHan.BasicApp.Tenancy;
 
@@ -70,6 +74,10 @@ public sealed class TenancyFeature : IFeature
     {
         ArgumentNullException.ThrowIfNull(context);
         context.Services.AddMessageCatalog(TenancyMessages.Catalog);
+
+        // 公开事件（Contracts 的 PublicEvents）：随租户写入进发件箱，主体是租户 ID；登记后 Webhook 订阅才列出，显示名在本包的消息目录
+        context.Services.AddDomainEvent(Topics.TenancyTenantCreated, Topics.TenancyTenantCreated, PublicEventsJsonContext.Default.TenantCreated, static e => e.TenantId);
+        context.Services.AddPublicEvent(Topics.TenancyTenantCreated);
         context.Services.AddGeneratedRepositories();
         context.Services.AddScoped<TenantService>();
         context.Services.AddScoped<TenantDomains>();
@@ -81,6 +89,7 @@ public sealed class TenancyFeature : IFeature
         context.Services.AddScoped<ITenantQuota>(static sp => sp.GetRequiredService<TenantQuotas>());
         context.Services.AddSingleton<EditionGate>();
         context.Services.AddSingleton<IEditionGate>(static sp => sp.GetRequiredService<EditionGate>());
+        context.Services.AddScoped<IPermissionReferences, EditionPermissionReferences>();
         context.Services.AddSeeder<EditionSeeder>();
         context.Services.AddSeeder<DemoTenantSeeder>();
         context.Services.AddJob<TenantExpiryJob>(new JobName(TenantExpiryJob.Name), TenantExpiryJob.Schedule);
@@ -88,7 +97,7 @@ public sealed class TenancyFeature : IFeature
         // 字段安全：实体由响应类型生成，读、建、改的规则由 Access 的中间件统一套用
         TenancyFieldSecurity.Register(context.Services);
         // 缓存管理只开放登记过的命名空间；套餐门控的缓存，属授权数据，只许删、不许改写
-        context.Services.AddCacheNamespace("tenancy", editable: false);
+        context.Services.AddCacheNamespace("tenancy", CacheValueAccess.ReadOnly);
         context.Services.AddPageCatalog("tenancy", TenancyPages.All);
         foreach (var permission in TenancyPermissions.All)
         {

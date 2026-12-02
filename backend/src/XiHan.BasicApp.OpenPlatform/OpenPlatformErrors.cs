@@ -185,6 +185,14 @@ public static class OpenPlatformErrors
     public const string AuthorizeRequestInvalid = "OPENPLATFORM_VALIDATION_014";
 
     /// <summary>
+    /// 开放接口凭证的缺省额度参数写错了
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>key</c>
+    /// </remarks>
+    public const string ApiRateLimitConfigInvalid = "OPENPLATFORM_VALIDATION_015";
+
+    /// <summary>
     /// 不支持的筛选或排序
     /// </summary>
     /// <remarks>
@@ -215,4 +223,81 @@ public static class OpenPlatformErrors
     /// 参数 <c>keyId</c>
     /// </remarks>
     public const string SigningKeyInUse = "OPENPLATFORM_CONFLICT_005";
+
+    /// <summary>
+    /// 入站报文不存在（或已过保留期删掉）
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>id</c>（只进详情，文案不带）
+    /// </remarks>
+    public const string InboundWebhookNotFound = "OPENPLATFORM_NOTFOUND_004";
+
+    /// <summary>
+    /// 保留天数的参数值不合法
+    /// </summary>
+    /// <remarks>
+    /// 入站报文与 Webhook 投递记录的保留天数都须是 1 到 3650 的整数，文案按参数区分。参数 <c>value</c>
+    /// </remarks>
+    public const string RetentionInvalid = "OPENPLATFORM_VALIDATION_016";
+
+    /// <summary>
+    /// Webhook 推送地址不对
+    /// </summary>
+    /// <remarks>
+    /// 须是 http / https 的绝对地址、不带用户信息与片段，最长 2000 个字符。参数 <c>value</c>
+    /// </remarks>
+    public const string WebhookUrlInvalid = "OPENPLATFORM_VALIDATION_017";
+
+    /// <summary>
+    /// Webhook 推送地址落在出站策略不允许的网段
+    /// </summary>
+    /// <remarks>
+    /// 回环、内网、云元数据等地址，除非在出站策略里放行。参数 <c>host</c>
+    /// </remarks>
+    public const string WebhookAddressDenied = "OPENPLATFORM_VALIDATION_018";
+
+    /// <summary>
+    /// 不是可订阅的事件类型
+    /// </summary>
+    /// <remarks>
+    /// 须是 Contracts 公开事件的主题，订阅至少选一个。参数 <c>value</c>
+    /// </remarks>
+    public const string WebhookEventTypeUnsupported = "OPENPLATFORM_VALIDATION_019";
+
+    /// <summary>
+    /// Webhook 订阅指定的所属账号不可用
+    /// </summary>
+    /// <remarks>
+    /// 管理员指定的所属账号须是本侧在用的账号：别的侧的、停用的、删除的都不行。参数 <c>id</c>（只进详情，文案不带）
+    /// </remarks>
+    public const string WebhookOwnerInvalid = "OPENPLATFORM_VALIDATION_020";
+
+    /// <summary>
+    /// Webhook 订阅不存在
+    /// </summary>
+    /// <remarks>
+    /// 别的侧的、个人中心里别人的也是。参数 <c>id</c>（只进详情，文案不带）
+    /// </remarks>
+    public const string WebhookSubscriptionNotFound = "OPENPLATFORM_NOTFOUND_005";
+
+    /// <summary>
+    /// Webhook 投递不存在
+    /// </summary>
+    /// <remarks>
+    /// 别的侧的也是。参数 <c>id</c>（只进详情，文案不带）
+    /// </remarks>
+    public const string WebhookDeliveryNotFound = "OPENPLATFORM_NOTFOUND_006";
+
+    /// <summary>
+    /// 投递还在等待，不能重推
+    /// </summary>
+    public const string WebhookDeliveryPending = "OPENPLATFORM_CONFLICT_006";
+
+    /// <summary>
+    /// 订阅没有启用，不能重推
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>name</c>
+    /// </remarks>
+    public const string WebhookSubscriptionNotEnabled = "OPENPLATFORM_CONFLICT_007";
 }

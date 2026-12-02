@@ -14,9 +14,10 @@ import type { SelectOption } from '~/types'
 import { XhAlertContent, XhAlertDescription, XhAlertIndicator, XhAlertRoot, XhButton, XhButtonIndicator, XhButtonLabel, XhClipboardControl, XhClipboardCopyTrigger, XhClipboardIndicator, XhClipboardInput, XhClipboardLabel, XhClipboardRoot, XhDescriptionsItem, XhDescriptionsLabel, XhDescriptionsRoot, XhDescriptionsValue, XhDialogBody, XhDialogCloseTrigger, XhDialogContent, XhDialogFooter, XhDialogHeader, XhDialogRoot, XhDialogTitle, XhDrawerBody, XhDrawerCloseTrigger, XhDrawerContent, XhDrawerFooter, XhDrawerHeader, XhDrawerRoot, XhDrawerTitle, XhFieldControl, XhFieldErrorText, XhFieldLabel, XhFieldRoot, XhFormRoot, XhSwitch, XhTabsContent, XhTabsIndicator, XhTabsList, XhTabsRoot, XhTabsTrigger, XhTagLabel, XhTagRoot } from '@xihan-ui/vue'
 import { computed, h, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import DataScopeDimensionFields from '@/modules/access/views/roles/components/DataScopeDimensionFields.vue'
 import DataScopeEditor from '@/modules/access/views/roles/components/DataScopeEditor.vue'
 import GrantConditionsDrawer from '@/modules/access/views/roles/components/GrantConditionsDrawer.vue'
-import { deleteConfirmText, Icon, renderRowActionMenu, renderTag, SchemaPage, XDataTable, XDatePicker, XEditModal, XFieldLabel, XGrantTransfer, XInput, XNumberInput, XPermissionTransfer, XSelect, XUserAvatar } from '~/components'
+import { deleteConfirmText, Icon, renderRowActionMenu, renderTag, schemaGuideTarget, SchemaPage, XDataTable, XDatePicker, XEditModal, XFieldLabel, XGrantTransfer, XInput, XNumberInput, XPermissionTransfer, XSelect, XUserAvatar } from '~/components'
 import { dialog, toast } from '~/composables'
 import { PLATFORM_TENANT_ID } from '~/constants'
 import { useAuthStore, useUserStore } from '~/stores'
@@ -470,6 +471,54 @@ const schema = computed<PageSchema>(() => ({
   rowKey: 'id',
   fields: fields.value,
   resource: resource as unknown as PageSchema['resource'],
+  // 页面引导：接在列表页通用的一章之后，讲本页的业务列与操作；目标不在（没有权限、列被隐藏、没有数据）的步骤自动去掉
+  guide: {
+    version: 1,
+    steps: [
+      {
+        id: 'create',
+        target: schemaGuideTarget.action('create'),
+        titleKey: 'identity.users.guide.create.title',
+        descriptionKey: 'identity.users.guide.create.description',
+        placement: 'bottom-start',
+      },
+      {
+        id: 'user_info',
+        target: schemaGuideTarget.cell('userName'),
+        titleKey: 'identity.users.guide.user_info.title',
+        descriptionKey: 'identity.users.guide.user_info.description',
+        placement: 'right',
+      },
+      {
+        id: 'status',
+        target: schemaGuideTarget.column('status'),
+        titleKey: 'identity.users.guide.status.title',
+        descriptionKey: 'identity.users.guide.status.description',
+        placement: 'bottom',
+      },
+      {
+        id: 'security',
+        target: schemaGuideTarget.column('security'),
+        titleKey: 'identity.users.guide.security.title',
+        descriptionKey: 'identity.users.guide.security.description',
+        placement: 'bottom',
+      },
+      {
+        id: 'roles',
+        target: schemaGuideTarget.column('roleNames'),
+        titleKey: 'identity.users.guide.roles.title',
+        descriptionKey: 'identity.users.guide.roles.description',
+        placement: 'bottom',
+      },
+      {
+        id: 'row_actions',
+        target: schemaGuideTarget.rowActions(),
+        titleKey: 'identity.users.guide.row_actions.title',
+        descriptionKey: 'identity.users.guide.row_actions.description',
+        placement: 'left',
+      },
+    ],
+  },
   actions: [
     {
       key: 'create',
@@ -686,7 +735,7 @@ function onAction(payload: SchemaActionPayload) {
       break
     case 'dataScope':
       if (row)
-        void dataScope.start(row)
+        void dataScope.start(row, auth.can('access.data-scope-dimensions.read'))
       break
     case 'lock':
     case 'unlock':
@@ -1291,7 +1340,7 @@ const membershipColumns = computed<XDataTableColumn<MembershipRow>[]>(() => [
     <XEditModal
       v-model:show="passwordReset.open.value"
       :title="resetTitle"
-      width="xl"
+      :width="480"
       :loading="passwordReset.submitting.value"
       :form-id="resetFormId"
       :save-text="t('identity.users.reset_confirm')"
@@ -1493,7 +1542,7 @@ const membershipColumns = computed<XDataTableColumn<MembershipRow>[]>(() => [
     </XhDialogRoot>
 
     <!-- 分配角色抽屉（穿梭框，挪好后一次提交） -->
-    <XhDrawerRoot v-model:open="roleAssign.open.value" side="right">
+    <XhDrawerRoot v-model:open="roleAssign.open.value" placement="right">
       <XhDrawerContent class="w-3xl">
         <XhDrawerHeader>
           <XhDrawerTitle>{{ t('identity.users.roles_title', { name: roleAssign.user.value ? displayNameOf(roleAssign.user.value) : '' }) }}</XhDrawerTitle>
@@ -1536,7 +1585,7 @@ const membershipColumns = computed<XDataTableColumn<MembershipRow>[]>(() => [
     </XhDrawerRoot>
 
     <!-- 所属部门抽屉（租户侧）：归属一览，加入与移出即时生效 -->
-    <XhDrawerRoot v-model:open="departments.open.value" side="right">
+    <XhDrawerRoot v-model:open="departments.open.value" placement="right">
       <XhDrawerContent class="w-3xl">
         <XhDrawerHeader>
           <XhDrawerTitle>{{ t('identity.users.departments_title', { name: departments.user.value ? displayNameOf(departments.user.value) : '' }) }}</XhDrawerTitle>
@@ -1586,7 +1635,7 @@ const membershipColumns = computed<XDataTableColumn<MembershipRow>[]>(() => [
     </XhDrawerRoot>
 
     <!-- 直接授权抽屉：授予与拒绝两个页签，用户上的拒绝压过一切授予 -->
-    <XhDrawerRoot v-model:open="grants.open.value" side="right">
+    <XhDrawerRoot v-model:open="grants.open.value" placement="right">
       <XhDrawerContent class="w-6xl">
         <XhDrawerHeader>
           <XhDrawerTitle>{{ t('identity.users.grants.title', { name: grants.user.value ? displayNameOf(grants.user.value) : '' }) }}</XhDrawerTitle>
@@ -1668,7 +1717,7 @@ const membershipColumns = computed<XDataTableColumn<MembershipRow>[]>(() => [
     </XhDrawerRoot>
 
     <!-- 成员数据范围抽屉（租户侧）：「跟随角色」即不覆盖 -->
-    <XhDrawerRoot v-model:open="dataScope.open.value" side="right">
+    <XhDrawerRoot v-model:open="dataScope.open.value" placement="right">
       <XhDrawerContent class="w-3xl">
         <XhDrawerHeader>
           <XhDrawerTitle>{{ t('identity.users.data_scope.title', { name: dataScope.user.value ? displayNameOf(dataScope.user.value) : '' }) }}</XhDrawerTitle>
@@ -1687,6 +1736,15 @@ const membershipColumns = computed<XDataTableColumn<MembershipRow>[]>(() => [
             </XhAlertContent>
           </XhAlertRoot>
           <DataScopeEditor v-model="dataScope.draft.value" :department-tree="dataScope.tree.value" allow-inherit :readonly="!canEditDataScope || dataScope.loading.value" />
+          <DataScopeDimensionFields
+            v-if="dataScope.draft.value.dataScope !== null"
+            :dimensions="dataScope.dimensions.dimensions.value"
+            :values="dataScope.dimensions.values.value"
+            :options="dataScope.dimensions.options.value"
+            :readonly="!canEditDataScope || dataScope.loading.value"
+            @update="dataScope.dimensions.set"
+            @search="(dimension, keyword) => void dataScope.dimensions.search(dimension, keyword)"
+          />
         </XhDrawerBody>
         <XhDrawerFooter>
           <XhButton variant="subtle" @click="dataScope.open.value = false">

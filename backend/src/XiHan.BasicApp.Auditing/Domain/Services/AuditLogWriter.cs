@@ -292,10 +292,11 @@ public sealed partial class AuditLogWriter : IDisposable
             _ when type == typeof(SysPermissionChangeLog) => await AddAsync<SysPermissionChangeLog>(services, records).ConfigureAwait(false),
             _ when type == typeof(SysConditionHit) => await AddAsync<SysConditionHit>(services, records).ConfigureAwait(false),
             _ when type == typeof(SysOpenApiLog) => await AddAsync<SysOpenApiLog>(services, records).ConfigureAwait(false),
+            _ when type == typeof(SysOutboundCallLog) => await AddAsync<SysOutboundCallLog>(services, records).ConfigureAwait(false),
             _ => throw new InvalidOperationException($"'{type.FullName}' is not an audit log entity."),
         };
 
-    private static Task<IReadOnlyList<Result>> AddAsync<TEntity>(IServiceProvider services, IReadOnlyList<AuditLogRecord> records)
+    private static ValueTask<IReadOnlyList<Result>> AddAsync<TEntity>(IServiceProvider services, IReadOnlyList<AuditLogRecord> records)
         where TEntity : AuditLogRecord
         => services.GetRequiredService<IRepository<TEntity, Guid>>().AddRangeAsync(records.Cast<TEntity>().ToList(), CancellationToken.None);
 

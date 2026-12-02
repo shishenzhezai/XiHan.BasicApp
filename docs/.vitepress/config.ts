@@ -92,6 +92,7 @@ const backendSidebar: DefaultTheme.SidebarItem[] = [
       ["开放平台", "open-api"],
       ["代码生成", "code-generation"],
       ["AI 能力", "ai"],
+      ["插件", "plugins"],
       ["工作台", "workbench"],
     ]),
   },
@@ -114,6 +115,7 @@ const frontendSidebar: DefaultTheme.SidebarItem[] = [
       ["实时通信", "realtime"],
       ["灵动岛", "dynamic-island"],
       ["新版欢迎页", "welcome"],
+      ["页面引导", "guide"],
       ["常用组件", "components"],
     ]),
   },
@@ -187,6 +189,7 @@ const nav: DefaultTheme.NavItem[] = [
     text: `v${version}`,
     items: [
       { text: "更新日志", link: "/changelog" },
+      { text: "旧版文档", link: "https://github.com/XiHanFun/XiHan.BasicApp/tree/release/v5/docs" },
     ],
   },
 ];

@@ -1,10 +1,12 @@
 // Copyright (c) 2021-Present XiHanFun and contributors.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using XiHan.BasicApp.Architecture.Tests.Model;
 using XiHan.BasicApp.Contracts;
+using XiHan.BasicApp.Contracts.Events;
 using XiHan.Framework.Kernel.Hosting;
 using XiHan.Framework.Localization.Abstractions.Locales;
 using XiHan.Framework.Primitives;
@@ -15,7 +17,7 @@ namespace XiHan.BasicApp.Architecture.Tests;
 /// 检查包的目录名、区域文件、错误码与清单
 /// </summary>
 /// <remarks>
-/// 方案 5.3：目录名在白名单内；10 个区域文件键集一致且与消息键常量一一对应；错误码带包前缀、包内不重复；清单 ID、包名与版本按附录 B
+/// 方案 5.3：目录名在白名单内；10 个区域文件键集一致且与消息键常量一一对应；错误码带包前缀、包内不重复，与框架同领域段的从 101 起编；清单 ID、包名与版本按附录 B；公开事件的显示名键在发出它的包的消息目录里
 /// </remarks>
 public sealed class PackageStructureTests
 {
@@ -44,9 +46,7 @@ public sealed class PackageStructureTests
         foreach (var (package, path) in Packages.Projects)
         {
             var localization = Path.Combine(Path.GetDirectoryName(path)!, "Localization");
-            var messagesType = Packages.Assemblies
-                .Select(a => a.GetType($"{Packages.Prefix}{package}.{package}Messages"))
-                .FirstOrDefault(static t => t is not null);
+            var messagesType = Packages.TypeOf(package, "Messages");
             if (!Directory.Exists(localization))
             {
                 Assert.True(messagesType is null, $"{package}: {package}Messages exists but Localization/ is missing");
@@ -62,12 +62,15 @@ public sealed class PackageStructureTests
                 .ToList();
 
             // 消息键常量之外，生成器按约定读的键（ADR-0052）：每个操作的 .title、本包的分组、本包每个权限的显示名与说明（permissions.list 也按区域取），以及本包登记的资源标签（每个资源恰好一个包登记，见下一个测试）
+            // 资源标签也是权限目录的资源显示名，只给普通端点用的权限码（没有操作）也要登记它的资源
             var operations = OperationContractTests.Operations().Where(o => string.Equals(o.Package, package, StringComparison.Ordinal)).Select(static o => o.Attribute.Id).ToList();
             var group = package.ToLowerInvariant();
             var conventional = operations.Select(static id => KeyOf(id) + ".title")
                 .Concat(operations.Count == 0 ? [] : [$"openapi.groups.{group}.name", $"openapi.groups.{group}.description"])
                 .Concat(PermissionCatalog.Of(package).SelectMany(static p => new[] { $"permissions.{KeyOf(p.Code)}.name", $"permissions.{KeyOf(p.Code)}.description" }));
-            var resources = operations.Select(static id => KeyOf(id[..id.LastIndexOf('.')])).ToHashSet(StringComparer.Ordinal);
+            var resources = operations.Select(static id => KeyOf(id[..id.LastIndexOf('.')]))
+                .Concat(PermissionCatalog.Of(package).Select(static p => KeyOf(p.Resource)))
+                .ToHashSet(StringComparer.Ordinal);
             foreach (var locale in files)
             {
                 using var document = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(localization, locale + ".json")));
@@ -85,6 +88,33 @@ public sealed class PackageStructureTests
                 {
                     Assert.True(MessageTemplate.IsValidKey(key), $"{package}/{locale}: '{key}' is not a valid message key");
                 }
+            }
+        }
+    }
+
+    [Fact]
+    public void PublicEventNames_AreMessagesOfThePackageThatRegistersThem()
+    {
+        // 公开事件列在 Contracts，由发出它的包登记；显示名的键是那个包的消息常量、10 个区域文件都有，否则界面按区域取不到名字
+        foreach (var item in PublicEvents.All)
+        {
+            var package = Packages.Projects.Keys.SingleOrDefault(p => string.Equals(p, item.Package, StringComparison.OrdinalIgnoreCase));
+            Assert.True(package is not null, $"public event '{item.Topic}': package '{item.Package}' does not exist");
+            var messagesType = Packages.TypeOf(package, "Messages");
+            Assert.True(messagesType is not null, $"public event '{item.Topic}': {package}Messages does not exist");
+            var constants = messagesType.GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(static f => f.IsLiteral && f.FieldType == typeof(string))
+                .Select(static f => (string)f.GetRawConstantValue()!)
+                .ToHashSet(StringComparer.Ordinal);
+            Assert.True(constants.Contains(item.NameKey), $"public event '{item.Topic}': name key '{item.NameKey}' is not a {package}Messages constant");
+
+            var localization = Path.Combine(Path.GetDirectoryName(Packages.Projects[package])!, "Localization");
+            foreach (var locale in SupportedLocales.All)
+            {
+                using var document = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(localization, locale + ".json")));
+                Assert.True(
+                    document.RootElement.TryGetProperty(item.NameKey, out var name) && name.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(name.GetString()),
+                    $"public event '{item.Topic}': {package}/Localization/{locale}.json has no name for '{item.NameKey}'");
             }
         }
     }
@@ -115,6 +145,12 @@ public sealed class PackageStructureTests
         {
             Assert.True(owners.TryGetValue(resource, out var list) && list.Count == 1, $"resource '{resource}': tag registered by {(list is null ? "no package" : string.Join(", ", list))}, expected exactly one");
         }
+
+        // 权限目录的资源显示名也取这个标签（permissions.list 的 resourceName），每个权限码的资源段都得有
+        foreach (var permission in Packages.Projects.Keys.SelectMany(PermissionCatalog.Of))
+        {
+            Assert.True(owners.ContainsKey(KeyOf(permission.Resource)), $"permission '{permission.Code}': resource '{permission.Resource}' has no tag");
+        }
     }
 
     [Fact]
@@ -123,7 +159,7 @@ public sealed class PackageStructureTests
         foreach (var assembly in Packages.Assemblies)
         {
             var package = Packages.ShortName(assembly.GetName().Name!);
-            var errorsType = assembly.GetType($"{Packages.Prefix}{package}.{package}Errors");
+            var errorsType = Packages.TypeOf(package, "Errors");
             if (errorsType is null)
             {
                 continue;
@@ -146,7 +182,7 @@ public sealed class PackageStructureTests
         foreach (var assembly in Packages.Assemblies)
         {
             var package = Packages.ShortName(assembly.GetName().Name!);
-            var errorsType = assembly.GetType($"{Packages.Prefix}{package}.{package}Errors");
+            var errorsType = Packages.TypeOf(package, "Errors");
             if (errorsType is null)
             {
                 continue;
@@ -160,6 +196,77 @@ public sealed class PackageStructureTests
         }
 
         Assert.True(duplicates.Count == 0, $"error codes declared more than once:{Environment.NewLine}{string.Join(Environment.NewLine, duplicates)}");
+    }
+
+    [Fact]
+    public void ErrorCodes_SharingAFrameworkDomain_StartAt101()
+    {
+        // 框架占 001 段：与框架同一个领域段的包从 101 起编，前端按码就分得清是框架还是 BasicApp 报的
+        var framework = FrameworkErrorCodes();
+        var domains = framework.Select(ErrorCode.DomainOf).ToHashSet(StringComparer.Ordinal);
+        var violations = new List<string>();
+        foreach (var assembly in Packages.Assemblies)
+        {
+            var package = Packages.ShortName(assembly.GetName().Name!);
+            var errorsType = Packages.TypeOf(package, "Errors");
+            if (errorsType is null)
+            {
+                continue;
+            }
+
+            foreach (var field in errorsType.GetFields(BindingFlags.Public | BindingFlags.Static).Where(static f => f.IsLiteral && f.FieldType == typeof(string)))
+            {
+                var code = (string)field.GetRawConstantValue()!;
+                if (framework.Contains(code))
+                {
+                    violations.Add($"{package}Errors.{field.Name}: {code} is also a framework error code");
+                }
+                else if (domains.Contains(ErrorCode.DomainOf(code)) && int.Parse(code.AsSpan(code.Length - 3), CultureInfo.InvariantCulture) < 101)
+                {
+                    violations.Add($"{package}Errors.{field.Name}: {code} shares the framework domain and must be numbered from 101");
+                }
+            }
+        }
+
+        Assert.True(violations.Count == 0, $"error codes overlap the framework:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
+    }
+
+    /// <summary>
+    /// 框架各包的错误码
+    /// </summary>
+    /// <remarks>
+    /// 从能力包与宿主出发，按引用找到用到的全部框架程序集，收集各个 <c>*Errors</c> 类（含内部类）里的错误码常量
+    /// </remarks>
+    private static HashSet<string> FrameworkErrorCodes()
+    {
+        var codes = new HashSet<string>(StringComparer.Ordinal);
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Queue<AssemblyName>(Packages.Assemblies.SelectMany(static a => a.GetReferencedAssemblies()));
+        while (pending.TryDequeue(out var name))
+        {
+            if (name.Name is not { } simple || !simple.StartsWith("XiHan.Framework.", StringComparison.Ordinal) || !visited.Add(simple))
+            {
+                continue;
+            }
+
+            var assembly = Assembly.Load(name);
+            foreach (var reference in assembly.GetReferencedAssemblies())
+            {
+                pending.Enqueue(reference);
+            }
+
+            foreach (var type in assembly.GetTypes().Where(static t => t.IsAbstract && t.IsSealed && t.Name.EndsWith("Errors", StringComparison.Ordinal)))
+            {
+                codes.UnionWith(type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
+                    .Where(static f => f.IsLiteral && f.FieldType == typeof(string))
+                    .Select(static f => (string)f.GetRawConstantValue()!)
+                    .Where(ErrorCode.IsValid));
+            }
+        }
+
+        // 一个都没收到说明找法失效了，不能当作没有重号
+        Assert.Contains(codes, static c => ErrorCode.DomainOf(c) == "KERNEL");
+        return codes;
     }
 
     [Fact]

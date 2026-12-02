@@ -645,7 +645,7 @@ async function exportUnread() {
 <template>
   <SchemaPage ref="schemaPageRef" :schema="schema" @action="onAction">
     <!-- 新建 / 编辑 -->
-    <XEditModal v-model:show="modalVisible" :title="modalTitle" :loading="submitting" :form-id="editFormId" width="4xl">
+    <XEditModal v-model:show="modalVisible" :title="modalTitle" :loading="submitting" :form-id="editFormId" :width="760">
       <XhFormRoot :id="editFormId" class="xh-edit-form-grid" data-testid="notification-form" @submit="onSubmit">
         <XhFieldRoot class="xh-span-2" required>
           <XhFieldLabel>{{ t('notification.notifications.form_title') }}</XhFieldLabel>
@@ -784,7 +784,7 @@ async function exportUnread() {
     </XEditModal>
 
     <!-- 详情（抽屉） -->
-    <XhDrawerRoot v-model:open="detailVisible" side="right">
+    <XhDrawerRoot v-model:open="detailVisible" placement="right">
       <XhDrawerContent style="--xh-drawer-size: 35rem">
         <XhDrawerHeader>
           <XhDrawerTitle>{{ t('notification.notifications.detail_title') }}</XhDrawerTitle>
@@ -891,7 +891,7 @@ async function exportUnread() {
     </XhDrawerRoot>
 
     <!-- 运营数据（抽屉） -->
-    <XhDrawerRoot v-model:open="statsVisible" side="right">
+    <XhDrawerRoot v-model:open="statsVisible" placement="right">
       <XhDrawerContent style="--xh-drawer-size: 45rem">
         <XhDrawerHeader>
           <XhDrawerTitle>{{ statsTitle }}</XhDrawerTitle>

@@ -77,6 +77,7 @@ export default {
         diff: 'Datenänderung',
         permission_change: 'Berechtigungsänderung',
         condition_hit: 'Bedingungstreffer',
+        outbound: 'Ausgehend',
       },
       statuses: {
         success: 'Erfolgreich',
@@ -136,6 +137,8 @@ export default {
         two_factor_disable: 'Zwei-Faktor ausschalten',
         two_factor_reset: 'Zwei-Faktor zurücksetzen',
         role_activation: 'Rollenaktivierung',
+        recovery_codes_generate: 'Wiederherstellungscodes erzeugen',
+        step_up: 'Erneute Bestätigung',
       },
       account_tenant: 'Mandant des Kontos',
       impersonator: 'Übernehmender Benutzer',
@@ -238,6 +241,7 @@ export default {
         log_only: 'Nur protokollieren',
         deny: 'Ablehnen',
         allow: 'Zulassen',
+        rate_limit: 'Drosseln',
       },
       phase: 'Phase',
       phases: {
@@ -269,6 +273,18 @@ export default {
       response_size: 'Antwortgröße',
       request_body: 'Anfragetext',
       response_body: 'Antworttext',
+    },
+    outbound_call_logs: {
+      title: 'Ausgehende Aufrufprotokolle',
+      detail_title: 'Details des ausgehenden Aufrufs',
+      keyword_placeholder: 'Adresse, Host, Client oder Geschäftsschlüssel suchen',
+      client: 'Client',
+      host: 'Host',
+      url: 'URL',
+      business_key: 'Geschäftsschlüssel',
+      error: 'Fehler',
+      request_body: 'Anfrageinhalt',
+      response_body: 'Antwortinhalt',
     },
   },
 }

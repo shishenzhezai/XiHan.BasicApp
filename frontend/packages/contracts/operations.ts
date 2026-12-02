@@ -35,6 +35,9 @@ export const routes = {
   'ai-providers.set-status': { method: 'POST', template: '/api/ai-providers/{id}:set-status', path: ['id'], query: [], success: 200 },
   'ai-providers.test': { method: 'POST', template: '/api/ai-providers/{id}:test', path: ['id'], query: [], success: 200 },
   'ai-providers.update': { method: 'PUT', template: '/api/ai-providers/{id}', path: ['id'], query: [], success: 200 },
+  'api-credentials.list': { method: 'POST', template: '/api/api-credentials:list', path: [], query: [], success: 200 },
+  'api-credentials.set-rate-limit': { method: 'POST', template: '/api/api-credentials:set-rate-limit', path: [], query: [], success: 200 },
+  'api-credentials.set-status': { method: 'POST', template: '/api/api-credentials:set-status', path: [], query: [], success: 200 },
   'approvals.get': { method: 'GET', template: '/api/approvals/{id}', path: ['id'], query: ['taskId'], success: 200 },
   'approvals.list-cc': { method: 'POST', template: '/api/approvals:list-cc', path: [], query: [], success: 200 },
   'approvals.list-done': { method: 'POST', template: '/api/approvals:list-done', path: [], query: [], success: 200 },
@@ -57,8 +60,11 @@ export const routes = {
   'auth.request-password-reset': { method: 'POST', template: '/api/auth:request-password-reset', path: [], query: [], success: 200 },
   'auth.reset-password': { method: 'POST', template: '/api/auth:reset-password', path: [], query: [], success: 200 },
   'auth.send-login-code': { method: 'POST', template: '/api/auth:send-login-code', path: [], query: [], success: 200 },
+  'auth.send-step-up-code': { method: 'POST', template: '/api/auth:send-step-up-code', path: [], query: [], success: 200 },
   'auth.send-two-factor-code': { method: 'POST', template: '/api/auth:send-two-factor-code', path: [], query: [], success: 200 },
   'auth.session-roles': { method: 'GET', template: '/api/auth:session-roles', path: [], query: [], success: 200 },
+  'auth.step-up': { method: 'POST', template: '/api/auth:step-up', path: [], query: [], success: 200 },
+  'auth.step-up-methods': { method: 'GET', template: '/api/auth:step-up-methods', path: [], query: [], success: 200 },
   'auth.switch-tenant': { method: 'POST', template: '/api/auth:switch-tenant', path: [], query: [], success: 200 },
   'auth.unlock': { method: 'POST', template: '/api/auth:unlock', path: [], query: [], success: 200 },
   'auth.verify-two-factor': { method: 'POST', template: '/api/auth:verify-two-factor', path: [], query: [], success: 200 },
@@ -170,6 +176,8 @@ export const routes = {
   'constraint-rules.list': { method: 'POST', template: '/api/constraint-rules:list', path: [], query: [], success: 200 },
   'constraint-rules.set-status': { method: 'POST', template: '/api/constraint-rules/{id}:set-status', path: ['id'], query: [], success: 200 },
   'constraint-rules.update': { method: 'PUT', template: '/api/constraint-rules/{id}', path: ['id'], query: [], success: 200 },
+  'data-scope-dimensions.list': { method: 'GET', template: '/api/data-scope-dimensions', path: [], query: [], success: 200 },
+  'data-scope-dimensions.options': { method: 'GET', template: '/api/data-scope-dimensions:options', path: [], query: ['dimension', 'keyword', 'keys'], success: 200 },
   'delegations.create': { method: 'POST', template: '/api/delegations', path: [], query: [], success: 201 },
   'delegations.delete': { method: 'DELETE', template: '/api/delegations', path: [], query: ['ids'], success: 200 },
   'delegations.list': { method: 'POST', template: '/api/delegations:list', path: [], query: [], success: 200 },
@@ -218,6 +226,16 @@ export const routes = {
   'export-tasks.get': { method: 'GET', template: '/api/export-tasks/{id}', path: ['id'], query: [], success: 200 },
   'export-tasks.list': { method: 'POST', template: '/api/export-tasks:list', path: [], query: [], success: 200 },
   'export-tasks.submit': { method: 'POST', template: '/api/export-tasks:submit', path: [], query: [], success: 200 },
+  'external-parties.attach-accounts': { method: 'POST', template: '/api/external-parties/{id}:attach-accounts', path: ['id'], query: [], success: 200 },
+  'external-parties.categories': { method: 'GET', template: '/api/external-parties:categories', path: [], query: [], success: 200 },
+  'external-parties.create': { method: 'POST', template: '/api/external-parties', path: [], query: [], success: 201 },
+  'external-parties.delete': { method: 'DELETE', template: '/api/external-parties', path: [], query: ['ids'], success: 200 },
+  'external-parties.detach-accounts': { method: 'POST', template: '/api/external-parties/{id}:detach-accounts', path: ['id'], query: [], success: 200 },
+  'external-parties.get': { method: 'GET', template: '/api/external-parties/{id}', path: ['id'], query: [], success: 200 },
+  'external-parties.list': { method: 'POST', template: '/api/external-parties:list', path: [], query: [], success: 200 },
+  'external-parties.set-master': { method: 'POST', template: '/api/external-parties/{id}:set-master', path: ['id'], query: [], success: 200 },
+  'external-parties.set-status': { method: 'POST', template: '/api/external-parties:set-status', path: [], query: [], success: 200 },
+  'external-parties.update': { method: 'PUT', template: '/api/external-parties/{id}', path: ['id'], query: [], success: 200 },
   'field-security.create': { method: 'POST', template: '/api/field-security', path: [], query: [], success: 201 },
   'field-security.delete': { method: 'DELETE', template: '/api/field-security', path: [], query: ['ids'], success: 200 },
   'field-security.entities': { method: 'GET', template: '/api/field-security:entities', path: [], query: [], success: 200 },
@@ -246,6 +264,11 @@ export const routes = {
   'impersonation.stop': { method: 'POST', template: '/api/impersonation:stop', path: [], query: [], success: 200 },
   'import-histories.create': { method: 'POST', template: '/api/import-histories', path: [], query: [], success: 201 },
   'import-histories.recent': { method: 'GET', template: '/api/import-histories:recent', path: [], query: ['pageCode', 'count'], success: 200 },
+  'import-tasks.get': { method: 'GET', template: '/api/import-tasks/{id}', path: ['id'], query: [], success: 200 },
+  'import-tasks.submit': { method: 'POST', template: '/api/import-tasks:submit', path: [], query: [], success: 200 },
+  'inbound-webhooks.get': { method: 'GET', template: '/api/inbound-webhooks/{id}', path: ['id'], query: [], success: 200 },
+  'inbound-webhooks.list': { method: 'POST', template: '/api/inbound-webhooks:list', path: [], query: [], success: 200 },
+  'inbound-webhooks.replay': { method: 'POST', template: '/api/inbound-webhooks:replay', path: [], query: [], success: 200 },
   'inbox.banners': { method: 'GET', template: '/api/inbox:banners', path: [], query: [], success: 200 },
   'inbox.confirm': { method: 'POST', template: '/api/inbox/{id}:confirm', path: ['id'], query: [], success: 200 },
   'inbox.delete': { method: 'DELETE', template: '/api/inbox', path: [], query: ['ids'], success: 200 },
@@ -316,6 +339,13 @@ export const routes = {
   'my-passkeys.delete': { method: 'DELETE', template: '/api/my-passkeys', path: [], query: ['ids'], success: 200 },
   'my-passkeys.list': { method: 'GET', template: '/api/my-passkeys', path: [], query: [], success: 200 },
   'my-passkeys.update': { method: 'PUT', template: '/api/my-passkeys/{id}', path: ['id'], query: [], success: 200 },
+  'my-webhook-subscriptions.create': { method: 'POST', template: '/api/my-webhook-subscriptions', path: [], query: [], success: 201 },
+  'my-webhook-subscriptions.delete': { method: 'DELETE', template: '/api/my-webhook-subscriptions', path: [], query: ['ids'], success: 200 },
+  'my-webhook-subscriptions.get': { method: 'GET', template: '/api/my-webhook-subscriptions/{id}', path: ['id'], query: [], success: 200 },
+  'my-webhook-subscriptions.list': { method: 'GET', template: '/api/my-webhook-subscriptions', path: [], query: [], success: 200 },
+  'my-webhook-subscriptions.reset-secret': { method: 'POST', template: '/api/my-webhook-subscriptions/{id}:reset-secret', path: ['id'], query: [], success: 200 },
+  'my-webhook-subscriptions.set-status': { method: 'POST', template: '/api/my-webhook-subscriptions/{id}:set-status', path: ['id'], query: [], success: 200 },
+  'my-webhook-subscriptions.update': { method: 'PUT', template: '/api/my-webhook-subscriptions/{id}', path: ['id'], query: [], success: 200 },
   'notifications.create': { method: 'POST', template: '/api/notifications', path: [], query: [], success: 201 },
   'notifications.delete': { method: 'DELETE', template: '/api/notifications', path: [], query: ['ids'], success: 200 },
   'notifications.get': { method: 'GET', template: '/api/notifications/{id}', path: ['id'], query: [], success: 200 },
@@ -354,6 +384,8 @@ export const routes = {
   'open.ping': { method: 'GET', template: '/api/open:ping', path: [], query: [], success: 200 },
   'operation-logs.get': { method: 'GET', template: '/api/operation-logs/{id}', path: ['id'], query: [], success: 200 },
   'operation-logs.list': { method: 'POST', template: '/api/operation-logs:list', path: [], query: [], success: 200 },
+  'outbound-call-logs.get': { method: 'GET', template: '/api/outbound-call-logs/{id}', path: ['id'], query: [], success: 200 },
+  'outbound-call-logs.list': { method: 'POST', template: '/api/outbound-call-logs:list', path: [], query: [], success: 200 },
   'permission-change-logs.get': { method: 'GET', template: '/api/permission-change-logs/{id}', path: ['id'], query: [], success: 200 },
   'permission-change-logs.list': { method: 'POST', template: '/api/permission-change-logs:list', path: [], query: [], success: 200 },
   'permission-conditions.attributes': { method: 'GET', template: '/api/permission-conditions:attributes', path: [], query: [], success: 200 },
@@ -372,6 +404,21 @@ export const routes = {
   'permission-requests.update': { method: 'PUT', template: '/api/permission-requests/{id}', path: ['id'], query: [], success: 200 },
   'permission-requests.withdraw': { method: 'POST', template: '/api/permission-requests:withdraw', path: [], query: [], success: 200 },
   'permissions.list': { method: 'GET', template: '/api/permissions', path: [], query: ['side'], success: 200 },
+  'plugin-approvals.start': { method: 'POST', template: '/api/plugin-approvals:start', path: [], query: [], success: 200 },
+  'plugin-approvals.withdraw': { method: 'POST', template: '/api/plugin-approvals:withdraw', path: [], query: [], success: 200 },
+  'plugin-views.list': { method: 'GET', template: '/api/plugin-views', path: [], query: [], success: 200 },
+  'plugins.delete': { method: 'DELETE', template: '/api/plugins', path: [], query: ['ids'], success: 200 },
+  'plugins.delete-preview': { method: 'GET', template: '/api/plugins/{id}:delete-preview', path: ['id'], query: [], success: 200 },
+  'plugins.disable': { method: 'POST', template: '/api/plugins:disable', path: [], query: [], success: 200 },
+  'plugins.enable': { method: 'POST', template: '/api/plugins:enable', path: [], query: [], success: 200 },
+  'plugins.get': { method: 'GET', template: '/api/plugins/{id}', path: ['id'], query: [], success: 200 },
+  'plugins.grant': { method: 'POST', template: '/api/plugins/{id}:grant', path: ['id'], query: [], success: 200 },
+  'plugins.inspect': { method: 'GET', template: '/api/plugins:inspect', path: [], query: ['fileId', 'pluginId'], success: 200 },
+  'plugins.install': { method: 'POST', template: '/api/plugins:install', path: [], query: [], success: 200 },
+  'plugins.list': { method: 'POST', template: '/api/plugins:list', path: [], query: [], success: 200 },
+  'plugins.rollback': { method: 'POST', template: '/api/plugins/{id}:rollback', path: ['id'], query: [], success: 200 },
+  'plugins.status': { method: 'GET', template: '/api/plugins/{id}:status', path: ['id'], query: [], success: 200 },
+  'plugins.upgrade': { method: 'POST', template: '/api/plugins/{id}:upgrade', path: ['id'], query: [], success: 200 },
   'policies.attributes': { method: 'GET', template: '/api/policies:attributes', path: [], query: [], success: 200 },
   'policies.create': { method: 'POST', template: '/api/policies', path: [], query: [], success: 201 },
   'policies.delete': { method: 'DELETE', template: '/api/policies', path: [], query: ['ids'], success: 200 },
@@ -404,6 +451,7 @@ export const routes = {
   'profile.disable-two-factor': { method: 'POST', template: '/api/profile:disable-two-factor', path: [], query: [], success: 200 },
   'profile.enable-two-factor': { method: 'POST', template: '/api/profile:enable-two-factor', path: [], query: [], success: 200 },
   'profile.external-logins': { method: 'GET', template: '/api/profile:external-logins', path: [], query: [], success: 200 },
+  'profile.generate-recovery-codes': { method: 'POST', template: '/api/profile:generate-recovery-codes', path: [], query: [], success: 200 },
   'profile.get': { method: 'GET', template: '/api/profile', path: [], query: [], success: 200 },
   'profile.link-external': { method: 'POST', template: '/api/profile:link-external', path: [], query: [], success: 200 },
   'profile.notification-preference': { method: 'GET', template: '/api/profile:notification-preference', path: [], query: [], success: 200 },
@@ -455,6 +503,11 @@ export const routes = {
   'sms.get': { method: 'GET', template: '/api/sms/{id}', path: ['id'], query: [], success: 200 },
   'sms.list': { method: 'POST', template: '/api/sms:list', path: [], query: [], success: 200 },
   'sms.resend': { method: 'POST', template: '/api/sms:resend', path: [], query: [], success: 200 },
+  'step-up-rules.create': { method: 'POST', template: '/api/step-up-rules', path: [], query: [], success: 201 },
+  'step-up-rules.delete': { method: 'DELETE', template: '/api/step-up-rules', path: [], query: ['ids'], success: 200 },
+  'step-up-rules.list': { method: 'POST', template: '/api/step-up-rules:list', path: [], query: [], success: 200 },
+  'step-up-rules.operations': { method: 'GET', template: '/api/step-up-rules:operations', path: [], query: [], success: 200 },
+  'step-up-rules.update': { method: 'PUT', template: '/api/step-up-rules/{id}', path: ['id'], query: [], success: 200 },
   'storage-configs.create': { method: 'POST', template: '/api/storage-configs', path: [], query: [], success: 201 },
   'storage-configs.delete': { method: 'DELETE', template: '/api/storage-configs', path: [], query: ['ids'], success: 200 },
   'storage-configs.get': { method: 'GET', template: '/api/storage-configs/{id}', path: ['id'], query: [], success: 200 },
@@ -472,6 +525,12 @@ export const routes = {
   'telegram-bots.get': { method: 'GET', template: '/api/telegram-bots/{id}', path: ['id'], query: [], success: 200 },
   'telegram-bots.list': { method: 'POST', template: '/api/telegram-bots:list', path: [], query: [], success: 200 },
   'telegram-bots.update': { method: 'PUT', template: '/api/telegram-bots/{id}', path: ['id'], query: [], success: 200 },
+  'telegram-chat-bindings.confirm': { method: 'POST', template: '/api/telegram-chat-bindings:confirm', path: [], query: [], success: 200 },
+  'telegram-chat-bindings.create': { method: 'POST', template: '/api/telegram-chat-bindings', path: [], query: [], success: 201 },
+  'telegram-chat-bindings.delete': { method: 'DELETE', template: '/api/telegram-chat-bindings', path: [], query: ['ids'], success: 200 },
+  'telegram-chat-bindings.list': { method: 'POST', template: '/api/telegram-chat-bindings:list', path: [], query: [], success: 200 },
+  'telegram-chat-bindings.options': { method: 'GET', template: '/api/telegram-chat-bindings:options', path: [], query: [], success: 200 },
+  'telegram-chat-bindings.owners': { method: 'GET', template: '/api/telegram-chat-bindings:owners', path: [], query: ['ownerKind', 'keyword', 'keys'], success: 200 },
   'tenant-members.create': { method: 'POST', template: '/api/tenant-members', path: [], query: [], success: 201 },
   'tenant-members.delete': { method: 'DELETE', template: '/api/tenant-members', path: [], query: ['ids'], success: 200 },
   'tenant-members.list': { method: 'GET', template: '/api/tenant-members', path: [], query: ['tenantId'], success: 200 },
@@ -518,6 +577,17 @@ export const routes = {
   'versions.plan': { method: 'GET', template: '/api/versions/{id}:plan', path: ['id'], query: [], success: 200 },
   'versions.release-lock': { method: 'POST', template: '/api/versions/{id}:release-lock', path: ['id'], query: [], success: 200 },
   'versions.upgrade': { method: 'POST', template: '/api/versions/{id}:upgrade', path: ['id'], query: [], success: 200 },
+  'webhook-deliveries.get': { method: 'GET', template: '/api/webhook-deliveries/{id}', path: ['id'], query: [], success: 200 },
+  'webhook-deliveries.list': { method: 'POST', template: '/api/webhook-deliveries:list', path: [], query: [], success: 200 },
+  'webhook-deliveries.redeliver': { method: 'POST', template: '/api/webhook-deliveries:redeliver', path: [], query: [], success: 200 },
+  'webhook-subscriptions.create': { method: 'POST', template: '/api/webhook-subscriptions', path: [], query: [], success: 201 },
+  'webhook-subscriptions.delete': { method: 'DELETE', template: '/api/webhook-subscriptions', path: [], query: ['ids'], success: 200 },
+  'webhook-subscriptions.event-types': { method: 'GET', template: '/api/webhook-subscriptions:event-types', path: [], query: [], success: 200 },
+  'webhook-subscriptions.get': { method: 'GET', template: '/api/webhook-subscriptions/{id}', path: ['id'], query: [], success: 200 },
+  'webhook-subscriptions.list': { method: 'POST', template: '/api/webhook-subscriptions:list', path: [], query: [], success: 200 },
+  'webhook-subscriptions.reset-secret': { method: 'POST', template: '/api/webhook-subscriptions/{id}:reset-secret', path: ['id'], query: [], success: 200 },
+  'webhook-subscriptions.set-status': { method: 'POST', template: '/api/webhook-subscriptions/{id}:set-status', path: ['id'], query: [], success: 200 },
+  'webhook-subscriptions.update': { method: 'PUT', template: '/api/webhook-subscriptions/{id}', path: ['id'], query: [], success: 200 },
   'workbench.widget-data': { method: 'GET', template: '/api/workbench:widget-data', path: [], query: ['key', 'days', 'offset'], success: 200 },
   'workbench.widgets': { method: 'GET', template: '/api/workbench:widgets', path: [], query: [], success: 200 },
   'workflow-assignees.departments': { method: 'GET', template: '/api/workflow-assignees:departments', path: [], query: [], success: 200 },
@@ -597,6 +667,13 @@ export const aiProviders = {
   update: (request: RequestOf<'ai-providers.update'>, options?: CallOptions) => invoke<RequestOf<'ai-providers.update'>, ResponseOf<'ai-providers.update'>>('ai-providers.update', routes['ai-providers.update'], request, options),
 }
 
+/** 资源 `api-credentials` 的操作 */
+export const apiCredentials = {
+  list: (request: RequestOf<'api-credentials.list'>, options?: CallOptions) => invoke<RequestOf<'api-credentials.list'>, ResponseOf<'api-credentials.list'>>('api-credentials.list', routes['api-credentials.list'], request, options),
+  setRateLimit: (request: RequestOf<'api-credentials.set-rate-limit'>, options?: CallOptions) => invoke<RequestOf<'api-credentials.set-rate-limit'>, ResponseOf<'api-credentials.set-rate-limit'>>('api-credentials.set-rate-limit', routes['api-credentials.set-rate-limit'], request, options),
+  setStatus: (request: RequestOf<'api-credentials.set-status'>, options?: CallOptions) => invoke<RequestOf<'api-credentials.set-status'>, ResponseOf<'api-credentials.set-status'>>('api-credentials.set-status', routes['api-credentials.set-status'], request, options),
+}
+
 /** 资源 `approvals` 的操作 */
 export const approvals = {
   get: (request: RequestOf<'approvals.get'>, options?: CallOptions) => invoke<RequestOf<'approvals.get'>, ResponseOf<'approvals.get'>>('approvals.get', routes['approvals.get'], request, options),
@@ -625,8 +702,11 @@ export const auth = {
   requestPasswordReset: (request: RequestOf<'auth.request-password-reset'>, options?: CallOptions) => invoke<RequestOf<'auth.request-password-reset'>, ResponseOf<'auth.request-password-reset'>>('auth.request-password-reset', routes['auth.request-password-reset'], request, options),
   resetPassword: (request: RequestOf<'auth.reset-password'>, options?: CallOptions) => invoke<RequestOf<'auth.reset-password'>, ResponseOf<'auth.reset-password'>>('auth.reset-password', routes['auth.reset-password'], request, options),
   sendLoginCode: (request: RequestOf<'auth.send-login-code'>, options?: CallOptions) => invoke<RequestOf<'auth.send-login-code'>, ResponseOf<'auth.send-login-code'>>('auth.send-login-code', routes['auth.send-login-code'], request, options),
+  sendStepUpCode: (request: RequestOf<'auth.send-step-up-code'>, options?: CallOptions) => invoke<RequestOf<'auth.send-step-up-code'>, ResponseOf<'auth.send-step-up-code'>>('auth.send-step-up-code', routes['auth.send-step-up-code'], request, options),
   sendTwoFactorCode: (request: RequestOf<'auth.send-two-factor-code'>, options?: CallOptions) => invoke<RequestOf<'auth.send-two-factor-code'>, ResponseOf<'auth.send-two-factor-code'>>('auth.send-two-factor-code', routes['auth.send-two-factor-code'], request, options),
   sessionRoles: (request: RequestOf<'auth.session-roles'>, options?: CallOptions) => invoke<RequestOf<'auth.session-roles'>, ResponseOf<'auth.session-roles'>>('auth.session-roles', routes['auth.session-roles'], request, options),
+  stepUp: (request: RequestOf<'auth.step-up'>, options?: CallOptions) => invoke<RequestOf<'auth.step-up'>, ResponseOf<'auth.step-up'>>('auth.step-up', routes['auth.step-up'], request, options),
+  stepUpMethods: (request: RequestOf<'auth.step-up-methods'>, options?: CallOptions) => invoke<RequestOf<'auth.step-up-methods'>, ResponseOf<'auth.step-up-methods'>>('auth.step-up-methods', routes['auth.step-up-methods'], request, options),
   switchTenant: (request: RequestOf<'auth.switch-tenant'>, options?: CallOptions) => invoke<RequestOf<'auth.switch-tenant'>, ResponseOf<'auth.switch-tenant'>>('auth.switch-tenant', routes['auth.switch-tenant'], request, options),
   unlock: (request: RequestOf<'auth.unlock'>, options?: CallOptions) => invoke<RequestOf<'auth.unlock'>, ResponseOf<'auth.unlock'>>('auth.unlock', routes['auth.unlock'], request, options),
   verifyTwoFactor: (request: RequestOf<'auth.verify-two-factor'>, options?: CallOptions) => invoke<RequestOf<'auth.verify-two-factor'>, ResponseOf<'auth.verify-two-factor'>>('auth.verify-two-factor', routes['auth.verify-two-factor'], request, options),
@@ -800,6 +880,12 @@ export const constraintRules = {
   update: (request: RequestOf<'constraint-rules.update'>, options?: CallOptions) => invoke<RequestOf<'constraint-rules.update'>, ResponseOf<'constraint-rules.update'>>('constraint-rules.update', routes['constraint-rules.update'], request, options),
 }
 
+/** 资源 `data-scope-dimensions` 的操作 */
+export const dataScopeDimensions = {
+  list: (request: RequestOf<'data-scope-dimensions.list'>, options?: CallOptions) => invoke<RequestOf<'data-scope-dimensions.list'>, ResponseOf<'data-scope-dimensions.list'>>('data-scope-dimensions.list', routes['data-scope-dimensions.list'], request, options),
+  options: (request: RequestOf<'data-scope-dimensions.options'>, options?: CallOptions) => invoke<RequestOf<'data-scope-dimensions.options'>, ResponseOf<'data-scope-dimensions.options'>>('data-scope-dimensions.options', routes['data-scope-dimensions.options'], request, options),
+}
+
 /** 资源 `delegations` 的操作 */
 export const delegations = {
   create: (request: RequestOf<'delegations.create'>, options?: CallOptions) => invoke<RequestOf<'delegations.create'>, ResponseOf<'delegations.create'>>('delegations.create', routes['delegations.create'], request, options),
@@ -888,6 +974,20 @@ export const exportTasks = {
   submit: (request: RequestOf<'export-tasks.submit'>, options?: CallOptions) => invoke<RequestOf<'export-tasks.submit'>, ResponseOf<'export-tasks.submit'>>('export-tasks.submit', routes['export-tasks.submit'], request, options),
 }
 
+/** 资源 `external-parties` 的操作 */
+export const externalParties = {
+  attachAccounts: (request: RequestOf<'external-parties.attach-accounts'>, options?: CallOptions) => invoke<RequestOf<'external-parties.attach-accounts'>, ResponseOf<'external-parties.attach-accounts'>>('external-parties.attach-accounts', routes['external-parties.attach-accounts'], request, options),
+  categories: (request: RequestOf<'external-parties.categories'>, options?: CallOptions) => invoke<RequestOf<'external-parties.categories'>, ResponseOf<'external-parties.categories'>>('external-parties.categories', routes['external-parties.categories'], request, options),
+  create: (request: RequestOf<'external-parties.create'>, options?: CallOptions) => invoke<RequestOf<'external-parties.create'>, ResponseOf<'external-parties.create'>>('external-parties.create', routes['external-parties.create'], request, options),
+  delete: (request: RequestOf<'external-parties.delete'>, options?: CallOptions) => invoke<RequestOf<'external-parties.delete'>, ResponseOf<'external-parties.delete'>>('external-parties.delete', routes['external-parties.delete'], request, options),
+  detachAccounts: (request: RequestOf<'external-parties.detach-accounts'>, options?: CallOptions) => invoke<RequestOf<'external-parties.detach-accounts'>, ResponseOf<'external-parties.detach-accounts'>>('external-parties.detach-accounts', routes['external-parties.detach-accounts'], request, options),
+  get: (request: RequestOf<'external-parties.get'>, options?: CallOptions) => invoke<RequestOf<'external-parties.get'>, ResponseOf<'external-parties.get'>>('external-parties.get', routes['external-parties.get'], request, options),
+  list: (request: RequestOf<'external-parties.list'>, options?: CallOptions) => invoke<RequestOf<'external-parties.list'>, ResponseOf<'external-parties.list'>>('external-parties.list', routes['external-parties.list'], request, options),
+  setMaster: (request: RequestOf<'external-parties.set-master'>, options?: CallOptions) => invoke<RequestOf<'external-parties.set-master'>, ResponseOf<'external-parties.set-master'>>('external-parties.set-master', routes['external-parties.set-master'], request, options),
+  setStatus: (request: RequestOf<'external-parties.set-status'>, options?: CallOptions) => invoke<RequestOf<'external-parties.set-status'>, ResponseOf<'external-parties.set-status'>>('external-parties.set-status', routes['external-parties.set-status'], request, options),
+  update: (request: RequestOf<'external-parties.update'>, options?: CallOptions) => invoke<RequestOf<'external-parties.update'>, ResponseOf<'external-parties.update'>>('external-parties.update', routes['external-parties.update'], request, options),
+}
+
 /** 资源 `field-security` 的操作 */
 export const fieldSecurity = {
   create: (request: RequestOf<'field-security.create'>, options?: CallOptions) => invoke<RequestOf<'field-security.create'>, ResponseOf<'field-security.create'>>('field-security.create', routes['field-security.create'], request, options),
@@ -930,6 +1030,19 @@ export const impersonation = {
 export const importHistories = {
   create: (request: RequestOf<'import-histories.create'>, options?: CallOptions) => invoke<RequestOf<'import-histories.create'>, ResponseOf<'import-histories.create'>>('import-histories.create', routes['import-histories.create'], request, options),
   recent: (request: RequestOf<'import-histories.recent'>, options?: CallOptions) => invoke<RequestOf<'import-histories.recent'>, ResponseOf<'import-histories.recent'>>('import-histories.recent', routes['import-histories.recent'], request, options),
+}
+
+/** 资源 `import-tasks` 的操作 */
+export const importTasks = {
+  get: (request: RequestOf<'import-tasks.get'>, options?: CallOptions) => invoke<RequestOf<'import-tasks.get'>, ResponseOf<'import-tasks.get'>>('import-tasks.get', routes['import-tasks.get'], request, options),
+  submit: (request: RequestOf<'import-tasks.submit'>, options?: CallOptions) => invoke<RequestOf<'import-tasks.submit'>, ResponseOf<'import-tasks.submit'>>('import-tasks.submit', routes['import-tasks.submit'], request, options),
+}
+
+/** 资源 `inbound-webhooks` 的操作 */
+export const inboundWebhooks = {
+  get: (request: RequestOf<'inbound-webhooks.get'>, options?: CallOptions) => invoke<RequestOf<'inbound-webhooks.get'>, ResponseOf<'inbound-webhooks.get'>>('inbound-webhooks.get', routes['inbound-webhooks.get'], request, options),
+  list: (request: RequestOf<'inbound-webhooks.list'>, options?: CallOptions) => invoke<RequestOf<'inbound-webhooks.list'>, ResponseOf<'inbound-webhooks.list'>>('inbound-webhooks.list', routes['inbound-webhooks.list'], request, options),
+  replay: (request: RequestOf<'inbound-webhooks.replay'>, options?: CallOptions) => invoke<RequestOf<'inbound-webhooks.replay'>, ResponseOf<'inbound-webhooks.replay'>>('inbound-webhooks.replay', routes['inbound-webhooks.replay'], request, options),
 }
 
 /** 资源 `inbox` 的操作 */
@@ -1062,6 +1175,17 @@ export const myPasskeys = {
   update: (request: RequestOf<'my-passkeys.update'>, options?: CallOptions) => invoke<RequestOf<'my-passkeys.update'>, ResponseOf<'my-passkeys.update'>>('my-passkeys.update', routes['my-passkeys.update'], request, options),
 }
 
+/** 资源 `my-webhook-subscriptions` 的操作 */
+export const myWebhookSubscriptions = {
+  create: (request: RequestOf<'my-webhook-subscriptions.create'>, options?: CallOptions) => invoke<RequestOf<'my-webhook-subscriptions.create'>, ResponseOf<'my-webhook-subscriptions.create'>>('my-webhook-subscriptions.create', routes['my-webhook-subscriptions.create'], request, options),
+  delete: (request: RequestOf<'my-webhook-subscriptions.delete'>, options?: CallOptions) => invoke<RequestOf<'my-webhook-subscriptions.delete'>, ResponseOf<'my-webhook-subscriptions.delete'>>('my-webhook-subscriptions.delete', routes['my-webhook-subscriptions.delete'], request, options),
+  get: (request: RequestOf<'my-webhook-subscriptions.get'>, options?: CallOptions) => invoke<RequestOf<'my-webhook-subscriptions.get'>, ResponseOf<'my-webhook-subscriptions.get'>>('my-webhook-subscriptions.get', routes['my-webhook-subscriptions.get'], request, options),
+  list: (request: RequestOf<'my-webhook-subscriptions.list'>, options?: CallOptions) => invoke<RequestOf<'my-webhook-subscriptions.list'>, ResponseOf<'my-webhook-subscriptions.list'>>('my-webhook-subscriptions.list', routes['my-webhook-subscriptions.list'], request, options),
+  resetSecret: (request: RequestOf<'my-webhook-subscriptions.reset-secret'>, options?: CallOptions) => invoke<RequestOf<'my-webhook-subscriptions.reset-secret'>, ResponseOf<'my-webhook-subscriptions.reset-secret'>>('my-webhook-subscriptions.reset-secret', routes['my-webhook-subscriptions.reset-secret'], request, options),
+  setStatus: (request: RequestOf<'my-webhook-subscriptions.set-status'>, options?: CallOptions) => invoke<RequestOf<'my-webhook-subscriptions.set-status'>, ResponseOf<'my-webhook-subscriptions.set-status'>>('my-webhook-subscriptions.set-status', routes['my-webhook-subscriptions.set-status'], request, options),
+  update: (request: RequestOf<'my-webhook-subscriptions.update'>, options?: CallOptions) => invoke<RequestOf<'my-webhook-subscriptions.update'>, ResponseOf<'my-webhook-subscriptions.update'>>('my-webhook-subscriptions.update', routes['my-webhook-subscriptions.update'], request, options),
+}
+
 /** 资源 `notifications` 的操作 */
 export const notifications = {
   create: (request: RequestOf<'notifications.create'>, options?: CallOptions) => invoke<RequestOf<'notifications.create'>, ResponseOf<'notifications.create'>>('notifications.create', routes['notifications.create'], request, options),
@@ -1132,6 +1256,12 @@ export const operationLogs = {
   list: (request: RequestOf<'operation-logs.list'>, options?: CallOptions) => invoke<RequestOf<'operation-logs.list'>, ResponseOf<'operation-logs.list'>>('operation-logs.list', routes['operation-logs.list'], request, options),
 }
 
+/** 资源 `outbound-call-logs` 的操作 */
+export const outboundCallLogs = {
+  get: (request: RequestOf<'outbound-call-logs.get'>, options?: CallOptions) => invoke<RequestOf<'outbound-call-logs.get'>, ResponseOf<'outbound-call-logs.get'>>('outbound-call-logs.get', routes['outbound-call-logs.get'], request, options),
+  list: (request: RequestOf<'outbound-call-logs.list'>, options?: CallOptions) => invoke<RequestOf<'outbound-call-logs.list'>, ResponseOf<'outbound-call-logs.list'>>('outbound-call-logs.list', routes['outbound-call-logs.list'], request, options),
+}
+
 /** 资源 `permission-change-logs` 的操作 */
 export const permissionChangeLogs = {
   get: (request: RequestOf<'permission-change-logs.get'>, options?: CallOptions) => invoke<RequestOf<'permission-change-logs.get'>, ResponseOf<'permission-change-logs.get'>>('permission-change-logs.get', routes['permission-change-logs.get'], request, options),
@@ -1164,6 +1294,33 @@ export const permissionRequests = {
 /** 资源 `permissions` 的操作 */
 export const permissions = {
   list: (request: RequestOf<'permissions.list'>, options?: CallOptions) => invoke<RequestOf<'permissions.list'>, ResponseOf<'permissions.list'>>('permissions.list', routes['permissions.list'], request, options),
+}
+
+/** 资源 `plugin-approvals` 的操作 */
+export const pluginApprovals = {
+  start: (request: RequestOf<'plugin-approvals.start'>, options?: CallOptions) => invoke<RequestOf<'plugin-approvals.start'>, ResponseOf<'plugin-approvals.start'>>('plugin-approvals.start', routes['plugin-approvals.start'], request, options),
+  withdraw: (request: RequestOf<'plugin-approvals.withdraw'>, options?: CallOptions) => invoke<RequestOf<'plugin-approvals.withdraw'>, ResponseOf<'plugin-approvals.withdraw'>>('plugin-approvals.withdraw', routes['plugin-approvals.withdraw'], request, options),
+}
+
+/** 资源 `plugin-views` 的操作 */
+export const pluginViews = {
+  list: (request: RequestOf<'plugin-views.list'>, options?: CallOptions) => invoke<RequestOf<'plugin-views.list'>, ResponseOf<'plugin-views.list'>>('plugin-views.list', routes['plugin-views.list'], request, options),
+}
+
+/** 资源 `plugins` 的操作 */
+export const plugins = {
+  delete: (request: RequestOf<'plugins.delete'>, options?: CallOptions) => invoke<RequestOf<'plugins.delete'>, ResponseOf<'plugins.delete'>>('plugins.delete', routes['plugins.delete'], request, options),
+  deletePreview: (request: RequestOf<'plugins.delete-preview'>, options?: CallOptions) => invoke<RequestOf<'plugins.delete-preview'>, ResponseOf<'plugins.delete-preview'>>('plugins.delete-preview', routes['plugins.delete-preview'], request, options),
+  disable: (request: RequestOf<'plugins.disable'>, options?: CallOptions) => invoke<RequestOf<'plugins.disable'>, ResponseOf<'plugins.disable'>>('plugins.disable', routes['plugins.disable'], request, options),
+  enable: (request: RequestOf<'plugins.enable'>, options?: CallOptions) => invoke<RequestOf<'plugins.enable'>, ResponseOf<'plugins.enable'>>('plugins.enable', routes['plugins.enable'], request, options),
+  get: (request: RequestOf<'plugins.get'>, options?: CallOptions) => invoke<RequestOf<'plugins.get'>, ResponseOf<'plugins.get'>>('plugins.get', routes['plugins.get'], request, options),
+  grant: (request: RequestOf<'plugins.grant'>, options?: CallOptions) => invoke<RequestOf<'plugins.grant'>, ResponseOf<'plugins.grant'>>('plugins.grant', routes['plugins.grant'], request, options),
+  inspect: (request: RequestOf<'plugins.inspect'>, options?: CallOptions) => invoke<RequestOf<'plugins.inspect'>, ResponseOf<'plugins.inspect'>>('plugins.inspect', routes['plugins.inspect'], request, options),
+  install: (request: RequestOf<'plugins.install'>, options?: CallOptions) => invoke<RequestOf<'plugins.install'>, ResponseOf<'plugins.install'>>('plugins.install', routes['plugins.install'], request, options),
+  list: (request: RequestOf<'plugins.list'>, options?: CallOptions) => invoke<RequestOf<'plugins.list'>, ResponseOf<'plugins.list'>>('plugins.list', routes['plugins.list'], request, options),
+  rollback: (request: RequestOf<'plugins.rollback'>, options?: CallOptions) => invoke<RequestOf<'plugins.rollback'>, ResponseOf<'plugins.rollback'>>('plugins.rollback', routes['plugins.rollback'], request, options),
+  status: (request: RequestOf<'plugins.status'>, options?: CallOptions) => invoke<RequestOf<'plugins.status'>, ResponseOf<'plugins.status'>>('plugins.status', routes['plugins.status'], request, options),
+  upgrade: (request: RequestOf<'plugins.upgrade'>, options?: CallOptions) => invoke<RequestOf<'plugins.upgrade'>, ResponseOf<'plugins.upgrade'>>('plugins.upgrade', routes['plugins.upgrade'], request, options),
 }
 
 /** 资源 `policies` 的操作 */
@@ -1216,6 +1373,7 @@ export const profile = {
   disableTwoFactor: (request: RequestOf<'profile.disable-two-factor'>, options?: CallOptions) => invoke<RequestOf<'profile.disable-two-factor'>, ResponseOf<'profile.disable-two-factor'>>('profile.disable-two-factor', routes['profile.disable-two-factor'], request, options),
   enableTwoFactor: (request: RequestOf<'profile.enable-two-factor'>, options?: CallOptions) => invoke<RequestOf<'profile.enable-two-factor'>, ResponseOf<'profile.enable-two-factor'>>('profile.enable-two-factor', routes['profile.enable-two-factor'], request, options),
   externalLogins: (request: RequestOf<'profile.external-logins'>, options?: CallOptions) => invoke<RequestOf<'profile.external-logins'>, ResponseOf<'profile.external-logins'>>('profile.external-logins', routes['profile.external-logins'], request, options),
+  generateRecoveryCodes: (request: RequestOf<'profile.generate-recovery-codes'>, options?: CallOptions) => invoke<RequestOf<'profile.generate-recovery-codes'>, ResponseOf<'profile.generate-recovery-codes'>>('profile.generate-recovery-codes', routes['profile.generate-recovery-codes'], request, options),
   get: (request: RequestOf<'profile.get'>, options?: CallOptions) => invoke<RequestOf<'profile.get'>, ResponseOf<'profile.get'>>('profile.get', routes['profile.get'], request, options),
   linkExternal: (request: RequestOf<'profile.link-external'>, options?: CallOptions) => invoke<RequestOf<'profile.link-external'>, ResponseOf<'profile.link-external'>>('profile.link-external', routes['profile.link-external'], request, options),
   notificationPreference: (request: RequestOf<'profile.notification-preference'>, options?: CallOptions) => invoke<RequestOf<'profile.notification-preference'>, ResponseOf<'profile.notification-preference'>>('profile.notification-preference', routes['profile.notification-preference'], request, options),
@@ -1297,6 +1455,15 @@ export const sms = {
   resend: (request: RequestOf<'sms.resend'>, options?: CallOptions) => invoke<RequestOf<'sms.resend'>, ResponseOf<'sms.resend'>>('sms.resend', routes['sms.resend'], request, options),
 }
 
+/** 资源 `step-up-rules` 的操作 */
+export const stepUpRules = {
+  create: (request: RequestOf<'step-up-rules.create'>, options?: CallOptions) => invoke<RequestOf<'step-up-rules.create'>, ResponseOf<'step-up-rules.create'>>('step-up-rules.create', routes['step-up-rules.create'], request, options),
+  delete: (request: RequestOf<'step-up-rules.delete'>, options?: CallOptions) => invoke<RequestOf<'step-up-rules.delete'>, ResponseOf<'step-up-rules.delete'>>('step-up-rules.delete', routes['step-up-rules.delete'], request, options),
+  list: (request: RequestOf<'step-up-rules.list'>, options?: CallOptions) => invoke<RequestOf<'step-up-rules.list'>, ResponseOf<'step-up-rules.list'>>('step-up-rules.list', routes['step-up-rules.list'], request, options),
+  operations: (request: RequestOf<'step-up-rules.operations'>, options?: CallOptions) => invoke<RequestOf<'step-up-rules.operations'>, ResponseOf<'step-up-rules.operations'>>('step-up-rules.operations', routes['step-up-rules.operations'], request, options),
+  update: (request: RequestOf<'step-up-rules.update'>, options?: CallOptions) => invoke<RequestOf<'step-up-rules.update'>, ResponseOf<'step-up-rules.update'>>('step-up-rules.update', routes['step-up-rules.update'], request, options),
+}
+
 /** 资源 `storage-configs` 的操作 */
 export const storageConfigs = {
   create: (request: RequestOf<'storage-configs.create'>, options?: CallOptions) => invoke<RequestOf<'storage-configs.create'>, ResponseOf<'storage-configs.create'>>('storage-configs.create', routes['storage-configs.create'], request, options),
@@ -1328,6 +1495,16 @@ export const telegramBots = {
   get: (request: RequestOf<'telegram-bots.get'>, options?: CallOptions) => invoke<RequestOf<'telegram-bots.get'>, ResponseOf<'telegram-bots.get'>>('telegram-bots.get', routes['telegram-bots.get'], request, options),
   list: (request: RequestOf<'telegram-bots.list'>, options?: CallOptions) => invoke<RequestOf<'telegram-bots.list'>, ResponseOf<'telegram-bots.list'>>('telegram-bots.list', routes['telegram-bots.list'], request, options),
   update: (request: RequestOf<'telegram-bots.update'>, options?: CallOptions) => invoke<RequestOf<'telegram-bots.update'>, ResponseOf<'telegram-bots.update'>>('telegram-bots.update', routes['telegram-bots.update'], request, options),
+}
+
+/** 资源 `telegram-chat-bindings` 的操作 */
+export const telegramChatBindings = {
+  confirm: (request: RequestOf<'telegram-chat-bindings.confirm'>, options?: CallOptions) => invoke<RequestOf<'telegram-chat-bindings.confirm'>, ResponseOf<'telegram-chat-bindings.confirm'>>('telegram-chat-bindings.confirm', routes['telegram-chat-bindings.confirm'], request, options),
+  create: (request: RequestOf<'telegram-chat-bindings.create'>, options?: CallOptions) => invoke<RequestOf<'telegram-chat-bindings.create'>, ResponseOf<'telegram-chat-bindings.create'>>('telegram-chat-bindings.create', routes['telegram-chat-bindings.create'], request, options),
+  delete: (request: RequestOf<'telegram-chat-bindings.delete'>, options?: CallOptions) => invoke<RequestOf<'telegram-chat-bindings.delete'>, ResponseOf<'telegram-chat-bindings.delete'>>('telegram-chat-bindings.delete', routes['telegram-chat-bindings.delete'], request, options),
+  list: (request: RequestOf<'telegram-chat-bindings.list'>, options?: CallOptions) => invoke<RequestOf<'telegram-chat-bindings.list'>, ResponseOf<'telegram-chat-bindings.list'>>('telegram-chat-bindings.list', routes['telegram-chat-bindings.list'], request, options),
+  options: (request: RequestOf<'telegram-chat-bindings.options'>, options?: CallOptions) => invoke<RequestOf<'telegram-chat-bindings.options'>, ResponseOf<'telegram-chat-bindings.options'>>('telegram-chat-bindings.options', routes['telegram-chat-bindings.options'], request, options),
+  owners: (request: RequestOf<'telegram-chat-bindings.owners'>, options?: CallOptions) => invoke<RequestOf<'telegram-chat-bindings.owners'>, ResponseOf<'telegram-chat-bindings.owners'>>('telegram-chat-bindings.owners', routes['telegram-chat-bindings.owners'], request, options),
 }
 
 /** 资源 `tenant-members` 的操作 */
@@ -1406,6 +1583,25 @@ export const versions = {
   plan: (request: RequestOf<'versions.plan'>, options?: CallOptions) => invoke<RequestOf<'versions.plan'>, ResponseOf<'versions.plan'>>('versions.plan', routes['versions.plan'], request, options),
   releaseLock: (request: RequestOf<'versions.release-lock'>, options?: CallOptions) => invoke<RequestOf<'versions.release-lock'>, ResponseOf<'versions.release-lock'>>('versions.release-lock', routes['versions.release-lock'], request, options),
   upgrade: (request: RequestOf<'versions.upgrade'>, options?: CallOptions) => invoke<RequestOf<'versions.upgrade'>, ResponseOf<'versions.upgrade'>>('versions.upgrade', routes['versions.upgrade'], request, options),
+}
+
+/** 资源 `webhook-deliveries` 的操作 */
+export const webhookDeliveries = {
+  get: (request: RequestOf<'webhook-deliveries.get'>, options?: CallOptions) => invoke<RequestOf<'webhook-deliveries.get'>, ResponseOf<'webhook-deliveries.get'>>('webhook-deliveries.get', routes['webhook-deliveries.get'], request, options),
+  list: (request: RequestOf<'webhook-deliveries.list'>, options?: CallOptions) => invoke<RequestOf<'webhook-deliveries.list'>, ResponseOf<'webhook-deliveries.list'>>('webhook-deliveries.list', routes['webhook-deliveries.list'], request, options),
+  redeliver: (request: RequestOf<'webhook-deliveries.redeliver'>, options?: CallOptions) => invoke<RequestOf<'webhook-deliveries.redeliver'>, ResponseOf<'webhook-deliveries.redeliver'>>('webhook-deliveries.redeliver', routes['webhook-deliveries.redeliver'], request, options),
+}
+
+/** 资源 `webhook-subscriptions` 的操作 */
+export const webhookSubscriptions = {
+  create: (request: RequestOf<'webhook-subscriptions.create'>, options?: CallOptions) => invoke<RequestOf<'webhook-subscriptions.create'>, ResponseOf<'webhook-subscriptions.create'>>('webhook-subscriptions.create', routes['webhook-subscriptions.create'], request, options),
+  delete: (request: RequestOf<'webhook-subscriptions.delete'>, options?: CallOptions) => invoke<RequestOf<'webhook-subscriptions.delete'>, ResponseOf<'webhook-subscriptions.delete'>>('webhook-subscriptions.delete', routes['webhook-subscriptions.delete'], request, options),
+  eventTypes: (request: RequestOf<'webhook-subscriptions.event-types'>, options?: CallOptions) => invoke<RequestOf<'webhook-subscriptions.event-types'>, ResponseOf<'webhook-subscriptions.event-types'>>('webhook-subscriptions.event-types', routes['webhook-subscriptions.event-types'], request, options),
+  get: (request: RequestOf<'webhook-subscriptions.get'>, options?: CallOptions) => invoke<RequestOf<'webhook-subscriptions.get'>, ResponseOf<'webhook-subscriptions.get'>>('webhook-subscriptions.get', routes['webhook-subscriptions.get'], request, options),
+  list: (request: RequestOf<'webhook-subscriptions.list'>, options?: CallOptions) => invoke<RequestOf<'webhook-subscriptions.list'>, ResponseOf<'webhook-subscriptions.list'>>('webhook-subscriptions.list', routes['webhook-subscriptions.list'], request, options),
+  resetSecret: (request: RequestOf<'webhook-subscriptions.reset-secret'>, options?: CallOptions) => invoke<RequestOf<'webhook-subscriptions.reset-secret'>, ResponseOf<'webhook-subscriptions.reset-secret'>>('webhook-subscriptions.reset-secret', routes['webhook-subscriptions.reset-secret'], request, options),
+  setStatus: (request: RequestOf<'webhook-subscriptions.set-status'>, options?: CallOptions) => invoke<RequestOf<'webhook-subscriptions.set-status'>, ResponseOf<'webhook-subscriptions.set-status'>>('webhook-subscriptions.set-status', routes['webhook-subscriptions.set-status'], request, options),
+  update: (request: RequestOf<'webhook-subscriptions.update'>, options?: CallOptions) => invoke<RequestOf<'webhook-subscriptions.update'>, ResponseOf<'webhook-subscriptions.update'>>('webhook-subscriptions.update', routes['webhook-subscriptions.update'], request, options),
 }
 
 /** 资源 `workbench` 的操作 */

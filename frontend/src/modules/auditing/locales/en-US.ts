@@ -77,6 +77,7 @@ export default {
         diff: 'Data change',
         permission_change: 'Permission change',
         condition_hit: 'Condition hit',
+        outbound: 'Outbound call',
       },
       statuses: {
         success: 'Succeeded',
@@ -136,6 +137,8 @@ export default {
         two_factor_disable: 'Disable two-factor',
         two_factor_reset: 'Reset two-factor',
         role_activation: 'Role activation',
+        recovery_codes_generate: 'Generate recovery codes',
+        step_up: 'Step-up verification',
       },
       account_tenant: 'Account tenant',
       impersonator: 'Impersonator',
@@ -238,6 +241,7 @@ export default {
         log_only: 'Log only',
         deny: 'Deny',
         allow: 'Allow',
+        rate_limit: 'Rate limit',
       },
       phase: 'Phase',
       phases: {
@@ -269,6 +273,18 @@ export default {
       response_size: 'Response size',
       request_body: 'Request body',
       response_body: 'Response body',
+    },
+    outbound_call_logs: {
+      title: 'Outbound Call Logs',
+      detail_title: 'Outbound Call Log Details',
+      keyword_placeholder: 'Search address, host, client or business key',
+      client: 'Client',
+      host: 'Host',
+      url: 'URL',
+      business_key: 'Business Key',
+      error: 'Error',
+      request_body: 'Request Body',
+      response_body: 'Response Body',
     },
   },
 }

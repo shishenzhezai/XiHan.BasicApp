@@ -22,6 +22,8 @@ using XiHan.Framework.Primitives;
 using XiHan.Framework.Primitives.Manifests;
 using XiHan.Framework.Security.Abstractions;
 
+[assembly: AppPackage("Settings", AppPackageRanks.Platform)]
+
 namespace XiHan.BasicApp.Settings;
 
 /// <summary>
@@ -68,15 +70,17 @@ public sealed class SettingsFeature : IFeature
         context.Services.AddSingleton<ConfigEntries>();
         context.Services.AddSingleton<DictOptionSets>();
         context.Services.AddSingleton<DictCatalog>();
-        context.Services.AddCacheNamespace("settings", editable: false);
+        context.Services.AddCacheNamespace("settings", CacheValueAccess.ReadOnly);
         context.Services.AddScoped<IConfigValueReader, ConfigValueReader>();
+        context.Services.AddScoped<IBusinessClock, BusinessClock>();
         context.Services.AddScoped<DictService>();
         context.Services.AddScoped<NumberingRuleService>();
+        context.Services.AddSingleton<NumberSegments>();
         context.Services.AddScoped<INumberGenerator, NumberGenerator>();
         context.Services.AddScoped<ConfigQueries>();
         context.Services.AddScoped<SiteProfiles>();
         context.Services.AddScoped<ISiteBrand, SiteBrand>();
-        context.Services.AddConfigCatalog("settings", [SiteSettings.Config]);
+        context.Services.AddConfigCatalog("settings", [SiteSettings.Config, BusinessClock.Config]);
         context.Services.AddScoped<DictQueries>();
         context.Services.AddScoped<DictItemQueries>();
         context.Services.AddScoped<NumberingRuleQueries>();

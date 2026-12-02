@@ -530,4 +530,103 @@ public static class IdentityErrors
     /// 这个通行密钥已经登记过
     /// </summary>
     public const string PasskeyTaken = "IDENTITY_CONFLICT_018";
+
+    /// <summary>
+    /// 系统参数里的强制双因素策略写得不对
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>key</c>（系统参数的键）
+    /// </remarks>
+    public const string TwoFactorPolicyInvalid = "IDENTITY_VALIDATION_029";
+
+    /// <summary>
+    /// 强制双因素的策略要求开着双因素，不能关掉最后一种方式
+    /// </summary>
+    public const string TwoFactorRequiredByPolicy = "IDENTITY_DENIED_023";
+
+    /// <summary>
+    /// 没开双因素，不能生成恢复码
+    /// </summary>
+    public const string RecoveryCodesNeedTwoFactor = "IDENTITY_CONFLICT_019";
+
+    /// <summary>
+    /// 二次验证的码不对
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>remaining</c>（还能试几次）
+    /// </remarks>
+    public const string StepUpCodeInvalid = "IDENTITY_DENIED_024";
+
+    /// <summary>
+    /// 二次验证连错次数用完，会话已吊销
+    /// </summary>
+    public const string StepUpExhausted = "IDENTITY_DENIED_025";
+
+    /// <summary>
+    /// 二次验证的密码不对
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>remaining</c>（还能试几次），与码错共用会话的失败次数
+    /// </remarks>
+    public const string StepUpPasswordInvalid = "IDENTITY_DENIED_029";
+
+    /// <summary>
+    /// 外部账号所属的主体已停用（或已删除）
+    /// </summary>
+    public const string ExternalPartyDisabled = "IDENTITY_DENIED_026";
+
+    /// <summary>
+    /// 子账号的主账号已停用
+    /// </summary>
+    public const string ExternalMasterDisabled = "IDENTITY_DENIED_027";
+
+    /// <summary>
+    /// 外部账号要进入的不是所属主体的那一侧
+    /// </summary>
+    public const string ExternalAccountWrongSide = "IDENTITY_DENIED_028";
+
+    /// <summary>
+    /// 外部主体不存在（或不在这一侧）
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>id</c>（只进详情，文案不带）
+    /// </remarks>
+    public const string ExternalPartyNotFound = "IDENTITY_NOTFOUND_007";
+
+    /// <summary>
+    /// 外部主体的编码在这一侧已被占用
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>code</c>
+    /// </remarks>
+    public const string ExternalPartyCodeTaken = "IDENTITY_CONFLICT_020";
+
+    /// <summary>
+    /// 外部主体还挂着账号，不能删除
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>name</c>
+    /// </remarks>
+    public const string ExternalPartyHasAccounts = "IDENTITY_CONFLICT_021";
+
+    /// <summary>
+    /// 外部主体的类别没有登记
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>category</c>
+    /// </remarks>
+    public const string ExternalCategoryUnknown = "IDENTITY_VALIDATION_030";
+
+    /// <summary>
+    /// 账号不能挂进外部主体：是系统账号，或已挂在别的主体下
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>userName</c>
+    /// </remarks>
+    public const string ExternalAccountUnavailable = "IDENTITY_VALIDATION_031";
+
+    /// <summary>
+    /// 指定的主账号不是这个主体下的账号
+    /// </summary>
+    public const string ExternalMasterNotMember = "IDENTITY_VALIDATION_032";
 }

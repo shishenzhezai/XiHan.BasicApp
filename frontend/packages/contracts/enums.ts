@@ -7,8 +7,11 @@
 
 // 这里只有成员与类型；显示文案由各模块按成员写在自己的语言文件里
 
-export const AccessPolicyAction = ['LogOnly', 'Deny', 'Allow'] as const
+export const AccessPolicyAction = ['LogOnly', 'Deny', 'Allow', 'RateLimit'] as const
 export type AccessPolicyAction = (typeof AccessPolicyAction)[number]
+
+export const AccessPolicyRateLimitPartition = ['Address', 'Principal', 'Credential'] as const
+export type AccessPolicyRateLimitPartition = (typeof AccessPolicyRateLimitPartition)[number]
 
 export const AccessPolicyStatus = ['Active', 'Disabled'] as const
 export type AccessPolicyStatus = (typeof AccessPolicyStatus)[number]
@@ -19,6 +22,9 @@ export type AccessResult = (typeof AccessResult)[number]
 export const AiStatus = ['Active', 'Disabled'] as const
 export type AiStatus = (typeof AiStatus)[number]
 
+export const ApiCredentialRateLimitMode = ['Default', 'Custom', 'Unlimited'] as const
+export type ApiCredentialRateLimitMode = (typeof ApiCredentialRateLimitMode)[number]
+
 export const Architecture = ['X86', 'X64', 'Arm', 'Arm64', 'Wasm', 'S390x', 'LoongArch64', 'Armv6', 'Ppc64le', 'RiscV64'] as const
 export type Architecture = (typeof Architecture)[number]
 
@@ -27,6 +33,9 @@ export type BotProvider = (typeof BotProvider)[number]
 
 export const CacheLayer = ['Store', 'Objects'] as const
 export type CacheLayer = (typeof CacheLayer)[number]
+
+export const CacheValueAccess = ['Editable', 'ReadOnly', 'Hidden'] as const
+export type CacheValueAccess = (typeof CacheValueAccess)[number]
 
 export const ChatCallEndReason = ['Completed', 'Cancelled', 'Rejected', 'Missed', 'Interrupted'] as const
 export type ChatCallEndReason = (typeof ChatCallEndReason)[number]
@@ -97,7 +106,7 @@ export type ConditionDiagnostic = (typeof ConditionDiagnostic)[number]
 export const ConditionGroupConclusion = ['Evaluable', 'NeverMatches', 'BindingInactive', 'Disabled'] as const
 export type ConditionGroupConclusion = (typeof ConditionGroupConclusion)[number]
 
-export const ConditionHitAction = ['LogOnly', 'Deny', 'Allow'] as const
+export const ConditionHitAction = ['LogOnly', 'Deny', 'Allow', 'RateLimit'] as const
 export type ConditionHitAction = (typeof ConditionHitAction)[number]
 
 export const ConditionHitPhase = ['BeforeAuthentication', 'AfterAuthentication', 'Login', 'Authorization'] as const
@@ -169,6 +178,9 @@ export type ExportScope = (typeof ExportScope)[number]
 export const ExportTaskStatus = ['Pending', 'Processing', 'Success', 'Failed'] as const
 export type ExportTaskStatus = (typeof ExportTaskStatus)[number]
 
+export const ExternalPartyStatus = ['Active', 'Disabled'] as const
+export type ExternalPartyStatus = (typeof ExternalPartyStatus)[number]
+
 export const FieldMaskStrategy = ['None', 'Hidden', 'FullMask', 'PartialMask', 'Hash', 'Redact'] as const
 export type FieldMaskStrategy = (typeof FieldMaskStrategy)[number]
 
@@ -196,6 +208,15 @@ export type FileUploadStatus = (typeof FileUploadStatus)[number]
 export const GrantSubjectKind = ['Role', 'User'] as const
 export type GrantSubjectKind = (typeof GrantSubjectKind)[number]
 
+export const ImportTaskStatus = ['Pending', 'Processing', 'Success', 'Failed'] as const
+export type ImportTaskStatus = (typeof ImportTaskStatus)[number]
+
+export const ImportValueType = ['Text', 'Number', 'Boolean', 'Date', 'DateTime', 'Json', 'List'] as const
+export type ImportValueType = (typeof ImportValueType)[number]
+
+export const InboundWebhookStatus = ['Received', 'Rejected', 'Verified', 'Succeeded', 'Failed'] as const
+export type InboundWebhookStatus = (typeof InboundWebhookStatus)[number]
+
 export const JobRetryBackoff = ['Fixed', 'Exponential'] as const
 export type JobRetryBackoff = (typeof JobRetryBackoff)[number]
 
@@ -220,7 +241,7 @@ export type KnowledgeSourceType = (typeof KnowledgeSourceType)[number]
 export const LifecycleState = ['Declared', 'Resolved', 'Configured', 'Started', 'Ready', 'Degraded', 'Draining', 'Stopped', 'Failed'] as const
 export type LifecycleState = (typeof LifecycleState)[number]
 
-export const LoginEvent = ['Login', 'Refresh', 'Logout', 'SwitchTenant', 'ImpersonationStart', 'ImpersonationStop', 'ChangePassword', 'TwoFactorChallenge', 'TwoFactorEnable', 'TwoFactorDisable', 'TwoFactorReset', 'RoleActivation'] as const
+export const LoginEvent = ['Login', 'Refresh', 'Logout', 'SwitchTenant', 'ImpersonationStart', 'ImpersonationStop', 'ChangePassword', 'TwoFactorChallenge', 'TwoFactorEnable', 'TwoFactorDisable', 'TwoFactorReset', 'RoleActivation', 'RecoveryCodesGenerate', 'StepUp'] as const
 export type LoginEvent = (typeof LoginEvent)[number]
 
 export const MenuKind = ['Page', 'Directory', 'Link', 'Embed'] as const
@@ -249,6 +270,9 @@ export type NotificationTargetType = (typeof NotificationTargetType)[number]
 
 export const NotificationType = ['System', 'Security', 'Business', 'Todo', 'Emergency'] as const
 export type NotificationType = (typeof NotificationType)[number]
+
+export const NumberingAllocationMode = ['Strict', 'Segment'] as const
+export type NumberingAllocationMode = (typeof NumberingAllocationMode)[number]
 
 export const NumberingDateFormat = ['None', 'Yyyy', 'YyyyMM', 'YyyyMMdd', 'YyMM', 'YyMMdd', 'MMdd'] as const
 export type NumberingDateFormat = (typeof NumberingDateFormat)[number]
@@ -280,11 +304,20 @@ export type PermissionAction = (typeof PermissionAction)[number]
 export const PermissionChangeType = ['RoleGrant', 'RoleRevoke', 'RoleAssign', 'RoleUnassign', 'RoleDataScope', 'RoleDelete', 'EditionPermissions', 'TenantEdition', 'RoleDeny', 'RoleAssignmentWindow', 'UserGrant', 'UserDeny', 'UserRevoke', 'UserDataScope', 'FieldSecurity', 'RoleInheritance', 'Delegation', 'ConditionChange', 'ConstraintViolation', 'TenantOwner'] as const
 export type PermissionChangeType = (typeof PermissionChangeType)[number]
 
+export const PermissionReferenceKind = ['RoleGrant', 'UserGrant', 'PermissionRule', 'PermissionCondition', 'Delegation', 'ConstraintRule', 'Menu', 'Edition', 'PermissionRequest'] as const
+export type PermissionReferenceKind = (typeof PermissionReferenceKind)[number]
+
 export const PermissionRequestStatus = ['Pending', 'Approved', 'Rejected', 'Withdrawn'] as const
 export type PermissionRequestStatus = (typeof PermissionRequestStatus)[number]
 
 export const PermissionScope = ['Platform', 'Tenant', 'Both'] as const
 export type PermissionScope = (typeof PermissionScope)[number]
+
+export const PluginIsolation = ['InProcess', 'Wasm', 'OutOfProcess'] as const
+export type PluginIsolation = (typeof PluginIsolation)[number]
+
+export const PluginSignatureStatus = ['None', 'Untrusted', 'Trusted'] as const
+export type PluginSignatureStatus = (typeof PluginSignatureStatus)[number]
 
 export const PrintTemplateScope = ['Auto', 'Tenant', 'Global'] as const
 export type PrintTemplateScope = (typeof PrintTemplateScope)[number]
@@ -307,11 +340,17 @@ export type SettingStatus = (typeof SettingStatus)[number]
 export const SmsProvider = ['Aliyun', 'Tencent'] as const
 export type SmsProvider = (typeof SmsProvider)[number]
 
+export const StepUpMethod = ['Totp', 'Email', 'Phone', 'Password'] as const
+export type StepUpMethod = (typeof StepUpMethod)[number]
+
 export const StorageConfigStatus = ['Active', 'Disabled'] as const
 export type StorageConfigStatus = (typeof StorageConfigStatus)[number]
 
 export const StorageType = ['Local', 'S3', 'Oss', 'Cos', 'MinIO'] as const
 export type StorageType = (typeof StorageType)[number]
+
+export const TelegramChatBindingStatus = ['CodeIssued', 'AwaitingConfirmation', 'Active'] as const
+export type TelegramChatBindingStatus = (typeof TelegramChatBindingStatus)[number]
 
 export const TemplateChannel = ['InApp', 'Email', 'Sms', 'Bot'] as const
 export type TemplateChannel = (typeof TemplateChannel)[number]
@@ -334,13 +373,13 @@ export type TraceDimension = (typeof TraceDimension)[number]
 export const TraceItemStatus = ['Success', 'Info', 'Warning', 'Failure'] as const
 export type TraceItemStatus = (typeof TraceItemStatus)[number]
 
-export const TraceLogType = ['Access', 'OpenApi', 'Operation', 'Login', 'Exception', 'Diff', 'PermissionChange', 'ConditionHit'] as const
+export const TraceLogType = ['Access', 'OpenApi', 'Operation', 'Login', 'Exception', 'Diff', 'PermissionChange', 'ConditionHit', 'Outbound'] as const
 export type TraceLogType = (typeof TraceLogType)[number]
 
 export const TriggerState = ['Waiting', 'Paused', 'Acquired', 'Blocked', 'Complete', 'Error'] as const
 export type TriggerState = (typeof TriggerState)[number]
 
-export const TwoFactorMethod = ['Totp', 'Email', 'Phone'] as const
+export const TwoFactorMethod = ['Totp', 'Email', 'Phone', 'RecoveryCode'] as const
 export type TwoFactorMethod = (typeof TwoFactorMethod)[number]
 
 export const UserGender = ['Unknown', 'Male', 'Female'] as const
@@ -354,6 +393,15 @@ export type UserSettingScene = (typeof UserSettingScene)[number]
 
 export const UserStatus = ['Active', 'Disabled', 'Locked'] as const
 export type UserStatus = (typeof UserStatus)[number]
+
+export const WebhookDeliveryFailure = ['Status', 'Text', 'Timeout', 'Network', 'Blocked', 'Secret'] as const
+export type WebhookDeliveryFailure = (typeof WebhookDeliveryFailure)[number]
+
+export const WebhookDeliveryStatus = ['Pending', 'Succeeded', 'Failed', 'Canceled'] as const
+export type WebhookDeliveryStatus = (typeof WebhookDeliveryStatus)[number]
+
+export const WebhookSubscriptionStatus = ['Enabled', 'Disabled', 'AutoDisabled'] as const
+export type WebhookSubscriptionStatus = (typeof WebhookSubscriptionStatus)[number]
 
 export const WorkbenchWidgetKind = ['Metric', 'Chart', 'List'] as const
 export type WorkbenchWidgetKind = (typeof WorkbenchWidgetKind)[number]
@@ -379,12 +427,15 @@ export type WorkflowTaskRecordAction = (typeof WorkflowTaskRecordAction)[number]
 /** 全部枚举：类型名 → 成员 */
 export const enums = {
   AccessPolicyAction,
+  AccessPolicyRateLimitPartition,
   AccessPolicyStatus,
   AccessResult,
   AiStatus,
+  ApiCredentialRateLimitMode,
   Architecture,
   BotProvider,
   CacheLayer,
+  CacheValueAccess,
   ChatCallEndReason,
   ChatCallMedia,
   ChatCallParticipantStatus,
@@ -432,6 +483,7 @@ export const enums = {
   ExportFormat,
   ExportScope,
   ExportTaskStatus,
+  ExternalPartyStatus,
   FieldMaskStrategy,
   FieldRuleStatus,
   FieldSecurityTargetKind,
@@ -441,6 +493,9 @@ export const enums = {
   FileStorageStatus,
   FileUploadStatus,
   GrantSubjectKind,
+  ImportTaskStatus,
+  ImportValueType,
+  InboundWebhookStatus,
   JobRetryBackoff,
   JobRunState,
   JobScheduleKind,
@@ -459,6 +514,7 @@ export const enums = {
   NotificationRecipientFilter,
   NotificationTargetType,
   NotificationType,
+  NumberingAllocationMode,
   NumberingDateFormat,
   NumberingResetCycle,
   NumberingScope,
@@ -469,8 +525,11 @@ export const enums = {
   OrganizationStatus,
   PermissionAction,
   PermissionChangeType,
+  PermissionReferenceKind,
   PermissionRequestStatus,
   PermissionScope,
+  PluginIsolation,
+  PluginSignatureStatus,
   PrintTemplateScope,
   PrintTemplateStatus,
   RoleStatus,
@@ -478,8 +537,10 @@ export const enums = {
   SessionRoleStatus,
   SettingStatus,
   SmsProvider,
+  StepUpMethod,
   StorageConfigStatus,
   StorageType,
+  TelegramChatBindingStatus,
   TemplateChannel,
   TenantDatabaseStatus,
   TenantIsolationMode,
@@ -494,6 +555,9 @@ export const enums = {
   UserNotificationStatus,
   UserSettingScene,
   UserStatus,
+  WebhookDeliveryFailure,
+  WebhookDeliveryStatus,
+  WebhookSubscriptionStatus,
   WorkbenchWidgetKind,
   WorkflowApprovalTimelineKind,
   WorkflowBusinessStatus,

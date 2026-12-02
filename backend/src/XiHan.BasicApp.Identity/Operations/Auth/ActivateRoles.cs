@@ -112,13 +112,13 @@ public sealed class ActivateRoles(
             return updated.Error!;
         }
 
-        var access = issuer.Issue(user, session.Id, session.ActiveTenantId, active);
+        var access = issuer.Issue(user, session, active);
         var resolvedName = await TenantNames.ResolveAsync(tenants, session.ActiveTenantId, context.CancellationToken).ConfigureAwait(false);
         if (!resolvedName.TryGetValue(out var tenantName))
         {
             return resolvedName.Error!;
         }
 
-        return new TokenResponse(access.Token, access.ExpiresAt, refreshToken, session.RefreshExpiresAt, session.Id, session.ActiveTenantId, session.IsPasswordChangeRequired(), UserResponse.From(user), tenantName.TryGetValue(out var displayName) ? displayName : null);
+        return new TokenResponse(access.Token, access.ExpiresAt, refreshToken, session.RefreshExpiresAt, session.Id, session.ActiveTenantId, session.IsPasswordChangeRequired(), UserResponse.From(user), tenantName.TryGetValue(out var displayName) ? displayName : null, TwoFactorEnrollmentRequired: session.IsTwoFactorEnrollmentRequired());
     }
 }

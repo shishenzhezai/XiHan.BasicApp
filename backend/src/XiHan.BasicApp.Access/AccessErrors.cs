@@ -561,6 +561,14 @@ public static class AccessErrors
     public const string PermissionRequestNotFound = "ACCESS_NOTFOUND_012";
 
     /// <summary>
+    /// 数据范围维度没有登记
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>dimension</c>
+    /// </remarks>
+    public const string DataScopeDimensionNotFound = "ACCESS_NOTFOUND_014";
+
+    /// <summary>
     /// 授权申请没有指定角色或权限
     /// </summary>
     public const string PermissionRequestTargetRequired = "ACCESS_VALIDATION_051";
@@ -609,6 +617,43 @@ public static class AccessErrors
     /// 动态职责分离在激活会话角色时判定，没有可审批的变更
     /// </remarks>
     public const string ConstraintApprovalUnsupported = "ACCESS_VALIDATION_057";
+
+    /// <summary>
+    /// 给角色或用户挑的数据范围维度没有登记
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>dimension</c>
+    /// </remarks>
+    public const string DataScopeDimensionUnknown = "ACCESS_VALIDATION_061";
+
+    /// <summary>
+    /// 数据范围维度的键不合法
+    /// </summary>
+    /// <remarks>
+    /// 键为空白、超过 128 个字符，或一个维度超过上限个键；参数 <c>dimension</c>、<c>max</c>
+    /// </remarks>
+    public const string DataScopeDimensionKeysInvalid = "ACCESS_VALIDATION_062";
+
+    /// <summary>
+    /// 没有用户级覆盖却给了维度取值
+    /// </summary>
+    public const string UserDataScopeDimensionsWithoutOverride = "ACCESS_VALIDATION_063";
+
+    /// <summary>
+    /// 给外部账号授予了不对外开放的权限码
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>code</c>
+    /// </remarks>
+    public const string PermissionNotExternal = "ACCESS_VALIDATION_064";
+
+    /// <summary>
+    /// 委托给外部账号的权限码不对外开放
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>count</c>（不对外开放的个数）、<c>codes</c>（列出的码，过多时只列前几个）
+    /// </remarks>
+    public const string DelegationNotExternal = "ACCESS_VALIDATION_065";
 
     /// <summary>
     /// 同一对象已有待审批的申请
@@ -698,4 +743,49 @@ public static class AccessErrors
     /// Workflow 模块关掉时提交与重新提交授权申请即这个错误（方案 W1），列表照常、进度为空
     /// </remarks>
     public const string ApprovalUnavailable = "ACCESS_UNAVAILABLE_002";
+
+    /// <summary>
+    /// 某一侧的库读不出，列不全对权限码的引用
+    /// </summary>
+    public const string PermissionReferencesUnavailable = "ACCESS_UNAVAILABLE_003";
+
+    /// <summary>
+    /// 二次验证规则不存在
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>id</c>
+    /// </remarks>
+    public const string StepUpRuleNotFound = "ACCESS_NOTFOUND_013";
+
+    /// <summary>
+    /// 这个操作已有二次验证规则
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>operationId</c>
+    /// </remarks>
+    public const string StepUpRuleTaken = "ACCESS_CONFLICT_020";
+
+    /// <summary>
+    /// 二次验证规则指向的操作不存在
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>operationId</c>
+    /// </remarks>
+    public const string StepUpOperationUnknown = "ACCESS_VALIDATION_058";
+
+    /// <summary>
+    /// 这个操作不能配置二次验证
+    /// </summary>
+    /// <remarks>
+    /// 匿名操作与 <c>auth</c> 资源的操作（登录、续签、二次验证本身）。参数 <c>operationId</c>
+    /// </remarks>
+    public const string StepUpOperationIneligible = "ACCESS_VALIDATION_059";
+
+    /// <summary>
+    /// 规则的有效期不比代码声明的短，只能加严
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>operationId</c>、<c>declared</c>（代码声明的秒数）
+    /// </remarks>
+    public const string StepUpRuleNotStricter = "ACCESS_VALIDATION_060";
 }

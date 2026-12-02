@@ -36,6 +36,8 @@ using XiHan.Framework.Security.Abstractions.Authorization;
 using XiHan.Framework.Security.Abstractions.Conditions;
 using XiHan.Framework.Security.Abstractions.Permissions;
 
+[assembly: AppPackage("Access", AppPackageRanks.Access)]
+
 namespace XiHan.BasicApp.Access;
 
 /// <summary>
@@ -43,7 +45,7 @@ namespace XiHan.BasicApp.Access;
 /// </summary>
 /// <remarks>
 /// 角色与成员、角色授予（写框架 <c>PermissionGrantRecord</c>，判定仍由框架 <c>PermissionChecker</c> 完成）、权限目录（汇总各包登记）、菜单（种子汇总各包页面登记，<c>menus.*</c> 调展示、建目录与外链）、<c>auth.permissions</c>
-/// 给 Identity 提供 <see cref="IUserRoleResolver"/>：登录 / 刷新把用户的角色 ID 放进令牌。套餐门控：<see cref="EditionPermissionFilter"/> 接进框架的权限判定，<c>auth.permissions</c> 与权限目录同样按套餐白名单收窄
+/// 给 Identity 提供 <see cref="IUserRoleResolver"/>（登录 / 刷新把用户的角色 ID 放进令牌）与 <see cref="ITwoFactorRequirement"/>（角色上的「要求开启双因素」）。套餐门控：<see cref="EditionPermissionFilter"/> 接进框架的权限判定，<c>auth.permissions</c> 与权限目录同样按套餐白名单收窄
 /// Deny、授予与指派的有效期、用户直接授权与用户级数据范围由 <see cref="AccessPermissionFilter"/> 与 <see cref="DataScopeResolver"/> 接进判定；字段安全由 <see cref="FieldSecurityResolver"/> 实现 <see cref="IFieldSecurity"/>，各包在投影、查询与写入处套用；角色继承、委托、ABAC 随后续批次加入
 /// </remarks>
 public sealed class AccessFeature : IFeature
@@ -73,6 +75,7 @@ public sealed class AccessFeature : IFeature
             [
                 new PipelineContribution(typeof(AccessPolicyMiddleware).FullName!, PipelineStage.Tenant) { After = [typeof(TenantResolutionMiddleware).FullName!] },
                 new PipelineContribution(typeof(PermissionConditionMiddleware).FullName!, PipelineStage.Authorize) { After = [typeof(AuthorizationMiddleware).FullName!] },
+                new PipelineContribution(typeof(StepUpRuleMiddleware).FullName!, PipelineStage.Authorize) { After = [typeof(AuthorizationMiddleware).FullName!] },
             ],
             Permissions = AccessPermissions.All.Select(static p => p.Code).ToList(),
         },
@@ -103,6 +106,10 @@ public sealed class AccessFeature : IFeature
         context.Services.AddScoped<ConstraintRuleService>();
         context.Services.AddScoped<ConstraintRuleProjection>();
         context.Services.AddScoped<ConstraintRuleQueries>();
+        // 运营配置的二次验证：规则只能比代码声明的更严，由 Authorize 阶段的中间件补判
+        context.Services.AddSingleton<StepUpRules>();
+        context.Services.AddScoped<StepUpRuleService>();
+        context.Services.AddScoped<StepUpRuleQueries>();
         context.Services.AddScoped<SessionRoleQueries>();
         // 会话的角色激活（动态职责分离）：Identity 在每个签发令牌的地方调用
         context.Services.AddScoped<ISessionRoleActivator, SessionRoleActivator>();
@@ -116,10 +123,14 @@ public sealed class AccessFeature : IFeature
         context.Services.AddScoped<RoleAssignmentService>();
         context.Services.AddScoped<UserGrantService>();
         context.Services.AddScoped<MenuService>();
+        context.Services.AddScoped<MenuAligner>();
+        context.Services.AddScoped<IPermissionReferences, AccessPermissionReferences>();
+        context.Services.AddScoped<IPageMenuAligner>(static sp => sp.GetRequiredService<MenuAligner>());
         context.Services.AddScoped<RoleGrants>();
         context.Services.AddScoped<UserGrants>();
         context.Services.AddScoped<PermissionRuleWriter>();
         context.Services.AddScoped<UserDataScopeService>();
+        context.Services.AddScoped<DataScopeDimensionValueService>();
         context.Services.AddSingleton<FieldSecurityCatalog>();
         context.Services.AddSingleton<FieldSecurityRules>();
         context.Services.AddScoped<FieldSecurityService>();
@@ -149,6 +160,7 @@ public sealed class AccessFeature : IFeature
         context.Services.AddSingleton<IPermissionFilter, EditionPermissionFilter>();
         context.Services.AddScoped<RoleQueries>();
         context.Services.AddScoped<IUserRoleResolver, UserRoleResolver>();
+        context.Services.AddScoped<ITwoFactorRequirement, RoleTwoFactorRequirement>();
         context.Services.AddScoped<RoleDataScopeService>();
         context.Services.AddScoped<IDataScopeResolver, DataScopeResolver>();
         // 通知按角色找人（此刻有效的直接指派）
@@ -165,7 +177,7 @@ public sealed class AccessFeature : IFeature
         // 字段安全：实体由响应类型生成，读、建、改的规则由 Access 的中间件统一套用
         AccessFieldSecurity.Register(context.Services);
         // 缓存管理只开放登记过的命名空间；授权规则、指派与封禁的缓存，改写会让判定与库不一致，只许删、不许改写
-        context.Services.AddCacheNamespace("access", editable: false);
+        context.Services.AddCacheNamespace("access", CacheValueAccess.ReadOnly);
         context.Services.AddPageCatalog("access", AccessPages.All);
         context.Services.AddPageCatalog(AccessPages.AboutPackage, AccessPages.About);
         context.Services.AddConfigCatalog("access", [LoginAutoBanSettings.Config]);
@@ -183,6 +195,9 @@ public sealed class AccessFeature : IFeature
         // 字段安全：各包绑定的读、建、改操作在工作单元里统一套规则（修改时取原记录与操作同一个事务）
         context.AddMiddleware<FieldSecurityMiddleware>(PipelineStage.Handle);
         context.Pipeline.After<PermissionConditionMiddleware, AuthorizationMiddleware>();
+        // 运营配置的二次验证：框架授权（含代码声明的二次验证）之后
+        context.AddMiddleware<StepUpRuleMiddleware>(PipelineStage.Authorize);
+        context.Pipeline.After<StepUpRuleMiddleware, AuthorizationMiddleware>();
         context.AddGeneratedOperations();
     }
 }

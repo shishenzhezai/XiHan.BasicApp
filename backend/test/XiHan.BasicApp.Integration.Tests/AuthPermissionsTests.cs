@@ -54,15 +54,15 @@ public sealed class AuthPermissionsTests : IDisposable
             "workbench.dashboard, "
             + "custom.ai-center[ai.providers, ai.assistants, ai.prompts, ai.knowledge-documents], "
             + "custom.workflow-center[workflow.approvals, workflow.definitions, workflow.instances], "
-            + "custom.integration-center[notification.email-configs, notification.sms-configs, custom.push-service[notification.bot-configs, notification.telegram-bots], custom.open-api[openplatform.oauth-apps, auditing.open-api-logs]], "
+            + "custom.integration-center[notification.email-configs, notification.sms-configs, custom.push-service[notification.bot-configs, notification.telegram-bots, notification.telegram-chat-bindings], custom.open-api[openplatform.oauth-apps, auditing.open-api-logs, identity.api-credentials, openplatform.inbound-webhooks, openplatform.webhook-subscriptions, openplatform.webhook-deliveries]], "
             + "custom.message-center[notification.inbox, notification.notifications, notification.templates, notification.messages, chat.conversations, chat.audit], "
             + "custom.tenant-management[tenancy.tenants, tenancy.editions], "
             + "custom.system-management["
-            + "custom.system-permission[identity.users, access.roles, access.permissions, access.delegations, access.policies, access.constraint-rules, access.field-security, access.menus], "
+            + "custom.system-permission[identity.users, identity.external-parties, access.roles, access.permissions, access.delegations, access.policies, access.constraint-rules, access.field-security, access.menus, access.step-up-rules], "
             + "custom.system-settings[settings.configs, settings.dicts, settings.numbering-rules, settings.site], "
-            + "custom.system-services[maintenance.jobs, maintenance.caches, maintenance.versions, maintenance.migrations], "
+            + "custom.system-services[maintenance.jobs, maintenance.caches, maintenance.versions, maintenance.migrations, plugins.installed], "
             + "custom.system-monitor[maintenance.server, identity.online-users], "
-            + "custom.system-logs[auditing.login-logs, auditing.access-logs, auditing.operation-logs, auditing.exception-logs, auditing.diff-logs, auditing.permission-change-logs, auditing.condition-hits, auditing.traces], "
+            + "custom.system-logs[auditing.login-logs, auditing.access-logs, auditing.operation-logs, auditing.exception-logs, auditing.diff-logs, auditing.permission-change-logs, auditing.condition-hits, auditing.outbound-call-logs, auditing.traces], "
             + "custom.file-services[files.library, files.storage-configs, files.export-center], "
             + "custom.print-services[printing.print-templates], "
             + "custom.online-dev[codegeneration.code-gen]], "
@@ -77,7 +77,7 @@ public sealed class AuthPermissionsTests : IDisposable
         Assert.Equal("access.roles.read", roles.GetProperty("permission").GetString());
         Assert.Equal("Directory", MenuTrees.Find(menus, "custom.system-permission").GetProperty("kind").GetString());
         // 页面码按树深度优先
-        Assert.Equal(["workbench.dashboard", "ai.providers", "ai.assistants", "ai.prompts", "ai.knowledge-documents", "workflow.approvals", "workflow.definitions", "workflow.instances", "notification.email-configs", "notification.sms-configs", "notification.bot-configs", "notification.telegram-bots", "openplatform.oauth-apps", "auditing.open-api-logs", "notification.inbox", "notification.notifications", "notification.templates", "notification.messages", "chat.conversations", "chat.audit", "tenancy.tenants", "tenancy.editions", "identity.users", "access.roles", "access.permissions", "access.delegations", "access.policies", "access.constraint-rules", "access.field-security", "access.menus", "settings.configs", "settings.dicts", "settings.numbering-rules", "settings.site", "maintenance.jobs", "maintenance.caches", "maintenance.versions", "maintenance.migrations", "maintenance.server", "identity.online-users", "auditing.login-logs", "auditing.access-logs", "auditing.operation-logs", "auditing.exception-logs", "auditing.diff-logs", "auditing.permission-change-logs", "auditing.condition-hits", "auditing.traces", "files.library", "files.storage-configs", "files.export-center", "printing.print-templates", "codegeneration.code-gen", "about.project"], body.GetProperty("pages").EnumerateArray().Select(static p => p.GetString()).ToList());
+        Assert.Equal(["workbench.dashboard", "ai.providers", "ai.assistants", "ai.prompts", "ai.knowledge-documents", "workflow.approvals", "workflow.definitions", "workflow.instances", "notification.email-configs", "notification.sms-configs", "notification.bot-configs", "notification.telegram-bots", "notification.telegram-chat-bindings", "openplatform.oauth-apps", "auditing.open-api-logs", "identity.api-credentials", "openplatform.inbound-webhooks", "openplatform.webhook-subscriptions", "openplatform.webhook-deliveries", "notification.inbox", "notification.notifications", "notification.templates", "notification.messages", "chat.conversations", "chat.audit", "tenancy.tenants", "tenancy.editions", "identity.users", "identity.external-parties", "access.roles", "access.permissions", "access.delegations", "access.policies", "access.constraint-rules", "access.field-security", "access.menus", "access.step-up-rules", "settings.configs", "settings.dicts", "settings.numbering-rules", "settings.site", "maintenance.jobs", "maintenance.caches", "maintenance.versions", "maintenance.migrations", "plugins.installed", "maintenance.server", "identity.online-users", "auditing.login-logs", "auditing.access-logs", "auditing.operation-logs", "auditing.exception-logs", "auditing.diff-logs", "auditing.permission-change-logs", "auditing.condition-hits", "auditing.outbound-call-logs", "auditing.traces", "files.library", "files.storage-configs", "files.export-center", "printing.print-templates", "codegeneration.code-gen", "about.project"], body.GetProperty("pages").EnumerateArray().Select(static p => p.GetString()).ToList());
 
         var (catalog, catalogBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Get, "/api/permissions", token: admin));
         Assert.Equal(HttpStatusCode.OK, catalog.StatusCode);
@@ -86,12 +86,12 @@ public sealed class AuthPermissionsTests : IDisposable
         Assert.Equal("roles", roleRead.GetProperty("resource").GetString());
         Assert.Equal("Both", roleRead.GetProperty("scope").GetString());
 
-        // 显示名与说明按调用方的区域取（各包语言文件里的 permissions.<码>.name / .description），不是描述表里的英文
-        foreach (var (locale, name, description) in new[] { ("zh-CN", "读取存储配置", "查看当前一侧的存储配置；访问密钥不回显。"), ("en-US", "Read storage configurations", "View the caller's side's storage configurations; access keys are never shown.") })
+        // 显示名与说明按调用方的区域取（各包语言文件里的 permissions.<码>.name / .description），不是描述表里的英文；资源显示名取接口文档的资源标签
+        foreach (var (locale, name, description, resourceName) in new[] { ("zh-CN", "读取存储配置", "查看当前一侧的存储配置；访问密钥不回显。", "存储配置"), ("en-US", "Read storage configurations", "View the caller's side's storage configurations; access keys are never shown.", "Storage configurations") })
         {
             var (_, localized) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Get, "/api/permissions", token: admin, acceptLanguage: locale));
             var storageRead = localized.GetProperty("items").EnumerateArray().Single(static i => i.GetProperty("code").GetString() == "files.storage-configs.read");
-            Assert.Equal((name, description), (storageRead.GetProperty("displayName").GetString(), storageRead.GetProperty("description").GetString()));
+            Assert.Equal((name, description, resourceName), (storageRead.GetProperty("displayName").GetString(), storageRead.GetProperty("description").GetString(), storageRead.GetProperty("resourceName").GetString()));
         }
     }
 

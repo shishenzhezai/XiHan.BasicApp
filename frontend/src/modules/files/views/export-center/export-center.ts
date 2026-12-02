@@ -33,6 +33,7 @@ export const EXPORT_FORMATS: readonly ExportFormat[] = ['Csv', 'Xlsx']
 export const KNOWN_BUSINESS_TYPES = [
   'users.list',
   'sessions.list',
+  'api-credentials.list',
   'roles.list',
   'permissions.list',
   'menus.list',
@@ -49,6 +50,7 @@ export const KNOWN_BUSINESS_TYPES = [
   'exception-logs.list',
   'diff-logs.list',
   'open-api-logs.list',
+  'outbound-call-logs.list',
   'permission-change-logs.list',
   'condition-hits.list',
   'files.list',
@@ -186,6 +188,7 @@ export function businessTypeLabel(t: Translate, businessType: string): string {
   switch (businessType) {
     case 'users.list': return t('identity.users.title')
     case 'sessions.list': return t('identity.online_users.title')
+    case 'api-credentials.list': return t('identity.api_credentials.title')
     case 'roles.list': return t('access.roles.title')
     case 'permissions.list': return t('access.permissions.title')
     case 'menus.list': return t('access.menus.title')
@@ -202,6 +205,7 @@ export function businessTypeLabel(t: Translate, businessType: string): string {
     case 'exception-logs.list': return t('auditing.exception_logs.title')
     case 'diff-logs.list': return t('auditing.diff_logs.title')
     case 'open-api-logs.list': return t('auditing.open_api_logs.title')
+    case 'outbound-call-logs.list': return t('auditing.outbound_call_logs.title')
     case 'permission-change-logs.list': return t('auditing.permission_change_logs.title')
     case 'condition-hits.list': return t('auditing.condition_hits.title')
     case 'files.list': return t('files.library.title')

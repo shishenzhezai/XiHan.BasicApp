@@ -15,10 +15,10 @@ using XiHan.BasicApp.Identity;
 using XiHan.BasicApp.Identity.Infrastructure.External;
 using XiHan.BasicApp.Maintenance;
 using XiHan.BasicApp.Notification;
-using XiHan.BasicApp.Notification.Infrastructure.Telegram;
 using XiHan.BasicApp.OpenPlatform;
 using XiHan.BasicApp.OpenPlatform.Infrastructure;
 using XiHan.BasicApp.OpenPlatform.Infrastructure.OAuth;
+using XiHan.BasicApp.Plugins;
 using XiHan.BasicApp.Printing;
 using XiHan.BasicApp.Runtime;
 using XiHan.BasicApp.Runtime.Middleware;
@@ -40,20 +40,26 @@ using XiHan.Framework.Hosting.AspNetCore.Endpoints;
 using XiHan.Framework.Localization.Database;
 using XiHan.Framework.Messaging.Abstractions.Outbox;
 using XiHan.Framework.Messaging.RabbitMQ;
+using XiHan.Framework.Messaging.Redis;
 using XiHan.Framework.MultiTenancy.Database;
 using XiHan.Framework.Persistence.SqlSugar;
+using XiHan.Framework.Plugins.OutOfProcess;
 using XiHan.Framework.Profiles.Full;
 using XiHan.Framework.Protocols.CloudEvents.Inbound;
 using XiHan.Framework.Protocols.Grpc.Services;
 using XiHan.Framework.Protocols.Http.OpenApi;
 using XiHan.Framework.Protocols.Http.Routing;
 using XiHan.Framework.Protocols.Mcp.Transports;
+using XiHan.Framework.Protocols.Webhooks;
+using XiHan.Framework.Protocols.Webhooks.Inbound;
 using XiHan.Framework.Scheduling.Database;
 using XiHan.Framework.Workflow.Database;
 using XiHan.Framework.Security.Database;
 using XiHan.Framework.Security.Ip2Region;
 using XiHan.Framework.Security.Jwt;
 using XiHan.Framework.Security.WebAuthn;
+
+[assembly: AppPackage("Host", AppPackageRanks.Host, StructureExempt = true)]
 
 namespace XiHan.BasicApp.Host;
 
@@ -94,6 +100,9 @@ public static class BasicAppHost
             builder.Services.AddCors(options => options.AddDefaultPolicy(cors.Apply));
         }
 
+        // 入站 Webhook 的来源限流：缺省关闭，写错启动即报错
+        builder.Services.AddSingleton(InboundWebhookRateLimitSettings.FromConfiguration(builder.Configuration));
+
         builder.AddXiHan(xihan =>
         {
             xihan
@@ -127,6 +136,8 @@ public static class BasicAppHost
             // 配了 Redis 即跨实例：SignalR 背板、共享的在线登记、广播断开连接（方案 N3 第二批）
             .UseFeature(new RealtimeFeature(scaleOut: providers.Redis))
             .UseFeature<MaintenanceFeature>()
+            // 入站 Webhook：第三方回调按接收方类型进 /webhooks/{kind}，报文存进开放平台的入站报文表（替换框架缺省的内存存储）
+            .UseFeature<WebhooksProtocolFeature>()
             .UseFeature<OpenPlatformFeature>();
             if (providers.Redis)
             {
@@ -144,6 +155,12 @@ public static class BasicAppHost
             {
                 // 显式 Provider 顶替内存代理：发件箱派发与 CloudEvents 的发布模式经 RabbitMQ，各实例按主题竞争消费
                 xihan.UseFeature<RabbitMQMessagingFeature>();
+            }
+
+            if (providers.RedisMessaging)
+            {
+                // 同上，换成 Redis Streams：每个主题一条流，订阅方按消费组竞争消费，未确认的条目到期由别的实例接手，投递次数用完进死信流
+                xihan.UseFeature<RedisMessagingFeature>();
             }
 
             if (modules.Workbench)
@@ -169,6 +186,12 @@ public static class BasicAppHost
             if (modules.CodeGeneration)
             {
                 xihan.UseFeature<CodeGenerationFeature>();
+            }
+
+            if (modules.Plugins)
+            {
+                // 插件由插件模块在运行期按库加载与卸载，框架的插件宿主不在配置里列目录
+                xihan.UseFeature<PluginsFeature>().UseFeature<OutOfProcessPluginsFeature>();
             }
 
             if (modules.AI)
@@ -199,10 +222,11 @@ public static class BasicAppHost
     /// </summary>
     /// <remarks>
     /// 包括探针、操作（<c>/api/**</c>）、接口文档（按 <c>BasicApp:ApiDocs:Enabled</c>）、MCP、gRPC 与 <c>.proto</c>、实时 Hub、签名地址的收发端点（<c>/blobs</c>）、
-    /// CloudEvents 入站端点（按 <c>BasicApp:CloudEvents:Enabled</c>）、普通端点
+    /// 入站 Webhook 端点（<c>/webhooks/{kind}</c>，不经内核管道、身份只由接收方验签确定）、CloudEvents 入站端点（按 <c>BasicApp:CloudEvents:Enabled</c>）、普通端点
     /// ASP.NET Core 的认证与授权排在 <c>UseXiHan()</c> 之前：只有实时 Hub 的端点带授权策略（指定框架的 <c>XiHan</c> 认证方案，不设为缺省），操作照旧由内核认证
     /// 转发头排在最前，之后的中间件、内核管道与普通端点拿到的都是还原后的客户端地址与协议；跨域（配了来源才启用）紧随其后，维护期间的 503 也带上跨域头
     /// 维护模式随后：别的节点升级共享的库期间，除健康检查外一律 503
+    /// 入站 Webhook 的来源限流再随后（缺省关闭）：在端点读请求体之前按还原后的客户端地址拦下，超出 429
     /// </remarks>
     public static void Map(WebApplication app)
     {
@@ -215,6 +239,8 @@ public static class BasicAppHost
         }
 
         app.UseMiddleware<MaintenanceModeMiddleware>();
+        // 入站 Webhook 在端点读请求体之前按来源限流：只管带限流标记的端点
+        app.UseMiddleware<InboundWebhookRateLimitMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();
         // 开放接口的请求体原文要在框架绑定载荷之前留下（验签要原文，加密的要先解密）
@@ -243,6 +269,7 @@ public static class BasicAppHost
         app.MapXiHanGrpc();
         app.MapXiHanProto();
         app.MapXiHanBlobs();
+        app.MapXiHanWebhooks().WithMetadata(InboundWebhookRateLimitMetadata.Instance);
         if (CloudEventsSettings.FromConfiguration(app.Configuration).Enabled)
         {
             // 内部服务投递事件：入站的信封带着租户等扩展属性直接进各包的处理器，只收持有入站权限码的调用方（平台的服务账号或服务角色）
@@ -256,7 +283,7 @@ public static class BasicAppHost
     /// 映射不能用操作表达的普通端点
     /// </summary>
     /// <remarks>
-    /// 包括根路径的应用信息、文件的上传与下载、头像与站点图片、实时 Hub、聊天附件的上传（聊天模块开着时）、代码生成产物包的下载（代码生成模块开着时）；OAuth 重定向、Webhook 随各包补入
+    /// 包括根路径的应用信息、文件的上传与下载、头像与站点图片、实时 Hub、聊天附件的上传（聊天模块开着时）、代码生成产物包的下载（代码生成模块开着时）、插件的前端资源（插件模块开着时）；OAuth 重定向随各包补入，第三方回调走入站 Webhook 的接收方、不在这里
     /// </remarks>
     public static IEndpointRouteBuilder MapBasicAppEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -279,7 +306,11 @@ public static class BasicAppHost
             endpoints.MapCodeGenerationEndpoints();
         }
 
-        endpoints.MapTelegramWebhook();
+        if (HostModules.FromConfiguration(endpoints.ServiceProvider.GetRequiredService<IConfiguration>()).Plugins)
+        {
+            endpoints.MapPluginEndpoints();
+        }
+
         endpoints.MapOAuthServer();
         endpoints.MapExternalLogin();
         return endpoints;

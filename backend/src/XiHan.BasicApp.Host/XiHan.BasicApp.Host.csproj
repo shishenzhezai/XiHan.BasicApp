@@ -5,6 +5,8 @@
     <!-- 最小 API 的端点委托在编译期生成，去掉反射绑定 -->
     <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
     <UserSecretsId>xihan-basicapp-next</UserSecretsId>
+    <!-- App_Data 是本机运行时写入的文件存储，不属于工程：不进编译、发布与解决方案资源管理器 -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);App_Data/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,6 +25,7 @@
     <ProjectReference Include="../XiHan.BasicApp.OpenPlatform/XiHan.BasicApp.OpenPlatform.csproj" />
     <!-- Tier 3 可选模块：按 BasicApp:Modules:<名>:Enabled 装配 -->
     <ProjectReference Include="../XiHan.BasicApp.Workbench/XiHan.BasicApp.Workbench.csproj" />
+    <ProjectReference Include="../XiHan.BasicApp.Plugins/XiHan.BasicApp.Plugins.csproj" />
     <ProjectReference Include="../XiHan.BasicApp.Printing/XiHan.BasicApp.Printing.csproj" />
     <ProjectReference Include="../XiHan.BasicApp.Chat/XiHan.BasicApp.Chat.csproj" />
     <ProjectReference Include="../XiHan.BasicApp.Workflow/XiHan.BasicApp.Workflow.csproj" />
@@ -45,12 +48,17 @@
     <XiHanFrameworkReference Include="XiHan.Framework.Workflow.Database" />
     <XiHanFrameworkReference Include="XiHan.Framework.Localization.Database" />
     <XiHanFrameworkReference Include="XiHan.Framework.Messaging.Abstractions" />
+    <!-- 入站 Webhook：第三方回调按接收方类型进 /webhooks/{kind}，报文存进开放平台的入站报文表 -->
+    <XiHanFrameworkReference Include="XiHan.Framework.Protocols.Webhooks" />
     <!-- 分布式 Provider：配了连接才装配（HostProviders），没配即 Full Profile 的内存实现 -->
     <XiHanFrameworkReference Include="XiHan.Framework.Caching.Redis" />
     <XiHanFrameworkReference Include="XiHan.Framework.Caching.Hybrid" />
     <XiHanFrameworkReference Include="XiHan.Framework.Messaging.RabbitMQ" />
+    <XiHanFrameworkReference Include="XiHan.Framework.Messaging.Redis" />
     <!-- 知识库：配了向量库才装配（QdrantSettings），没配即知识库不可用 -->
     <XiHanFrameworkReference Include="XiHan.Framework.AI.VectorData" />
+    <!-- 插件模块开着时装配进程外插件宿主：插件由插件模块在运行期按库加载，配置里不列目录 -->
+    <XiHanFrameworkReference Include="XiHan.Framework.Plugins.OutOfProcess" />
     <!-- 命令模式：help / graph / pipeline / operations / invoke 由框架提供，seed 由本宿主登记 -->
     <XiHanFrameworkReference Include="XiHan.Framework.Hosting.CommandLine" />
   </ItemGroup>

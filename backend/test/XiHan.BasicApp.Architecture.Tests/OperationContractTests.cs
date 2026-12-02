@@ -58,7 +58,7 @@ public sealed class OperationContractTests
         foreach (var (type, attribute, package) in Operations())
         {
             var resource = ToPascal(OperationId.ResourceOf(attribute.Id));
-            var expected = $"{Packages.Prefix}{package}.Operations.{resource}";
+            var expected = $"{Packages.NamespaceOf(package)}.Operations.{resource}";
             Assert.True(string.Equals(type.Namespace, expected, StringComparison.Ordinal), $"{type.FullName}: operation '{attribute.Id}' must live in namespace {expected} (Operations/{resource}/)");
         }
     }
@@ -99,6 +99,24 @@ public sealed class OperationContractTests
                 Assert.True(string.Equals(descriptor.Package, package.ToLowerInvariant(), StringComparison.Ordinal), $"{package}Permissions declares '{descriptor.Code}' of another package");
             }
         }
+    }
+
+    /// <summary>
+    /// 管理类包的权限码都不对外开放
+    /// </summary>
+    /// <remarks>
+    /// 外部账号只能持有对外开放的码；平台与租户的管理（账号、授权、租户、参数、运维、审计、插件、代码生成）一个都不能开给外部
+    /// </remarks>
+    [Fact]
+    public void ManagementPermissions_AreNeverExternal()
+    {
+        string[] management = ["Identity", "Tenancy", "Organization", "Access", "Settings", "Auditing", "Maintenance", "Plugins", "CodeGeneration"];
+        var leaked = management
+            .SelectMany(static package => PermissionCatalog.Of(package))
+            .Where(static p => p.External)
+            .Select(static p => p.Code)
+            .ToList();
+        Assert.True(leaked.Count == 0, $"Management permissions marked external: {string.Join(", ", leaked)}");
     }
 
     private static string ToPascal(string kebab)

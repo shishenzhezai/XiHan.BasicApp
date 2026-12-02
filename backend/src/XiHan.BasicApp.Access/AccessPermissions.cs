@@ -75,6 +75,11 @@ public static class AccessPermissions
     public const string UserDataScopesUpdate = "access.user-data-scopes.update";
 
     /// <summary>
+    /// 列出数据范围维度与查维度取值：<c>data-scope-dimensions.list / options</c>
+    /// </summary>
+    public const string DataScopeDimensionsRead = "access.data-scope-dimensions.read";
+
+    /// <summary>
     /// 查看字段安全规则与实体目录
     /// </summary>
     /// <remarks>
@@ -263,6 +268,25 @@ public static class AccessPermissions
     /// 删除目录与外链：<c>menus.delete</c>
     /// </summary>
     public const string MenusDelete = "access.menus.delete";
+    /// <summary>
+    /// 查看二次验证规则：<c>step-up-rules.list / operations</c>
+    /// </summary>
+    public const string StepUpRulesRead = "access.step-up-rules.read";
+
+    /// <summary>
+    /// 新建二次验证规则：<c>step-up-rules.create</c>
+    /// </summary>
+    public const string StepUpRulesCreate = "access.step-up-rules.create";
+
+    /// <summary>
+    /// 修改二次验证规则：<c>step-up-rules.update</c>
+    /// </summary>
+    public const string StepUpRulesUpdate = "access.step-up-rules.update";
+
+    /// <summary>
+    /// 删除二次验证规则：<c>step-up-rules.delete</c>
+    /// </summary>
+    public const string StepUpRulesDelete = "access.step-up-rules.delete";
 
     /// <summary>
     /// 全部权限描述
@@ -280,6 +304,7 @@ public static class AccessPermissions
         new(UserGrantsGrant, "Manage user grants", PermissionScope.Both, audited: true, description: "Grant, deny and revoke permissions directly on users, with optional validity windows."),
         new(UserDataScopesRead, "Read user data scopes", PermissionScope.Tenant, description: "View per-user data scope overrides."),
         new(UserDataScopesUpdate, "Update user data scopes", PermissionScope.Tenant, audited: true, description: "Override a user's data scope in place of their roles' scopes, or clear the override."),
+        new(DataScopeDimensionsRead, "Read data scope dimensions", PermissionScope.Both, description: "List the business dimensions of data scopes and search their values, to pick the values a role or user may see."),
         new(FieldSecurityRead, "Read field security", PermissionScope.Both, description: "View field security rules and the entities and fields they can protect."),
         new(FieldSecurityCreate, "Create field security", PermissionScope.Both, audited: true, description: "Create rules that mask or lock fields for roles, users or departments."),
         new(FieldSecurityUpdate, "Update field security", PermissionScope.Both, audited: true, description: "Edit, enable and disable field security rules."),
@@ -315,5 +340,9 @@ public static class AccessPermissions
         new(MenusCreate, "Create menus", PermissionScope.Platform, audited: true, description: "Create directories and external links in the menu."),
         new(MenusUpdate, "Update menus", PermissionScope.Platform, audited: true, description: "Change how menu nodes are presented, enable or disable them, and restore page defaults."),
         new(MenusDelete, "Delete menus", PermissionScope.Platform, audited: true, description: "Delete operator-created directories and links."),
+        new(StepUpRulesRead, "Read step-up rules", PermissionScope.Platform, description: "View which operations require a recent identity verification beyond what the code declares."),
+        new(StepUpRulesCreate, "Create step-up rules", PermissionScope.Platform, audited: true, description: "Require a recent identity verification for an operation, or shorten the window its code declares."),
+        new(StepUpRulesUpdate, "Update step-up rules", PermissionScope.Platform, audited: true, description: "Change the verification window of step-up rules; a rule can only be stricter than the code."),
+        new(StepUpRulesDelete, "Delete step-up rules", PermissionScope.Platform, audited: true, description: "Delete step-up rules; what the code declares still applies."),
     ];
 }

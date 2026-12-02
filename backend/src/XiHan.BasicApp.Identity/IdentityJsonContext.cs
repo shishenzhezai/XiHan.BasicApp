@@ -7,6 +7,8 @@ using XiHan.BasicApp.Contracts.Paging;
 using XiHan.BasicApp.Identity.Domain.Services;
 using XiHan.BasicApp.Identity.Operations.Auth;
 using XiHan.BasicApp.Identity.Operations.Impersonation;
+using XiHan.BasicApp.Identity.Operations.ApiCredentials;
+using XiHan.BasicApp.Identity.Operations.ExternalParties;
 using XiHan.BasicApp.Identity.Operations.MyApiCredentials;
 using XiHan.BasicApp.Identity.Operations.MyPasskeys;
 using XiHan.BasicApp.Identity.Infrastructure;
@@ -56,6 +58,10 @@ namespace XiHan.BasicApp.Identity;
 [JsonSerializable(typeof(LockResponse))]
 [JsonSerializable(typeof(UnlockRequest))]
 [JsonSerializable(typeof(UnlockResponse))]
+[JsonSerializable(typeof(StepUpMethodsRequest))]
+[JsonSerializable(typeof(StepUpMethodsResponse))]
+[JsonSerializable(typeof(SendStepUpCodeRequest))]
+[JsonSerializable(typeof(StepUpRequest))]
 [JsonSerializable(typeof(MeRequest))]
 [JsonSerializable(typeof(MeResponse))]
 [JsonSerializable(typeof(TokenResponse))]
@@ -65,6 +71,22 @@ namespace XiHan.BasicApp.Identity;
 [JsonSerializable(typeof(UserSettingResponse))]
 [JsonSerializable(typeof(OnlineSessionResponse))]
 [JsonSerializable(typeof(PageResult<OnlineSessionResponse>))]
+[JsonSerializable(typeof(ApiCredentialAdminResponse))]
+[JsonSerializable(typeof(ExternalPartyResponse))]
+[JsonSerializable(typeof(PageResult<ExternalPartyResponse>))]
+[JsonSerializable(typeof(ExternalPartyDetailResponse))]
+[JsonSerializable(typeof(ExternalCategoriesResponse))]
+[JsonSerializable(typeof(ListExternalCategoriesRequest))]
+[JsonSerializable(typeof(GetExternalPartyRequest))]
+[JsonSerializable(typeof(CreateExternalPartyRequest))]
+[JsonSerializable(typeof(UpdateExternalPartyRequest))]
+[JsonSerializable(typeof(SetExternalPartyStatusRequest))]
+[JsonSerializable(typeof(DeleteExternalPartiesRequest))]
+[JsonSerializable(typeof(ExternalPartyAccountsRequest))]
+[JsonSerializable(typeof(SetExternalPartyMasterRequest))]
+[JsonSerializable(typeof(PageResult<ApiCredentialAdminResponse>))]
+[JsonSerializable(typeof(SetApiCredentialRateLimitRequest))]
+[JsonSerializable(typeof(SetApiCredentialStatusRequest))]
 [JsonSerializable(typeof(SessionSummaryRequest))]
 [JsonSerializable(typeof(SessionSummaryResponse))]
 [JsonSerializable(typeof(RevokeSessionsRequest))]
@@ -74,6 +96,8 @@ namespace XiHan.BasicApp.Identity;
 [JsonSerializable(typeof(ActivateRolesRequest))]
 [JsonSerializable(typeof(ImpersonationSettings))]
 [JsonSerializable(typeof(PasswordSettings))]
+[JsonSerializable(typeof(TwoFactorPolicy))]
+[JsonSerializable(typeof(List<string>))]
 [JsonSerializable(typeof(StartImpersonationRequest))]
 [JsonSerializable(typeof(StopImpersonationRequest))]
 [JsonSerializable(typeof(ImpersonationCandidatesRequest))]
@@ -104,6 +128,7 @@ namespace XiHan.BasicApp.Identity;
 [JsonSerializable(typeof(PasswordResetResponse))]
 [JsonSerializable(typeof(SendTwoFactorCodeRequest))]
 [JsonSerializable(typeof(TotpSetupResponse))]
+[JsonSerializable(typeof(RecoveryCodesResponse))]
 [JsonSerializable(typeof(TwoFactorChangeRequest))]
 [JsonSerializable(typeof(TwoFactorMethodRequest))]
 [JsonSerializable(typeof(ExternalLoginRequest))]

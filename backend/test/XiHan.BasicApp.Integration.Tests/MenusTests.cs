@@ -39,18 +39,19 @@ public sealed class MenusTests : IDisposable
             "workbench.dashboard, "
             + "custom.ai-center[ai.providers, ai.assistants, ai.prompts, ai.knowledge-documents], "
             + "custom.workflow-center[workflow.approvals, workflow.definitions, workflow.instances], "
-            + "custom.integration-center[notification.email-configs, notification.sms-configs, custom.push-service[notification.bot-configs, notification.telegram-bots], custom.open-api[openplatform.oauth-apps, auditing.open-api-logs]], "
+            + "custom.integration-center[notification.email-configs, notification.sms-configs, custom.push-service[notification.bot-configs, notification.telegram-bots, notification.telegram-chat-bindings], custom.open-api[openplatform.oauth-apps, auditing.open-api-logs, identity.api-credentials, openplatform.inbound-webhooks, openplatform.webhook-subscriptions, openplatform.webhook-deliveries]], "
             + "custom.message-center[notification.inbox, notification.notifications, notification.templates, notification.messages, chat.conversations, chat.audit], "
             + "custom.tenant-management[tenancy.tenants, tenancy.editions, tenancy.subscription], "
             + "custom.system-management["
-            + "custom.system-permission[organization.departments, organization.positions, identity.users, access.roles, access.permissions, access.delegations, access.policies, access.constraint-rules, access.field-security, access.menus], "
+            + "custom.system-permission[organization.departments, organization.positions, identity.users, identity.external-parties, access.roles, access.permissions, access.delegations, access.policies, access.constraint-rules, access.field-security, access.menus, access.step-up-rules], "
             + "custom.system-settings[settings.configs, settings.dicts, settings.numbering-rules, settings.site], "
-            + "custom.system-services[maintenance.jobs, maintenance.caches, maintenance.versions, maintenance.migrations], "
+            + "custom.system-services[maintenance.jobs, maintenance.caches, maintenance.versions, maintenance.migrations, plugins.installed], "
             + "custom.system-monitor[maintenance.server, identity.online-users], "
-            + "custom.system-logs[auditing.login-logs, auditing.access-logs, auditing.operation-logs, auditing.exception-logs, auditing.diff-logs, auditing.permission-change-logs, auditing.condition-hits, auditing.traces], "
+            + "custom.system-logs[auditing.login-logs, auditing.access-logs, auditing.operation-logs, auditing.exception-logs, auditing.diff-logs, auditing.permission-change-logs, auditing.condition-hits, auditing.outbound-call-logs, auditing.traces], "
             + "custom.file-services[files.library, files.storage-configs, files.export-center], "
             + "custom.print-services[printing.print-templates], "
             + "custom.online-dev[codegeneration.code-gen]], "
+            + "custom.plugin-apps, "
             + "custom.about[about.project, custom.about-docs, custom.about-github, custom.about-gitee]",
             MenuTrees.Outline(listBody.GetProperty("items")));
         var roles = MenuTrees.Find(listBody.GetProperty("items"), "access.roles");
@@ -106,7 +107,7 @@ public sealed class MenusTests : IDisposable
         // 顶层按排序：工作台 0、AI 中心 100、没写上级的用户页 100（同序按编码）、运营建的 custom.system 150、流程中心 200 …
         Assert.Equal(["workbench.dashboard", "custom.ai-center", "identity.users", "custom.system", "custom.workflow-center", "custom.integration-center", "custom.message-center", "custom.tenant-management", "custom.system-management", "custom.about"], Codes(menus));
         Assert.True(MenuTrees.Find(menus, "identity.users").GetProperty("hidden").GetBoolean());
-        Assert.Equal(["access.permissions", "access.delegations", "access.policies", "access.constraint-rules", "access.field-security", "access.menus"], Codes(MenuTrees.Find(menus, "custom.system-permission").GetProperty("children")));
+        Assert.Equal(["identity.external-parties", "access.permissions", "access.delegations", "access.policies", "access.constraint-rules", "access.field-security", "access.menus", "access.step-up-rules"], Codes(MenuTrees.Find(menus, "custom.system-permission").GetProperty("children")));
         var system = Node(menus, "custom.system");
         Assert.Equal("Directory", system.GetProperty("kind").GetString());
         Assert.Equal("System", system.GetProperty("title").GetString());

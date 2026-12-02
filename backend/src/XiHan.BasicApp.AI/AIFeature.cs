@@ -13,6 +13,7 @@ using XiHan.BasicApp.Contracts.Caching;
 using XiHan.BasicApp.Contracts.Pages;
 using XiHan.BasicApp.Contracts.Security;
 using XiHan.BasicApp.Runtime;
+using XiHan.BasicApp.Runtime.Http;
 using XiHan.Framework.AI.Abstractions.Providers;
 using XiHan.Framework.Kernel;
 using XiHan.Framework.Kernel.Hosting;
@@ -25,6 +26,8 @@ using XiHan.Framework.Security.Abstractions;
 using ModelCapabilities = XiHan.Framework.AI.Abstractions.AICapabilities;
 using XiHan.Framework.AI.OpenAI;
 using XiHan.Framework.Kernel.Security;
+
+[assembly: AppPackage("AI", AppPackageRanks.Module)]
 
 namespace XiHan.BasicApp.AI;
 
@@ -78,7 +81,8 @@ public sealed class AIFeature : IHostedFeature
         context.Services.RemoveAll<IAIProviderCatalog>();
         context.Services.AddSingleton<IAIProviderCatalog>(static services => services.GetRequiredService<AiProviderCatalog>());
         // 提供商地址是平台管理员填的，模型调用过出站地址策略（框架自己的端点来自配置，不过这一道）
-        context.Services.AddHttpClient(OpenAIFeature.HttpClientName).UseSocketsHttpHandler(static (handler, services) => services.GetRequiredService<OutboundAddressPolicy>().Apply(handler));
+        // 出站调用日志记模型调用的地址、状态与耗时；流式回复不读正文
+        context.Services.AddHttpClient(OpenAIFeature.HttpClientName).UseSocketsHttpHandler(static (handler, services) => services.GetRequiredService<OutboundAddressPolicy>().Apply(handler)).AddOutboundCallLog();
         context.Services.AddScoped<AiProviderChanges>();
         context.Services.AddScoped<AiProviderService>();
         context.Services.AddScoped<AiProviderQueries>();
@@ -91,7 +95,7 @@ public sealed class AIFeature : IHostedFeature
         context.Services.AddScoped<KnowledgeDocumentService>();
         context.Services.AddScoped<KnowledgeDocumentQueries>();
         context.Services.AddScoped<AiProviderReferences>();
-        context.Services.AddCacheNamespace("ai", editable: false);
+        context.Services.AddCacheNamespace("ai", CacheValueAccess.ReadOnly);
 
         context.Services.AddPermissionCatalog("ai", AIPermissions.All);
         // 字段安全：实体由响应类型生成，读、建、改的规则由 Access 的中间件统一套用

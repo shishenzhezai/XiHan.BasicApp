@@ -4,6 +4,8 @@
  */
 
 export { actionConfirmText, deleteConfirmText, statusConfirmText } from './confirm-text'
+export { schemaGuideChapter, schemaGuideTarget, schemaPageGuideChapter } from './guide'
+export type { SchemaGuide } from './guide'
 export { formatFieldText, renderFieldCell } from './renderer'
 export { renderRowActionMenu } from './row-action-menu'
 export type { RowMenuAction } from './row-action-menu'
@@ -25,7 +27,6 @@ export {
 } from './selectors'
 export type {
   ActionSchema,
-  ImportManyFailure,
   ListFieldSchema,
   PageSchema,
   SchemaActionPayload,
@@ -33,12 +34,19 @@ export type {
   SchemaColumn,
   SchemaExportCenter,
   SchemaFieldDataType,
+  SchemaImportCenter,
   SchemaPageInstance,
   SchemaQueryParams,
   SchemaResource,
   SchemaSelectOption,
   SchemaSortRule,
 } from './types'
+
+export { IMPORT_POLL_INTERVAL_MS, toImportColumns, useImportCenter } from './useImportCenter'
+export type { UseImportCenter, UseImportCenterOptions } from './useImportCenter'
+
+export { usePresetManager } from './usePresetManager'
+export type { ConditionPreset, PresetSnapshot } from './usePresetManager'
 
 export { useSchemaDictionaries } from './useSchemaDictionaries'
 export type { UseSchemaDictionaries } from './useSchemaDictionaries'
@@ -60,6 +68,3 @@ export type { ColumnSetting, TableDensity, TableStyle } from './useTableSettings
 
 export { applyRemotePageSetting, subscribeRemotePageSetting, useUserSettingSync } from './useUserSettingSync'
 export type { UserSettingSync } from './useUserSettingSync'
-
-export { useViewManager } from './useViewManager'
-export type { PersonalView, ViewSnapshot } from './useViewManager'

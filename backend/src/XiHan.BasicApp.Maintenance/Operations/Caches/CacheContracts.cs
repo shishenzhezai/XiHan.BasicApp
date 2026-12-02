@@ -2,6 +2,7 @@
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
 using System.ComponentModel.DataAnnotations;
+using XiHan.BasicApp.Contracts.Caching;
 using XiHan.Framework.Caching.Abstractions.Stores;
 
 namespace XiHan.BasicApp.Maintenance.Operations.Caches;
@@ -16,8 +17,8 @@ public sealed record CacheNamespacesRequest;
 /// </summary>
 /// <param name="Package">登记它的包</param>
 /// <param name="Prefix">键前缀，如 <c>access:</c></param>
-/// <param name="Editable">能否改写值（鉴权相关的只许删）</param>
-public sealed record CacheNamespaceResponse(string Package, string Prefix, bool Editable);
+/// <param name="Values">对值能做什么：鉴权相关的只读（只许删），身份的不回显（只列键与过期）</param>
+public sealed record CacheNamespaceResponse(string Package, string Prefix, CacheValueAccess Values);
 
 /// <summary>
 /// 开放的缓存键命名空间
@@ -51,7 +52,7 @@ public enum CacheLayer
 /// <param name="Limit">本页最多几个键</param>
 /// <param name="Continuation">上一页给的续页标记（原样传回）；第一页为空</param>
 public sealed record CacheKeysRequest(
-    [Required, StringLength(CacheKey.MaxLength, MinimumLength = 1)] string Prefix,
+    [Required, StringLength(CacheKey.MaxBytes, MinimumLength = 1)] string Prefix,
     [Range(1, 1000)] int Limit = 100,
     [StringLength(1024)] string? Continuation = null);
 
@@ -73,7 +74,7 @@ public sealed record CacheKeysResponse(IReadOnlyList<CacheKeyItem> Items, string
 /// 按键取一个缓存项的请求
 /// </summary>
 /// <param name="Key">完整的键，须在开放的命名空间里</param>
-public sealed record CacheKeyRequest([Required, StringLength(CacheKey.MaxLength, MinimumLength = 1)] string Key);
+public sealed record CacheKeyRequest([Required, StringLength(CacheKey.MaxBytes, MinimumLength = 1)] string Key);
 
 /// <summary>
 /// 一个缓存项
@@ -84,9 +85,10 @@ public sealed record CacheKeyRequest([Required, StringLength(CacheKey.MaxLength,
 /// <param name="Size">载荷字节数；对象缓存的为空</param>
 /// <param name="TimeToLiveSeconds">剩余存活秒数；不过期为空</param>
 /// <param name="SlidingSeconds">滑动过期的秒数；没有为空</param>
-/// <param name="Text">字节存储的载荷按 UTF-8 解出的文本，对象缓存的值按 JSON 写出；不是合法 UTF-8 或写不出 JSON 时为空</param>
+/// <param name="Text">字节存储的载荷按 UTF-8 解出的文本，对象缓存的值按 JSON 写出；不是合法 UTF-8、写不出 JSON 或不回显时为空</param>
 /// <param name="Editable">能否改写（字节存储里、命名空间允许且载荷是文本）</param>
-public sealed record CacheEntryResponse(string Key, CacheLayer Layer, string? TypeName, long? Size, long? TimeToLiveSeconds, long? SlidingSeconds, string? Text, bool Editable);
+/// <param name="Hidden">命名空间登记为不回显，不给值</param>
+public sealed record CacheEntryResponse(string Key, CacheLayer Layer, string? TypeName, long? Size, long? TimeToLiveSeconds, long? SlidingSeconds, string? Text, bool Editable, bool Hidden);
 
 /// <summary>
 /// <c>caches.update</c> 的请求
@@ -94,7 +96,7 @@ public sealed record CacheEntryResponse(string Key, CacheLayer Layer, string? Ty
 /// <param name="Key">键，须在可改写的命名空间里且已存在</param>
 /// <param name="Value">新值（按 UTF-8 存），过期设置沿用原项</param>
 public sealed record UpdateCacheRequest(
-    [Required, StringLength(CacheKey.MaxLength, MinimumLength = 1)] string Key,
+    [Required, StringLength(CacheKey.MaxBytes, MinimumLength = 1)] string Key,
     [Required, StringLength(1_048_576)] string Value);
 
 /// <summary>
@@ -122,7 +124,7 @@ public sealed record CacheDeleteFailure(string Key, string Code, string Message)
 /// <c>caches.delete-by-prefix</c> 的请求
 /// </summary>
 /// <param name="Prefix">前缀：某个开放命名空间的前缀，或更长的前缀</param>
-public sealed record CachePrefixRequest([Required, StringLength(CacheKey.MaxLength, MinimumLength = 1)] string Prefix);
+public sealed record CachePrefixRequest([Required, StringLength(CacheKey.MaxBytes, MinimumLength = 1)] string Prefix);
 
 /// <summary>
 /// 按前缀删除的结果

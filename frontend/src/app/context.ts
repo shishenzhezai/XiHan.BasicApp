@@ -5,9 +5,9 @@
 
 import type { Router } from 'vue-router'
 import type { components, LoginEvent, ResponseOf, TwoFactorMethod, UserGender } from '~/contracts'
-import type { ApiCallSettings, ApiCredentialItem, ApiCredentialSecret, AppContextApis, AppUserInboxDisplayItem, AppUserInboxItem, ExternalLoginItem, LoginAuditResult, LoginLogItem, MyOAuthAppItem, MyOAuthAppSecret, NotificationPreference, OAuthConsentItem, PasskeyItem, UserActivity, UserActivityPeriod, UserProfile, UserSessionItem } from '~/types'
+import type { ApiCallSettings, ApiCredentialItem, ApiCredentialSecret, AppContextApis, AppUserInboxDisplayItem, AppUserInboxItem, ExternalLoginItem, ImportCenterTask, LoginAuditResult, LoginLogItem, MyOAuthAppItem, MyOAuthAppSecret, MyWebhookSubscriptionInput, MyWebhookSubscriptionItem, NotificationPreference, OAuthConsentItem, PasskeyItem, UserActivity, UserActivityPeriod, UserProfile, UserSessionItem } from '~/types'
 import type { NotificationContentFormat, NotificationPriority, NotificationStatus, NotificationType } from '~/types/enums'
-import { auth as authOps, dicts as dictOps, exportTasks as exportTaskOps, files as fileOps, impersonation as impersonationOps, importHistories as importHistoryOps, inbox as inboxOps, myActivity as myActivityOps, myApiCredentials as myApiCredentialOps, myLoginLogs as myLoginLogOps, myOauthApps as myOAuthAppOps, myPasskeys as myPasskeyOps, oauthConsents as oauthConsentOps, profile as profileOps, tenants as tenantOps, userSettings as userSettingOps } from '~/contracts'
+import { auth as authOps, dicts as dictOps, exportTasks as exportTaskOps, files as fileOps, impersonation as impersonationOps, importHistories as importHistoryOps, importTasks as importTaskOps, inbox as inboxOps, myActivity as myActivityOps, myApiCredentials as myApiCredentialOps, myLoginLogs as myLoginLogOps, myOauthApps as myOAuthAppOps, myPasskeys as myPasskeyOps, myWebhookSubscriptions as myWebhookSubscriptionOps, oauthConsents as oauthConsentOps, profile as profileOps, tenants as tenantOps, userSettings as userSettingOps, webhookSubscriptions as webhookSubscriptionOps } from '~/contracts'
 import { uploadFile } from '~/files'
 import { endpointUrl, throwOnFailed, uploadForm } from '~/request'
 import { registerAppContext, useAuthStore } from '~/stores'
@@ -15,6 +15,21 @@ import { createPasskey, getDisplayTimeZone } from '~/utils'
 
 /** 壳层导出菜单的范围编号（0 当前页、1 搜索结果、2 全部）对应的契约名称 */
 const EXPORT_SCOPES: Record<number, 'All' | 'CurrentPage' | 'SearchResult'> = { 0: 'CurrentPage', 1: 'SearchResult', 2: 'All' }
+
+/** import-tasks 的响应换成壳层导入对话框用的形状 */
+function toImportTask(task: ResponseOf<'import-tasks.get'>): ImportCenterTask {
+  return {
+    id: task.id,
+    status: task.status,
+    progress: task.progress,
+    totalCount: task.totalCount,
+    successCount: task.successCount,
+    failCount: task.failCount,
+    resultFileId: task.resultFileId ?? null,
+    rowErrors: task.rowErrors.map(error => ({ row: error.row, field: error.field ?? null, message: error.message })),
+    errorMessage: task.errorMessage ?? null,
+  }
+}
 
 /** 顶栏通知中心一次取的条数 */
 const INBOX_PANEL_SIZE = 100
@@ -82,8 +97,13 @@ function toShellSetting(setting: ResponseOf<'user-settings.get'>) {
   }
 }
 
-/** 双因素方式：壳层按位标志 1 = 认证器、2 = 邮箱、4 = 手机传，契约是字面量 */
-const TWO_FACTOR_FLAGS: Record<TwoFactorMethod, number> = { Totp: 1, Email: 2, Phone: 4 }
+/** 双因素方式：壳层按位标志 1 = 认证器、2 = 邮箱、4 = 手机、8 = 恢复码传，契约是字面量；恢复码只在登录第二步出现，账号上开不了 */
+const TWO_FACTOR_FLAGS: Record<TwoFactorMethod, number> = {
+  Totp: 1,
+  Email: 2,
+  Phone: 4,
+  RecoveryCode: 8,
+}
 
 function twoFactorMethodOf(flag: number | string): TwoFactorMethod {
   const found = (Object.keys(TWO_FACTOR_FLAGS) as TwoFactorMethod[]).find(method => TWO_FACTOR_FLAGS[method] === Number(flag))
@@ -162,6 +182,10 @@ function toShellProfile(profile: ProfileResponse): UserProfile {
     ...(profile.lastFailedLoginAt
       ? { lastFailedLoginTime: profile.lastFailedLoginAt }
       : {}),
+    recoveryCodesRemaining: profile.recoveryCodesRemaining,
+    ...(profile.recoveryCodesGeneratedAt
+      ? { recoveryCodesGeneratedAt: profile.recoveryCodesGeneratedAt }
+      : {}),
   }
 }
 
@@ -232,6 +256,8 @@ const LOGIN_EVENT_RESULTS: Record<Exclude<LoginEvent, 'Login'>, LoginAuditResult
   TwoFactorDisable: 'MfaUnbound',
   TwoFactorReset: 'MfaUnbound',
   RoleActivation: 'RolesActivated',
+  RecoveryCodesGenerate: 'RecoveryCodesGenerated',
+  StepUp: 'StepUpVerified',
 }
 
 /** 登录失败按错误码细分成壳层的结果：账号或密码不对、双因素验证码不对，其余是 Failed */
@@ -382,6 +408,37 @@ function toShellOAuthSecret(secret: ResponseOf<'my-oauth-apps.create'>): MyOAuth
   }
 }
 
+/** Webhook 订阅 → 个人中心「Webhook 订阅」的条目 */
+function toShellWebhookSubscription(subscription: ResponseOf<'my-webhook-subscriptions.get'>): MyWebhookSubscriptionItem {
+  return {
+    id: subscription.id,
+    name: subscription.name,
+    url: subscription.url,
+    eventTypes: [...subscription.eventTypes],
+    status: subscription.status,
+    successText: subscription.successText ?? null,
+    failureThreshold: subscription.failureThreshold,
+    consecutiveFailures: subscription.consecutiveFailures,
+    autoDisabledTime: subscription.autoDisabledAt ?? null,
+    remark: subscription.remark ?? null,
+    createdTime: subscription.createdAt,
+  }
+}
+
+/** 订阅的内容：空白的约定文本与备注写 null */
+function toWebhookSubscriptionDraft(input: MyWebhookSubscriptionInput) {
+  return {
+    name: input.name,
+    url: input.url,
+    eventTypes: [...input.eventTypes],
+    successText: input.successText?.trim()
+      ? input.successText
+      : null,
+    failureThreshold: input.failureThreshold,
+    remark: input.remark?.trim() || null,
+  }
+}
+
 /** OAuth 授权 → 个人中心「已授权的应用」条目；范围保持列表、按标签显示 */
 function toShellOAuthConsent(consent: ResponseOf<'oauth-consents.list'>['items'][number]): OAuthConsentItem {
   return {
@@ -527,6 +584,13 @@ export function registerApplicationContext(router: Router): void {
     send2FASetupCodeApi: method => profileOps.sendTwoFactorCode({
       method: twoFactorMethodOf(method),
     }),
+    generateRecoveryCodesApi: async () => {
+      const result = await profileOps.generateRecoveryCodes({})
+      return {
+        codes: [...result.codes],
+        generatedAt: result.generatedAt,
+      }
+    },
     deactivateAccountApi: async (password) => {
       await profileOps.deactivateAccount({ password })
     },
@@ -682,6 +746,38 @@ export function registerApplicationContext(router: Router): void {
         createdTime: item.createdAt,
       })),
     },
+    // 服务端导入：源文件走普通端点（multipart 字段 file），提交与进度是 import-tasks；结果文件经签名地址以附件下载
+    importTaskApi: {
+      upload: async (file) => {
+        const form = new FormData()
+        form.append('file', file, file.name)
+        return (await uploadForm<{ id: string }>('/api/import-tasks/upload', form)).id
+      },
+      submit: async input => toImportTask(await importTaskOps.submit({
+        businessType: input.businessType,
+        pageCode: input.pageCode,
+        fileId: input.fileId,
+        columns: input.columns.map(column => ({
+          key: column.key,
+          title: column.title,
+          type: column.type,
+          required: column.required,
+          options: column.options ?? null,
+        })),
+        timeZone: input.timeZone,
+        parameters: input.parameters ?? null,
+        taskName: null,
+      })),
+      get: async id => toImportTask(await importTaskOps.get({ id })),
+      downloadResult: async (fileId) => {
+        const anchor = document.createElement('a')
+        anchor.href = endpointUrl((await fileOps.presign({ id: fileId, download: true })).url)
+        anchor.rel = 'noopener'
+        document.body.append(anchor)
+        anchor.click()
+        anchor.remove()
+      },
+    },
     // 导出中心：export-tasks.submit，后台以发起人的身份逐页调页面声明的列表操作；壳层的范围与格式是数字，换成契约的名称
     exportTaskApi: {
       submit: input => exportTaskOps.submit({
@@ -770,6 +866,29 @@ export function registerApplicationContext(router: Router): void {
     // 已授权的应用（OpenPlatform 的 oauth-consents.*，只要求已登录，模仿会话撤销被拒）：撤销按 ClientId，同时吊销该应用拿到的令牌
     getOAuthConsentsApi: async () => (await oauthConsentOps.list({})).items.map(toShellOAuthConsent),
     revokeOAuthConsentApi: clientId => oauthConsentOps.revoke({ clientId }),
+    // 我的 Webhook 订阅（OpenPlatform 的 my-webhook-subscriptions.*，只要求已登录，模仿会话写入被拒）：新建即启用，启停是单独的操作
+    getMyWebhookSubscriptionsApi: async () => (await myWebhookSubscriptionOps.list({})).items.map(toShellWebhookSubscription),
+    getWebhookEventTypesApi: async () => (await webhookSubscriptionOps.eventTypes({})).items.map(item => ({ type: item.type, name: item.name, description: item.description })),
+    createMyWebhookSubscriptionApi: async input => myWebhookSubscriptionOps.create(toWebhookSubscriptionDraft(input)),
+    updateMyWebhookSubscriptionApi: async (id, input) => toShellWebhookSubscription(await myWebhookSubscriptionOps.update({
+      id,
+      ...toWebhookSubscriptionDraft(input),
+    })),
+    updateMyWebhookSubscriptionStatusApi: async (id, enabled) => toShellWebhookSubscription(await myWebhookSubscriptionOps.setStatus({
+      id,
+      isEnabled: enabled,
+    })),
+    resetMyWebhookSubscriptionSecretApi: async id => myWebhookSubscriptionOps.resetSecret({ id }),
+    // 删除按批量结果判定：被拒的（不存在或不是本人的）抛错带原因，不当成删除成功
+    deleteMyWebhookSubscriptionApi: async (id) => {
+      const result = await myWebhookSubscriptionOps.delete({
+        ids: [
+          id,
+        ],
+      })
+      throwOnFailed(result)
+      return result
+    },
     // 字典选项（Settings 的 dicts.options，只要求已登录）：树形字典已按深度优先展平
     dictApi: {
       options: async code => (await dictOps.options({ code })).items,

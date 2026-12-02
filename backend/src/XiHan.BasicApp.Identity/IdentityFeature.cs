@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using XiHan.BasicApp.Contracts;
 using XiHan.BasicApp.Contracts.Caching;
+using XiHan.BasicApp.Contracts.Events;
 using XiHan.BasicApp.Contracts.Notification;
 using XiHan.BasicApp.Contracts.Pages;
 using XiHan.BasicApp.Contracts.Security;
@@ -18,18 +19,22 @@ using XiHan.BasicApp.Identity.Middleware;
 using XiHan.BasicApp.Identity.Queries;
 using XiHan.BasicApp.Identity.Seeds;
 using XiHan.BasicApp.Runtime;
+using XiHan.BasicApp.Runtime.Http;
 using XiHan.BasicApp.Runtime.Seeding;
 using XiHan.Framework.Caching.Abstractions;
 using XiHan.Framework.Kernel;
 using XiHan.Framework.Kernel.Hosting;
 using XiHan.Framework.Kernel.Security;
 using XiHan.Framework.Localization.Abstractions;
+using XiHan.Framework.Messaging.Abstractions;
 using XiHan.Framework.MultiTenancy.Abstractions;
 using XiHan.Framework.Persistence.Abstractions;
 using XiHan.Framework.Primitives;
 using XiHan.Framework.Primitives.Manifests;
 using XiHan.Framework.Security.Abstractions;
 using XiHan.Framework.Security.Abstractions.Authentication;
+
+[assembly: AppPackage("Identity", AppPackageRanks.Identity)]
 
 namespace XiHan.BasicApp.Identity;
 
@@ -75,6 +80,11 @@ public sealed class IdentityFeature : IFeature
     {
         ArgumentNullException.ThrowIfNull(context);
         context.Services.AddMessageCatalog(IdentityMessages.Catalog);
+
+        // 公开事件（Contracts 的 PublicEvents）：随用户写入进发件箱，主体是用户 ID；登记后 Webhook 订阅才列出，显示名在本包的消息目录
+        context.Services.AddDomainEvent(Topics.IdentityUserCreated, Topics.IdentityUserCreated, PublicEventsJsonContext.Default.UserCreated, static e => e.UserId.ToString());
+        context.Services.AddDomainEvent(Topics.IdentityUserStatusChanged, Topics.IdentityUserStatusChanged, PublicEventsJsonContext.Default.UserStatusChanged, static e => e.UserId.ToString());
+        context.Services.AddPublicEvent(Topics.IdentityUserCreated).AddPublicEvent(Topics.IdentityUserStatusChanged);
         context.Services.AddSingleton(IdentityOptions.FromConfiguration(context.Configuration));
         // 仓储登记由 Persistence.Generators 从实体类生成
         context.Services.AddGeneratedRepositories();
@@ -90,11 +100,18 @@ public sealed class IdentityFeature : IFeature
         context.Services.AddScoped<ContactCodes>();
         context.Services.AddSingleton<TotpEnrollments>();
         context.Services.AddScoped<LoginSessions>();
+        context.Services.AddScoped<TwoFactorEnforcement>();
         context.Services.AddScoped<SecurityNotices>();
         context.Services.AddScoped<UserAccountService>();
         context.Services.AddScoped<SideUsers>();
         context.Services.AddScoped<UserQueries>();
         context.Services.AddScoped<SessionQueries>();
+        context.Services.AddScoped<ApiCredentialQueries>();
+        context.Services.AddScoped<ExternalPartyQueries>();
+        context.Services.AddScoped<ExternalPartyService>();
+        context.Services.AddScoped<ILoginGuard, ExternalPartyLoginGuard>();
+        context.Services.AddDataScopeDimension<ExternalPartyDimension>();
+        context.Services.AddTelegramBindingOwner<ExternalPartyTelegramOwner>();
         context.Services.AddScoped<IWorkbenchWidgetProvider, IdentityWidgets>();
         // 绕过内核管道的实时 Hub 用同一份会话判定
         context.Services.AddSingleton<ISessionStatus, SessionStatus>();
@@ -115,7 +132,7 @@ public sealed class IdentityFeature : IFeature
             // GitHub 不带 User-Agent 即 403
             client.DefaultRequestHeaders.UserAgent.ParseAdd("XiHan.BasicApp");
             client.Timeout = TimeSpan.FromSeconds(15);
-        }).UseSocketsHttpHandler(static (handler, services) => services.GetRequiredService<OutboundAddressPolicy>().Apply(handler));
+        }).UseSocketsHttpHandler(static (handler, services) => services.GetRequiredService<OutboundAddressPolicy>().Apply(handler)).AddOutboundCallLog();
         foreach (var provider in (IExternalLoginProvider[])[new GoogleProvider(), new GitHubProvider(), new GiteeProvider(), new QqProvider(), new WeChatProvider(), new WeComProvider(), new LarkProvider(), new DingTalkProvider()])
         {
             context.Services.AddSingleton(provider);
@@ -123,14 +140,15 @@ public sealed class IdentityFeature : IFeature
 
         context.Services.AddSingleton<ExternalLoginProviders>();
         context.Services.AddSingleton<IApiCredentialDirectory, ApiCredentialDirectory>();
+        context.Services.AddSingleton<IExternalPartyDirectory, ExternalPartyDirectory>();
         context.Services.AddSeeder<PlatformIdentitySeeder>();
         // 权限目录与页面登记：Access 汇总成权限目录、菜单种子与 auth.permissions 的菜单树
         context.Services.AddPermissionCatalog("identity", IdentityPermissions.All);
         // 缓存管理只开放登记过的命名空间；验证码、会话与两步验证的缓存，属鉴权数据，只许删、不许改写
-        context.Services.AddCacheNamespace("identity", editable: false);
+        context.Services.AddCacheNamespace("identity", CacheValueAccess.Hidden);
         context.Services.AddPageCatalog("identity", IdentityPages.All);
         // 内建参数：Settings 据此写参数种子
-        context.Services.AddConfigCatalog("identity", [LoginMethods.Config, PasswordSettings.Config, ImpersonationSettings.Config]);
+        context.Services.AddConfigCatalog("identity", [LoginMethods.Config, PasswordSettings.Config, TwoFactorPolicy.Config, ImpersonationSettings.Config]);
         IdentityFieldSecurity.Register(context.Services);
         // 权限码先登记，操作契约才能引用；未登记的权限码在装配时报错
         foreach (var permission in IdentityPermissions.All)

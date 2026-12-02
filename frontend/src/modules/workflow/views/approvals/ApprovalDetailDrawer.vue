@@ -13,7 +13,7 @@ import { useI18n } from 'vue-i18n'
 import { Icon, XInput, XJsonBlock, XPopconfirm } from '~/components'
 import { toast } from '~/composables'
 import { approvals, tasks } from '~/contracts'
-import { resolveView } from '~/router/views'
+import { prepareViewSources, resolveView } from '~/router/views'
 import { formatDate } from '~/utils'
 import WorkflowUserPicker from '../../components/WorkflowUserPicker.vue'
 import { instanceStatusTone, outcomeTone } from '../instances/instance-labels'
@@ -103,6 +103,8 @@ async function load() {
       formData.value = result.business.data
         ? JSON.parse(result.business.data) as unknown
         : null
+      // 单据组件可能来自视图来源（插件审批业务的单据组件不在菜单里），先让来源准备好
+      await prepareViewSources([result.business.formComponent])
       formComponent.value = resolveForm(result.business.formComponent)
     }
   }
@@ -221,7 +223,7 @@ async function withdraw() {
 </script>
 
 <template>
-  <XhDrawerRoot v-model:open="open" side="right">
+  <XhDrawerRoot v-model:open="open" placement="right">
     <XhDrawerContent class="approval-drawer w-4xl">
       <XhDrawerTitle>{{ detail?.title || t('workflow.approvals.detail_title') }}</XhDrawerTitle>
       <XhDrawerCloseTrigger />

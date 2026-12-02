@@ -37,6 +37,7 @@ XiHan.BasicApp 是基于 XiHan.Framework 的 .NET 10 后端与基于 XiHan.UI �
 │  ├─ XiHanFun.Local.slnx               # 另含同级框架源码工程，联调框架用
 │  ├─ props/framework.props             # 框架引用方式：包版本与源码的锁定提交
 │  ├─ src/XiHan.BasicApp.<包>/          # 能力包；Host 是宿主（配置、表结构脚本、普通端点）
+│  ├─ samples/CrmPlugin/                # 进程外插件示例，集成测试装成插件包走全程
 │  └─ test/                             # Architecture.Tests、Integration.Tests
 ├─ frontend/
 │  ├─ contracts/                        # 后端导出的 openapi.json、realtime.json（入库）
@@ -84,7 +85,7 @@ XiHan.BasicApp 是基于 XiHan.Framework 的 .NET 10 后端与基于 XiHan.UI �
 
 ### 能力包
 
-- 能力包按 Tier 分层，只能向下依赖：Tier 0 `Contracts → Runtime`；Tier 1 `Identity → Tenancy → Organization → Access`；Tier 2 平台能力 `Settings`、`Notification`、`Files`、`Auditing`、`Maintenance`、`OpenPlatform`、`Realtime`；Tier 3 可选模块 `Workbench`、`Workflow`、`Printing`、`CodeGeneration`、`Chat`、`AI`；`Host` 装配。同层之间经 `Contracts` 的接口协作，`TierDependencyTests` 守护。
+- 能力包按 Tier 分层，只能向下依赖：Tier 0 `Contracts → Runtime`；Tier 1 `Identity → Tenancy → Organization → Access`；Tier 2 平台能力 `Settings`、`Notification`、`Files`、`Auditing`、`Maintenance`、`OpenPlatform`、`Realtime`；Tier 3 可选模块 `Workbench`、`Workflow`、`Printing`、`CodeGeneration`、`Chat`、`AI`、`Plugins`；`Host` 装配。同层之间经 `Contracts` 的接口协作，`TierDependencyTests` 守护。
 - 每个包一个 `<包>Feature : IFeature`，在 `Configure` 里显式登记仓储、服务、权限目录、页面、消息目录、中间件、作业与生成的操作；没有约定扫描、`IScopedDependency` 或拦截器。
 - 可选模块由 `BasicApp:Modules:<名>:Enabled` 开关：后端装配、页面与权限码下发、前端模块随菜单出现，同一开关语义。
 
@@ -93,13 +94,13 @@ XiHan.BasicApp 是基于 XiHan.Framework 的 .NET 10 后端与基于 XiHan.UI �
 - 业务接口是操作：`Operations/<资源 Pascal>/<动词>.cs` 里一个 `[Operation(Id, Expose = …, Permission = …)]` 类实现 `IOperation<TRequest, TResponse>`。不写 Controller 或 Minimal API 业务入口；普通端点只留给文件上传下载、OAuth 重定向、Hub 与 Webhook。
 - 操作 ID `<资源>.<动词>`；每个操作显式写 `Expose`（`XHG004` 编译期强制），超出 HTTP 的必须只读并登记在 `OperationExposureTests`；匿名操作登记匿名白名单。
 - 权限码 `<包>.<资源>.<动作>`，资源段等于操作 ID 的资源段，在 `<包>Permissions.All` 登记（作用侧、`audited`）；权限目录、菜单门控与种子都由它派生。前端隐藏按钮不能替代后端授权。
-- 失败是值（`Error.Validation / NotFound / Conflict / Denied / Unavailable`），错误码 `<包大写>_<KIND>_<NNN>`，消息键同时补 10 个区域文件；不吞异常、不返回伪成功。
+- 失败是值（`Error.Validation / NotFound / Conflict / Denied / Unavailable`），错误码 `<包大写>_<KIND>_<NNN>`（与框架同前缀的从 101 起编），消息键同时补 10 个区域文件；不吞异常、不返回伪成功。
 - 事务由管道开启；`context.CancellationToken` 一路传下去；独立于调用事务的读写走 `StoreScope`。
 
 ### 数据与租户
 
 - 平台库实体不实现 `IMultiTenant`，用 `OwnerTenantId`（平台 = `TenantIds.Platform`）分侧；租户库实体用 `TenantScoped*` 基类，没有租户上下文时什么都查不到。租户只从令牌声明解析。
-- 用 `AppEntity`、`AppAuditedEntity`、`AppAggregateRoot` 等现有基类与 SqlSugar 仓储；分页、投影、联表在 `Queries/` 以 `TenantScopedQuery.For<T>` 起手。不引入 EF Core 作为平行业务数据层。
+- 用 `AppEntity`、`AppAuditedEntity`、`AppAggregateRoot` 等现有基类与 SqlSugar 仓储；分页、投影、联表在 `Queries/` 以 `TenantScopedQuery.ForAsync<T>` 起手。不引入 EF Core 作为平行业务数据层。
 - 实体显式写 `[SugarTable]`（表名、说明）与每个映射属性的 `[SugarColumn]`（列名、长度、可空、说明），名字小写下划线，不靠命名约定推导；索引名 `ix_` / `ux_` + 表名 + 列，`EntityMappingTests` 守护。
 - 软删除实体的唯一约束写 `[EntityIndex(…, IsUnique = true, Name = …)]`（框架建成部分唯一索引），删除后可重新创建；其余索引写 `[SugarIndex]`。
 - 表结构由 ORM 按实体建出：开发库由 Development 的 `InitTables` 建表补列；正式库由表结构升级器按实体建表补列，ORM 做不了的改动（改名、改类型、删列、搬数据）写进 `backend/src/XiHan.BasicApp.Host/Schema/<版本>/<库类型>/*.sql`（每种库一份、可重复执行），版本台账记每一步；`BasicApp:Schema:AutoUpgrade` 开启（缺省）时启动自动执行、平台库失败即中断启动（租户独立库失败只让这个租户暂不可用）；`schema plan` 只读预览。Agent 不手工对任何库执行脚本。
@@ -175,7 +176,8 @@ XiHan.BasicApp 是基于 XiHan.Framework 的 .NET 10 后端与基于 XiHan.UI �
 ## Git 与提交
 
 - 保留用户已有和无关改动；不要 reset、checkout 或清理它们。
-- 使用 Conventional Commits：一行 `<type>(<scope>): <中文说明>`，64 字以内，不写正文。
+- 使用 Conventional Commits：`<type>(<scope>): <中文说明>`。
+- 提交信息只写一行标题，不写正文。说明一句话讲这次改动的结果，不超过 40 个字（汉字、字母、数字、标点各算一个，末尾的 `（ADR-NNNN）` 不计）；不再用「：」「；」往下展开，不罗列文件、成员、取值与改前改后，不写测试数量与门禁结果，这些细节写进 更新日志、`plans/` 或 PR 描述。细则见 `commit-msg` 技能。
 - 每项完整功能独立提交；同一契约所需的后端、前端、测试、种子和文档可以同一提交。
 - 提交前运行 `git diff --check`、相关测试和必要构建。
 - 不推送、不发布、不创建远程 PR，除非用户明确要求。

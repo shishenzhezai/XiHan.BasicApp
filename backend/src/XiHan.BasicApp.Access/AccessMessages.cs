@@ -317,6 +317,53 @@ public static class AccessMessages
     public const string SetUserDataScopeDescription = "user_data_scopes.set.description";
 
     /// <summary>
+    /// 操作 <c>data-scope-dimensions.list</c> 的说明
+    /// </summary>
+    public const string ListDataScopeDimensionsDescription = "data_scope_dimensions.list.description";
+
+    /// <summary>
+    /// 操作 <c>data-scope-dimensions.options</c> 的说明
+    /// </summary>
+    public const string SearchDataScopeDimensionOptionsDescription = "data_scope_dimensions.options.description";
+
+    /// <summary>
+    /// 数据范围维度没有登记
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>dimension</c>
+    /// </remarks>
+    public const string DataScopeDimensionUnknown = "access.data_scope.dimension_unknown";
+
+    /// <summary>
+    /// 数据范围维度的键不合法
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>dimension</c>、<c>max</c>
+    /// </remarks>
+    public const string DataScopeDimensionKeysInvalid = "access.data_scope.dimension_keys_invalid";
+
+    /// <summary>
+    /// 没有用户级覆盖却给了维度取值
+    /// </summary>
+    public const string UserDataScopeDimensionsWithoutOverride = "access.user_data_scope.dimensions_without_override";
+
+    /// <summary>
+    /// 给外部账号授予了不对外开放的权限码
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>code</c>
+    /// </remarks>
+    public const string PermissionNotExternal = "access.permission.not_external";
+
+    /// <summary>
+    /// 委托给外部账号的权限码不对外开放
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>count</c>、<c>codes</c>
+    /// </remarks>
+    public const string DelegationNotExternal = "access.delegation.not_external";
+
+    /// <summary>
     /// 有效期不合法
     /// </summary>
     /// <remarks>
@@ -758,6 +805,16 @@ public static class AccessMessages
     /// 登录被登录时机的访问策略拒绝
     /// </summary>
     public const string PolicyLoginDenied = "access.policy.login_denied";
+
+    /// <summary>
+    /// 动作是限流却没给额度
+    /// </summary>
+    public const string PolicyRateLimitRequired = "access.policy.rate_limit_required";
+
+    /// <summary>
+    /// 动作不是限流却给了额度
+    /// </summary>
+    public const string PolicyRateLimitUnexpected = "access.policy.rate_limit_unexpected";
 
     /// <summary>
     /// 登录失败自动封禁的参数写错
@@ -1242,6 +1299,79 @@ public static class AccessMessages
     /// 参数 <c>id</c>
     /// </remarks>
     public const string PermissionRequestGrantReason = "access.permission_request.grant_reason";
+
+    /// <summary>
+    /// 某一侧的库读不出，列不全对权限码的引用
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>side</c>
+    /// </remarks>
+    public const string PermissionReferencesUnavailable = "access.permission_reference.unavailable";
+
+    /// <summary>
+    /// 操作 <c>step-up-rules.operations</c> 的说明
+    /// </summary>
+    public const string ListStepUpOperationsDescription = "step_up_rules.operations.description";
+
+    /// <summary>
+    /// 操作 <c>step-up-rules.list</c> 的说明
+    /// </summary>
+    public const string ListStepUpRulesDescription = "step_up_rules.list.description";
+
+    /// <summary>
+    /// 操作 <c>step-up-rules.create</c> 的说明
+    /// </summary>
+    public const string CreateStepUpRuleDescription = "step_up_rules.create.description";
+
+    /// <summary>
+    /// 操作 <c>step-up-rules.update</c> 的说明
+    /// </summary>
+    public const string UpdateStepUpRuleDescription = "step_up_rules.update.description";
+
+    /// <summary>
+    /// 操作 <c>step-up-rules.delete</c> 的说明
+    /// </summary>
+    public const string DeleteStepUpRulesDescription = "step_up_rules.delete.description";
+
+    /// <summary>
+    /// 二次验证规则不存在
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>id</c>
+    /// </remarks>
+    public const string StepUpRuleNotFound = "access.step_up_rule.not_found";
+
+    /// <summary>
+    /// 这个操作已有二次验证规则
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>operationId</c>
+    /// </remarks>
+    public const string StepUpRuleTaken = "access.step_up_rule.taken";
+
+    /// <summary>
+    /// 二次验证规则指向的操作不存在
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>operationId</c>
+    /// </remarks>
+    public const string StepUpOperationUnknown = "access.step_up_rule.operation_unknown";
+
+    /// <summary>
+    /// 这个操作不能配置二次验证
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>operationId</c>
+    /// </remarks>
+    public const string StepUpOperationIneligible = "access.step_up_rule.operation_ineligible";
+
+    /// <summary>
+    /// 规则的有效期不比代码声明的短
+    /// </summary>
+    /// <remarks>
+    /// 参数 <c>operationId</c>、<c>declared</c>
+    /// </remarks>
+    public const string StepUpRuleNotStricter = "access.step_up_rule.not_stricter";
 
     private static readonly Lazy<MessageCatalog> _catalog = new(static () => MessageCatalog.FromEmbeddedResources(CatalogName, typeof(AccessMessages)));
 

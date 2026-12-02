@@ -50,6 +50,8 @@ export function loginEventLabel(t: Translate, value: LoginEvent): string {
     case 'TwoFactorDisable': return t('auditing.login_logs.events.two_factor_disable')
     case 'TwoFactorReset': return t('auditing.login_logs.events.two_factor_reset')
     case 'RoleActivation': return t('auditing.login_logs.events.role_activation')
+    case 'RecoveryCodesGenerate': return t('auditing.login_logs.events.recovery_codes_generate')
+    case 'StepUp': return t('auditing.login_logs.events.step_up')
   }
 }
 
@@ -99,6 +101,7 @@ export function conditionActionLabel(t: Translate, value: ConditionHitAction): s
     case 'LogOnly': return t('auditing.condition_hits.actions.log_only')
     case 'Deny': return t('auditing.condition_hits.actions.deny')
     case 'Allow': return t('auditing.condition_hits.actions.allow')
+    case 'RateLimit': return t('auditing.condition_hits.actions.rate_limit')
   }
 }
 
@@ -131,6 +134,7 @@ export function traceLogTypeLabel(t: Translate, value: TraceLogType): string {
     case 'Diff': return t('auditing.traces.log_types.diff')
     case 'PermissionChange': return t('auditing.traces.log_types.permission_change')
     case 'ConditionHit': return t('auditing.traces.log_types.condition_hit')
+    case 'Outbound': return t('auditing.traces.log_types.outbound')
   }
 }
 

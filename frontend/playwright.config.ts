@@ -2,6 +2,7 @@ import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 import { BACKEND_GRPC_PORT, BACKEND_URL, DATABASE, FRONTEND_PORT, FRONTEND_URL, SUPER_ADMIN } from './e2e/env.ts'
+import { PLUGIN_PUBLISHER, trustedPublicKey } from './e2e/plugin-signing.ts'
 
 const hostDir = fileURLToPath(new URL('../backend/src/XiHan.BasicApp.Host', import.meta.url))
 const ci = !!process.env.CI
@@ -61,10 +62,16 @@ export default defineConfig({
       env: {
         ASPNETCORE_ENVIRONMENT: 'Development',
         XiHan__Bindings__db__value: DATABASE,
+        // Development 配置绑着本机的 Redis：冒烟不连外部的缓存与队列，CI 上没有，本机的也不与开发服务器共用缓存
+        XiHan__Bindings__cache__value: '',
+        XiHan__Bindings__queue__value: '',
         Kestrel__Endpoints__Http__Url: BACKEND_URL,
         Kestrel__Endpoints__Grpc__Url: `http://127.0.0.1:${BACKEND_GRPC_PORT}`,
         BasicApp__Auth__CaptchaEnabled: 'false',
         BasicApp__Seed__SuperAdminPassword: SUPER_ADMIN.password,
+        // 示例插件带脚本页面，要受信任的签名：信任端到端的发布者密钥（plugin-package.ts 用它签包）
+        BasicApp__Plugins__TrustedPublishers__0__Name: PLUGIN_PUBLISHER,
+        BasicApp__Plugins__TrustedPublishers__0__PublicKey: trustedPublicKey(),
       },
     },
     {
@@ -74,6 +81,8 @@ export default defineConfig({
       timeout: 300_000,
       env: {
         VITE_DEV_PROXY_TARGET: BACKEND_URL,
+        // 首次进入自动播放的界面引导会用遮罩挡住用例的点击：这份构建关掉它，引导自己的行为由单测与浏览器验证覆盖
+        VITE_APP_GUIDE: 'false',
       },
     },
   ],

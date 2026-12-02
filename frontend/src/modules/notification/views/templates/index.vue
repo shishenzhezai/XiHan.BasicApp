@@ -384,7 +384,7 @@ async function removeRow(row: TemplateRow) {
 <template>
   <SchemaPage ref="schemaPageRef" :schema="schema" @action="onAction">
     <!-- 新建 / 编辑 -->
-    <XEditModal v-model:show="modalVisible" :title="modalTitle" :loading="submitting" :form-id="editFormId" width="4xl">
+    <XEditModal v-model:show="modalVisible" :title="modalTitle" :loading="submitting" :form-id="editFormId" :width="760">
       <XhFormRoot :id="editFormId" class="xh-edit-form-grid" data-testid="template-form" @submit="onSubmit">
         <XhFieldRoot :required="!form.id">
           <XhFieldLabel>{{ t('notification.templates.form_code') }}</XhFieldLabel>
@@ -527,7 +527,7 @@ async function removeRow(row: TemplateRow) {
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
-  background: var(--xh-bg-muted);
+  background: var(--xh-bg-subtle);
   border: 1px solid var(--xh-border-subtle);
   border-radius: var(--xh-shape-inset);
 }

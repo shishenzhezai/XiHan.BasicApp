@@ -3,9 +3,10 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using System.Text.Json.Schema;
 using XiHan.BasicApp.Contracts;
-using XiHan.BasicApp.Chat;
-using XiHan.BasicApp.Contracts.Realtime;
+using XiHan.BasicApp.Contracts.Events;
+using XiHan.BasicApp.Realtime.Infrastructure;
 using XiHan.Framework.Protocols.Http.OpenApi;
 
 namespace XiHan.BasicApp.Host.Contracts;
@@ -16,8 +17,8 @@ namespace XiHan.BasicApp.Host.Contracts;
 /// <remarks>
 /// <c>contracts export --out &lt;目录&gt;</c>：把宿主装配后的接口文档（<c>openapi.json</c>，含操作、权限码扩展与普通端点）写到目录，不启动应用、不连数据库
 /// 文档输入由框架 <see cref="OpenApiDocumentSource.FromServices"/> 组装，与 <c>MapXiHanOpenApi</c> 服务的 <c>/openapi.json</c> 同源（集成测试逐字节比对）
-/// 同目录另出 <c>realtime.json</c>：Hub 路径与服务端推送的方法名清单（方案 5.11，不是第二份 API 文档）
-/// 前端 <c>gen-contracts</c> 与 CI 的契约漂移门禁读这两个文件
+/// 同目录另出 <c>realtime.json</c>：Hub 路径与服务端推送的方法名清单（方案 5.11，不是第二份 API 文档）；<c>events.json</c>：插件可以订阅的公开事件与载荷的 JSON Schema（给插件开发者）
+/// 前端 <c>gen-contracts</c> 读前两个文件，CI 的契约漂移门禁比对整个目录
 /// </remarks>
 public static class ContractsExporter
 {
@@ -30,6 +31,19 @@ public static class ContractsExporter
     /// 推送方法清单的文件名
     /// </summary>
     public const string RealtimeFileName = "realtime.json";
+
+    /// <summary>
+    /// 公开事件契约的文件名
+    /// </summary>
+    public const string EventsFileName = "events.json";
+
+    /// <summary>
+    /// 导出载荷 Schema 的选项
+    /// </summary>
+    /// <remarks>
+    /// 载荷总有值：根与没标可空的成员都写成不可空，可空的照注解
+    /// </remarks>
+    private static readonly JsonSchemaExporterOptions _schemaOptions = new() { TreatNullObliviousAsNonNullable = true };
 
     /// <summary>
     /// 解析 <c>contracts export</c> 命令行
@@ -83,8 +97,11 @@ public static class ContractsExporter
         File.WriteAllBytes(path, document);
         Console.Out.WriteLine(Path.GetFullPath(path));
         var realtime = Path.Combine(outputDirectory, RealtimeFileName);
-        File.WriteAllBytes(realtime, BuildRealtime());
+        File.WriteAllBytes(realtime, BuildRealtime(app.Services));
         Console.Out.WriteLine(Path.GetFullPath(realtime));
+        var events = Path.Combine(outputDirectory, EventsFileName);
+        File.WriteAllBytes(events, BuildEvents());
+        Console.Out.WriteLine(Path.GetFullPath(events));
         return 0;
     }
 
@@ -93,21 +110,19 @@ public static class ContractsExporter
     /// </summary>
     /// <remarks>
     /// 格式 <c>{"hubs":[{"path":"/hubs/chat","methods":[...],"invocations":[...]}, ...]}</c>：Hub 按路径排序，<c>methods</c> 是服务端推送的方法、
-    /// <c>invocations</c> 是客户端可调的方法（没有即不写），都按字母序，缩进两格、LF 换行。聊天 Hub 不论聊天模块开没开都列出（它是契约的一部分）
+    /// <c>invocations</c> 是客户端可调的方法（没有即不写），都按字母序，缩进两格、LF 换行
+    /// Hub 与方法名取自各包登记 Hub 时给的清单（<see cref="RealtimeHubContracts.Of"/>）：二开的包登记了 Hub 即一并导出，宿主不另列
     /// </remarks>
-    public static byte[] BuildRealtime()
+    /// <param name="services">宿主的服务</param>
+    public static byte[] BuildRealtime(IServiceProvider services)
     {
-        (string Path, IReadOnlyList<string> Methods, IReadOnlyList<string> Invocations)[] hubs =
-        [
-            (RealtimeHubs.Chat, ChatRealtimeMethods.All, ChatRealtimeMethods.Invocations),
-            (RealtimeHubs.Notification, RealtimeMethods.All, []),
-        ];
+        var hubs = RealtimeHubContracts.Of(services);
         using var buffer = new MemoryStream();
         using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true, NewLine = "\n" }))
         {
             writer.WriteStartObject();
             writer.WriteStartArray("hubs");
-            foreach (var (path, methods, invocations) in hubs.OrderBy(static h => h.Path, StringComparer.Ordinal))
+            foreach (var (path, methods, invocations) in hubs)
             {
                 writer.WriteStartObject();
                 writer.WriteString("path", path);
@@ -117,6 +132,40 @@ public static class ContractsExporter
                     WriteNames(writer, "invocations", invocations);
                 }
 
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+
+        buffer.WriteByte((byte)'\n');
+        return buffer.ToArray();
+    }
+
+    /// <summary>
+    /// 生成公开事件契约
+    /// </summary>
+    /// <remarks>
+    /// 格式 <c>{"events":[{"topic":"…","type":"…","package":"identity","description":"…","schema":{…}}, ...]}</c>：取 Contracts 的 <see cref="PublicEvents"/>，按主题排序；
+    /// <c>type</c> 是 CloudEvents 的类型（与主题相同），<c>schema</c> 是载荷的 JSON Schema，由发出时用的同一份序列化元数据导出。缩进两格、LF 换行
+    /// </remarks>
+    public static byte[] BuildEvents()
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true, NewLine = "\n" }))
+        {
+            writer.WriteStartObject();
+            writer.WriteStartArray("events");
+            foreach (var item in PublicEvents.All.OrderBy(static e => e.Topic, StringComparer.Ordinal))
+            {
+                writer.WriteStartObject();
+                writer.WriteString("topic", item.Topic);
+                writer.WriteString("type", item.Topic);
+                writer.WriteString("package", item.Package);
+                writer.WriteString("description", item.Description);
+                writer.WritePropertyName("schema");
+                JsonSchemaExporter.GetJsonSchemaAsNode(item.Payload, _schemaOptions).WriteTo(writer);
                 writer.WriteEndObject();
             }
 

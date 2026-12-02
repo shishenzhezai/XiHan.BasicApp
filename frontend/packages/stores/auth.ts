@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { ResponseOf, TwoFactorMethod } from '~/contracts'
+import type { ResponseOf, StepUpMethod, TwoFactorMethod } from '~/contracts'
 import type { EmailLoginParams, ImpersonationCandidate, ImpersonationCandidateQuery, ImpersonationTenantOption, LoginParams, LoginResponse, OAuthProviderItem, PhoneLoginParams, SessionRoleOption, StartImpersonationParams } from '~/types'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
@@ -64,8 +64,13 @@ function deviceId(): Promise<string> {
 /** 登录 / 刷新返回的会话：访问令牌、刷新令牌、会话 ID、当前租户与用户资料（后端 `TokenResponse`） */
 export type Session = ResponseOf<'auth.refresh'>
 
-/** 双因素方式：契约是 `Totp` / `Email` / `Phone`，登录页按小写标识 `totp` / `email` / `phone` 认 */
-const PAGE_METHODS: Record<TwoFactorMethod, string> = { Totp: 'totp', Email: 'email', Phone: 'phone' }
+/** 双因素方式：契约是 `Totp` / `Email` / `Phone` / `RecoveryCode`，登录页按小写标识 `totp` / `email` / `phone` / `recovery` 认 */
+const PAGE_METHODS: Record<TwoFactorMethod, string> = {
+  Totp: 'totp',
+  Email: 'email',
+  Phone: 'phone',
+  RecoveryCode: 'recovery',
+}
 
 function contractMethodOf(method: string | undefined): TwoFactorMethod {
   const found = (Object.keys(PAGE_METHODS) as TwoFactorMethod[]).find(key => PAGE_METHODS[key] === method)
@@ -413,6 +418,18 @@ export const useAuthStore = defineStore('auth', () => {
     return refreshing
   }
 
+  /**
+   * 二次验证：凭认证器、邮箱或短信的码，或者登录密码再验证一次，换上带新认证时间的会话，返回新访问令牌
+   * 失败照常抛 `ApiError`：码错、密码错带剩余次数；连错用完即会话失效，由请求层回登录页
+   */
+  async function stepUp(method: StepUpMethod, secret: string): Promise<string> {
+    const result = await authApi.stepUp(method === 'Password'
+      ? { method, password: secret }
+      : { method, code: secret })
+    store(result)
+    return result.accessToken
+  }
+
   /** 装载当前主体的权限、菜单与页面；没有会话即 null */
   async function loadPermissions(): Promise<Permissions | null> {
     if (!session.value)
@@ -578,6 +595,7 @@ export const useAuthStore = defineStore('auth', () => {
     loginByPasskey,
     takePendingTwoFactor,
     refresh,
+    stepUp,
     loadPermissions,
     logout,
     loadMe,

@@ -9,13 +9,14 @@ import type { ChangeOutcome, DataScopeValue, MemberCandidate, RoleMember, RolePe
 import type { ListFieldSchema, PageSchema, SchemaActionPayload, SchemaPageInstance, XDataTableColumn } from '~/components'
 import type { PermissionAction } from '~/contracts'
 import type { SelectOption } from '~/types'
-import { XhButton, XhButtonIndicator, XhButtonLabel, XhDescriptionsItem, XhDescriptionsLabel, XhDescriptionsRoot, XhDescriptionsValue, XhDrawerBody, XhDrawerCloseTrigger, XhDrawerContent, XhDrawerFooter, XhDrawerHeader, XhDrawerRoot, XhDrawerTitle, XhEmptyStateDescription, XhEmptyStateIndicator, XhEmptyStateRoot, XhEmptyStateTitle, XhFieldControl, XhFieldErrorText, XhFieldLabel, XhFieldRoot, XhFormRoot, XhSpinner, XhTabsContent, XhTabsIndicator, XhTabsList, XhTabsRoot, XhTabsTrigger, XhTagLabel, XhTagRoot } from '@xihan-ui/vue'
+import { XhButton, XhButtonIndicator, XhButtonLabel, XhDescriptionsItem, XhDescriptionsLabel, XhDescriptionsRoot, XhDescriptionsValue, XhDrawerBody, XhDrawerCloseTrigger, XhDrawerContent, XhDrawerFooter, XhDrawerHeader, XhDrawerRoot, XhDrawerTitle, XhEmptyStateDescription, XhEmptyStateIndicator, XhEmptyStateRoot, XhEmptyStateTitle, XhFieldControl, XhFieldErrorText, XhFieldLabel, XhFieldRoot, XhFormRoot, XhSpinner, XhSwitch, XhTabsContent, XhTabsIndicator, XhTabsList, XhTabsRoot, XhTabsTrigger, XhTagLabel, XhTagRoot } from '@xihan-ui/vue'
 import { computed, reactive, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { deleteConfirmText, Icon, renderRowActionMenu, renderTag, SchemaPage, statusConfirmText, XDataTable, XEditModal, XGrantTransfer, XInput, XNumberInput, XPermissionTransfer, XSelect } from '~/components'
+import { deleteConfirmText, Icon, renderRowActionMenu, renderTag, SchemaPage, statusConfirmText, XDataTable, XEditModal, XFieldLabel, XGrantTransfer, XInput, XNumberInput, XPermissionTransfer, XSelect } from '~/components'
 import { toast } from '~/composables'
 import { useAuthStore } from '~/stores'
 import { formatDate } from '~/utils'
+import DataScopeDimensionFields from './components/DataScopeDimensionFields.vue'
 import DataScopeEditor from './components/DataScopeEditor.vue'
 import GrantConditionsDrawer from './components/GrantConditionsDrawer.vue'
 import GrantWindowDialog from './components/GrantWindowDialog.vue'
@@ -361,7 +362,7 @@ function onAction(payload: SchemaActionPayload) {
       break
     case 'assignDataScope':
       if (row)
-        void run(scopeEditor.start(row, auth.can('organization.departments.read')), t('access.roles.scope_editor.load_failed'))
+        void run(scopeEditor.start(row, auth.can('organization.departments.read'), auth.can('access.data-scope-dimensions.read')), t('access.roles.scope_editor.load_failed'))
       break
     case 'toggle':
       if (row)
@@ -645,7 +646,7 @@ async function saveScope() {
     @action="onAction"
   >
     <!-- 详情 -->
-    <XhDrawerRoot v-model:open="detailView.open.value" side="right">
+    <XhDrawerRoot v-model:open="detailView.open.value" placement="right">
       <XhDrawerContent class="w-5xl">
         <XhDrawerTitle>{{ t('access.roles.detail_title') }}</XhDrawerTitle>
         <XhDrawerCloseTrigger />
@@ -704,6 +705,10 @@ async function saveScope() {
                   <XhDescriptionsItem>
                     <XhDescriptionsLabel>{{ t('access.roles.fields.data_scope') }}</XhDescriptionsLabel>
                     <XhDescriptionsValue>{{ dataScopeLabel(detailView.detail.value.role.dataScope) }}</XhDescriptionsValue>
+                  </XhDescriptionsItem>
+                  <XhDescriptionsItem>
+                    <XhDescriptionsLabel>{{ t('access.roles.fields.require_two_factor') }}</XhDescriptionsLabel>
+                    <XhDescriptionsValue>{{ formatBoolean(detailView.detail.value.role.requireTwoFactor) }}</XhDescriptionsValue>
                   </XhDescriptionsItem>
                   <XhDescriptionsItem>
                     <XhDescriptionsLabel>{{ t('access.roles.fields.built_in') }}</XhDescriptionsLabel>
@@ -967,6 +972,17 @@ async function saveScope() {
             {{ editor.fieldError('status') }}
           </XhFieldErrorText>
         </XhFieldRoot>
+        <XhFieldRoot :invalid="!!editor.fieldError('requireTwoFactor')">
+          <XFieldLabel :help="t('access.roles.require_two_factor_help')">
+            {{ t('access.roles.fields.require_two_factor') }}
+          </XFieldLabel>
+          <XhFieldControl>
+            <XhSwitch v-model:checked="editor.form.requireTwoFactor" name="requireTwoFactor" />
+          </XhFieldControl>
+          <XhFieldErrorText v-if="editor.fieldError('requireTwoFactor')">
+            {{ editor.fieldError('requireTwoFactor') }}
+          </XhFieldErrorText>
+        </XhFieldRoot>
         <XhFieldRoot class="xh-span-2" :invalid="!!editor.fieldError('description')">
           <XhFieldLabel>{{ t('access.roles.fields.description') }}</XhFieldLabel>
           <XhFieldControl>
@@ -983,7 +999,7 @@ async function saveScope() {
     </XEditModal>
 
     <!-- 权限分配 -->
-    <XhDrawerRoot v-model:open="permissionEditor.open.value" side="right">
+    <XhDrawerRoot v-model:open="permissionEditor.open.value" placement="right">
       <XhDrawerContent class="w-6xl">
         <XhDrawerHeader>
           <XhDrawerTitle>{{ t('access.roles.perm_drawer_title', { name: permissionEditor.role.value?.name ?? '' }) }}</XhDrawerTitle>
@@ -1107,7 +1123,7 @@ async function saveScope() {
     </XhDrawerRoot>
 
     <!-- 角色成员 -->
-    <XhDrawerRoot v-model:open="memberEditor.open.value" side="right">
+    <XhDrawerRoot v-model:open="memberEditor.open.value" placement="right">
       <XhDrawerContent class="w-3xl">
         <XhDrawerHeader>
           <XhDrawerTitle>{{ t('access.roles.members_title', { name: memberEditor.role.value?.name ?? '' }) }}</XhDrawerTitle>
@@ -1176,7 +1192,7 @@ async function saveScope() {
     </XhDrawerRoot>
 
     <!-- 数据范围（租户侧） -->
-    <XhDrawerRoot v-model:open="scopeEditor.open.value" side="right">
+    <XhDrawerRoot v-model:open="scopeEditor.open.value" placement="right">
       <XhDrawerContent class="w-3xl">
         <XhDrawerHeader>
           <XhDrawerTitle>{{ t('access.roles.scope_editor.drawer_title', { name: scopeEditor.role.value?.name ?? '' }) }}</XhDrawerTitle>
@@ -1188,6 +1204,14 @@ async function saveScope() {
               <XhSpinner />
             </div>
             <DataScopeEditor v-model="scopeEditor.draft.value" :department-tree="scopeEditor.tree.value" :readonly="scopeEditor.saving.value" />
+            <DataScopeDimensionFields
+              :dimensions="scopeEditor.dimensions.dimensions.value"
+              :values="scopeEditor.dimensions.values.value"
+              :options="scopeEditor.dimensions.options.value"
+              :readonly="scopeEditor.saving.value"
+              @update="scopeEditor.dimensions.set"
+              @search="(dimension, keyword) => void scopeEditor.dimensions.search(dimension, keyword)"
+            />
           </div>
         </XhDrawerBody>
         <XhDrawerFooter>

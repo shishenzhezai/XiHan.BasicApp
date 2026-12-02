@@ -438,6 +438,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/api-credentials:list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List API credentials
+         * @description List the open API credentials of users registered in the current tenant (all of them on the platform side), with owner, last use and call quota; narrowed by data scope, without secrets.
+         *
+         *     Requires permission identity.api-credentials.read (Read API credentials).
+         */
+        post: operations["api-credentials.list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/api-credentials:set-rate-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set credential call quotas
+         * @description Set the call quota of a batch of credentials: the default from the system parameter, a custom number of calls per period, or unlimited; takes effect on the next signed call.
+         *
+         *     Requires permission identity.api-credentials.update (Manage API credentials).
+         */
+        post: operations["api-credentials.set-rate-limit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/api-credentials:set-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enable or disable credentials
+         * @description Enable or disable a batch of credentials; signed calls with a disabled credential are rejected.
+         *
+         *     Requires permission identity.api-credentials.update (Manage API credentials).
+         */
+        post: operations["api-credentials.set-status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/approvals/{id}": {
         parameters: {
             query?: never;
@@ -898,6 +964,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth:send-step-up-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send step-up code
+         * @description Sends a step-up code to the user's verified email or phone, to be passed to auth.step-up; authenticator apps need no code to be sent. Not available in an impersonation session.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["auth.send-step-up-code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth:send-two-factor-code": {
         parameters: {
             query?: never;
@@ -932,6 +1020,50 @@ export interface paths {
          *     Requires sign-in.
          */
         get: operations["auth.session-roles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth:step-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Step-up verification
+         * @description Call when a sensitive operation requires a recent verification: verify again with an authenticator, email or SMS code, or with the sign-in password when two-factor is off; on success the session's last authentication time becomes now and a new token pair is issued (same shape as auth.refresh). Five wrong attempts revoke the session. Not available in an impersonation session.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["auth.step-up"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth:step-up-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List step-up methods
+         * @description Lists the methods the current user can verify with again: the enabled two-factor methods (not recovery codes), or the sign-in password and the verified email and phone when two-factor is off. Not available in an impersonation session.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["auth.step-up-methods"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3228,6 +3360,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-scope-dimensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List data scope dimensions
+         * @description List the data scope dimensions registered by business packages (customers, partners, stores and so on), for the dimension value pickers of role and user data scopes.
+         *
+         *     Requires permission access.data-scope-dimensions.read (Read data scope dimensions).
+         */
+        get: operations["data-scope-dimensions.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-scope-dimensions:options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search dimension values
+         * @description Search the values of a data scope dimension by keyword, or resolve the display names of selected keys; at most 50 items.
+         *
+         *     Requires permission access.data-scope-dimensions.read (Read data scope dimensions).
+         */
+        get: operations["data-scope-dimensions.options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/delegations": {
         parameters: {
             query?: never;
@@ -4092,6 +4268,194 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/external-parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an external party
+         * @description Create an external party on the current side: the code is unique on this side and the category must be registered.
+         *
+         *     Requires permission identity.external-parties.create (Create external parties).
+         */
+        post: operations["external-parties.create"];
+        /**
+         * Delete external parties
+         * @description Delete external parties in bulk; detach their accounts first.
+         *
+         *     Requires permission identity.external-parties.delete (Delete external parties).
+         */
+        delete: operations["external-parties.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/external-parties/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an external party
+         * @description Get an external party and its accounts, master account first.
+         *
+         *     Requires permission identity.external-parties.read (Read external parties).
+         */
+        get: operations["external-parties.get"];
+        /**
+         * Update an external party
+         * @description Change the name, category and remark of an external party; the code cannot change.
+         *
+         *     Requires permission identity.external-parties.update (Update external parties).
+         */
+        put: operations["external-parties.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/external-parties/{id}:attach-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach accounts
+         * @description Attach existing users of this side to an external party as external accounts; the first becomes the master if there is none, and attached accounts must sign in again.
+         *
+         *     Requires permission identity.external-parties.update (Update external parties).
+         */
+        post: operations["external-parties.attach-accounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/external-parties/{id}:detach-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detach accounts
+         * @description Detach accounts from an external party; they become staff accounts and must sign in again. Detaching the master leaves the party without one.
+         *
+         *     Requires permission identity.external-parties.update (Update external parties).
+         */
+        post: operations["external-parties.detach-accounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/external-parties/{id}:set-master": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the master account
+         * @description Choose the master account of an external party; sub-accounts can hold at most what the master holds.
+         *
+         *     Requires permission identity.external-parties.update (Update external parties).
+         */
+        post: operations["external-parties.set-master"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/external-parties:categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List external party categories
+         * @description List the external party categories registered by business packages and the home page of each.
+         *
+         *     Requires permission identity.external-parties.read (Read external parties).
+         */
+        get: operations["external-parties.categories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/external-parties:list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List external parties
+         * @description Page through the external parties (customers, partners, suppliers) of the current side, with their master account and account count.
+         *
+         *     Requires permission identity.external-parties.read (Read external parties).
+         */
+        post: operations["external-parties.list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/external-parties:set-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enable or disable external parties
+         * @description Enable or disable external parties in bulk; once disabled, their accounts cannot sign in or refresh and existing sessions end.
+         *
+         *     Requires permission identity.external-parties.update (Update external parties).
+         */
+        post: operations["external-parties.set-status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/field-security": {
         parameters: {
             query?: never;
@@ -4626,6 +4990,8 @@ export interface paths {
          * @description Sign in as another user: opens a separate session for the target and returns tokens carrying the actor claim. Tenant subjects stay in their own tenant.
          *
          *     Requires permission identity.impersonation.start (Impersonate users).
+         *
+         *     Requires identity verification within the last 300 seconds.
          */
         post: operations["impersonation.start"];
         delete?: never;
@@ -4694,6 +5060,136 @@ export interface paths {
         get: operations["import-histories.recent"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/import-tasks/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload the source file of an import (CSV or XLSX) as multipart form data (field `file`).
+         * @description Requires sign-in.
+         */
+        post: operations["import-tasks.upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/import-tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get import task
+         * @description Get one of your import tasks.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["import-tasks.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/import-tasks:submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit import
+         * @description Submit an import: convert an uploaded CSV or XLSX row by row as yourself in the background and hand it in batches to the bulk import operation the page declares; failed rows and their reasons are kept as a result file for 7 days. The operation checks its own permission as usual.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["import-tasks.submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbound-webhooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an inbound webhook
+         * @description Get one inbound webhook with its query string, headers and body; signatures, secrets and tokens are masked.
+         *
+         *     Requires permission openplatform.inbound-webhooks.read (Read inbound webhooks).
+         */
+        get: operations["inbound-webhooks.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbound-webhooks:list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List inbound webhooks
+         * @description Page through the callbacks received from third parties (inbound webhooks). The keyword matches the kind, subpath, business key, source address and operation ID; filter by received time, kind, method, status and business key. Headers and bodies are left out.
+         *
+         *     Requires permission openplatform.inbound-webhooks.read (Read inbound webhooks).
+         */
+        post: operations["inbound-webhooks.list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbound-webhooks:replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay inbound webhooks
+         * @description Replay stored inbound webhooks in a batch: each one goes through its receiver again, is verified and processed again with its attempt count increased, with a result per item. Handlers must be idempotent.
+         *
+         *     Requires permission openplatform.inbound-webhooks.replay (Replay inbound webhooks).
+         */
+        post: operations["inbound-webhooks.replay"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5730,6 +6226,8 @@ export interface paths {
          * @description Create an open API credential (at most 5 per person); the secret is returned this once only. Not available in impersonation sessions.
          *
          *     Requires sign-in.
+         *
+         *     Requires identity verification within the last 300 seconds.
          */
         post: operations["my-api-credentials.create"];
         /**
@@ -5780,6 +6278,8 @@ export interface paths {
          * @description Rotate the secret of one of your credentials: the old secret stops working at once and the new one is returned this once only. Not available in impersonation sessions.
          *
          *     Requires sign-in.
+         *
+         *     Requires identity verification within the last 300 seconds.
          */
         post: operations["my-api-credentials.rotate-secret"];
         delete?: never;
@@ -6010,6 +6510,116 @@ export interface paths {
          *     Requires sign-in.
          */
         post: operations["my-passkeys.begin-create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-webhook-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my webhook subscriptions
+         * @description List your own webhook subscriptions on the current side.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["my-webhook-subscriptions.list"];
+        put?: never;
+        /**
+         * Create my webhook subscription
+         * @description Create one of your webhook subscriptions, enabled at once; the signing secret is returned this once only. Not available in impersonation sessions.
+         *
+         *     Requires sign-in.
+         *
+         *     Requires identity verification within the last 300 seconds.
+         */
+        post: operations["my-webhook-subscriptions.create"];
+        /**
+         * Delete my webhook subscriptions
+         * @description Delete your webhook subscriptions. Not available in impersonation sessions.
+         *
+         *     Requires sign-in.
+         */
+        delete: operations["my-webhook-subscriptions.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-webhook-subscriptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my webhook subscription
+         * @description Get one of your webhook subscriptions.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["my-webhook-subscriptions.get"];
+        /**
+         * Update my webhook subscription
+         * @description Update one of your webhook subscriptions (the status and signing secret stay). Not available in impersonation sessions.
+         *
+         *     Requires sign-in.
+         */
+        put: operations["my-webhook-subscriptions.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-webhook-subscriptions/{id}:reset-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset my webhook signing secret
+         * @description Reset the signing secret of one of your webhook subscriptions; the new one is returned this once only. Not available in impersonation sessions.
+         *
+         *     Requires sign-in.
+         *
+         *     Requires identity verification within the last 300 seconds.
+         */
+        post: operations["my-webhook-subscriptions.reset-secret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-webhook-subscriptions/{id}:set-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enable or disable my webhook subscription
+         * @description Enable or disable one of your webhook subscriptions; enabling resets the consecutive failures. Not available in impersonation sessions.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["my-webhook-subscriptions.set-status"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6362,6 +6972,8 @@ export interface paths {
          * @description Create an OAuth app: the ClientId is generated when omitted and is globally unique; a confidential client’s secret is returned this once only, a public client has none (its authorization codes need PKCE).
          *
          *     Requires permission openplatform.oauth-apps.create (Create OAuth apps).
+         *
+         *     Requires identity verification within the last 300 seconds.
          */
         post: operations["oauth-apps.create"];
         /**
@@ -6418,6 +7030,8 @@ export interface paths {
          * @description Reset an OAuth app’s secret: the old secret stops working at once and the new one is returned this once only; public clients have no secret.
          *
          *     Requires permission openplatform.oauth-apps.update (Update OAuth apps).
+         *
+         *     Requires identity verification within the last 300 seconds.
          */
         post: operations["oauth-apps.reset-secret"];
         delete?: never;
@@ -6746,6 +7360,50 @@ export interface paths {
          *     Requires permission auditing.operation-logs.read (Read operation logs).
          */
         post: operations["operation-logs.list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outbound-call-logs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get outbound call log
+         * @description Get an outbound call log of the caller’s side, with request and response body summaries.
+         *
+         *     Requires permission auditing.outbound-call-logs.read (Read outbound call logs).
+         */
+        get: operations["outbound-call-logs.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outbound-call-logs:list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List outbound call logs
+         * @description List outbound call logs page by page: HTTP calls the caller’s side made to third-party services, with masked addresses and bodies.
+         *
+         *     Requires permission auditing.outbound-call-logs.read (Read outbound call logs).
+         */
+        post: operations["outbound-call-logs.list"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7100,6 +7758,353 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plugin-approvals:start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a plugin approval
+         * @description Called back by a plugin to start the approval of one of its documents on behalf of the user who submitted it; only the plugin that contributes the approval business may call it.
+         *
+         *     Requires permission plugins.plugin-approvals.start (Start plugin approvals).
+         */
+        post: operations["plugin-approvals.start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugin-approvals:withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw a plugin approval
+         * @description Called back by a plugin to withdraw the running approval of one of its documents; only the plugin that contributes the approval business may call it.
+         *
+         *     Requires permission plugins.plugin-approvals.withdraw (Withdraw plugin approvals).
+         */
+        post: operations["plugin-approvals.withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugin-views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List plugin pages
+         * @description The pages of loaded plugins that the caller may open, with each page's view description and the HTTP routes of the plugin's operations; the frontend reads it at runtime to render plugin pages.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["plugin-views.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Uninstall plugins
+         * @description Uninstall plugins in a batch together with their versions and grants; the same plugin can be installed again afterwards.
+         *
+         *     Requires permission plugins.plugins.delete (Uninstall plugins).
+         */
+        delete: operations["plugins.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a plugin
+         * @description Get a plugin with the contributions of its current version, the grants it requests and those approved, and all of its versions.
+         *
+         *     Requires permission plugins.plugins.read (Read plugins).
+         */
+        get: operations["plugins.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{id}:delete-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview plugin uninstall
+         * @description List what uninstalling a plugin removes: the permission codes of all its versions and every reference to them (role and user grants, grant rules, conditions, delegations, mutual-exclusion rules, gated operator menu nodes, edition whitelists). Pending permission requests in tenant databases are listed but kept.
+         *
+         *     Requires permission plugins.plugins.delete (Uninstall plugins).
+         */
+        get: operations["plugins.delete-preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{id}:grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Grant a plugin
+         * @description Replace the grants approved for an installed plugin; they must cover every required grant and may add only the optional ones. Send back the concurrency stamp you read.
+         *
+         *     Requires permission plugins.plugins.grant (Grant plugins).
+         */
+        post: operations["plugins.grant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{id}:rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Roll back a plugin
+         * @description Switch a plugin back to one of its uploaded versions, with the grants that version requests; the trust rules of loading are checked first. An enabled plugin loads that version right away.
+         *
+         *     Requires permission plugins.plugins.install (Install plugins).
+         */
+        post: operations["plugins.rollback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{id}:status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get plugin status
+         * @description Runtime state of a plugin on the node that answers: whether it is loaded, the loaded version, the lifecycle state and the last load error code.
+         *
+         *     Requires permission plugins.plugins.read (Read plugins).
+         */
+        get: operations["plugins.status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{id}:upgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upgrade a plugin
+         * @description Switch an installed plugin to a newer uploaded version, with the grants that version requests; inspect the package with pluginId first to see what changes. An enabled plugin loads the new version right away and falls back to the old one if it cannot start.
+         *
+         *     Requires permission plugins.plugins.install (Install plugins).
+         */
+        post: operations["plugins.upgrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{name}/{version}/web/{path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a front-end file of a loaded plugin with script pages anonymously, so the browser can import the page module. */
+        get: operations["plugins.web"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins:disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disable plugins
+         * @description Disable plugins; each one is unloaded right after the change is committed, and its permission codes and callbacks are withdrawn.
+         *
+         *     Requires permission plugins.plugins.update (Enable plugins).
+         */
+        post: operations["plugins.disable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins:enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enable plugins
+         * @description Enable installed plugins; each one is loaded right after the change is committed, and a load failure is recorded on the plugin.
+         *
+         *     Requires permission plugins.plugins.update (Enable plugins).
+         */
+        post: operations["plugins.enable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins:inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inspect a plugin package
+         * @description Check an uploaded plugin package without installing it: both manifests, the files and the naming rules; returns its contributions and the grants it requests.
+         *
+         *     Requires permission plugins.plugins.install (Install plugins).
+         */
+        get: operations["plugins.inspect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins:install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install a plugin
+         * @description Install an uploaded plugin package with the approved grants, which must cover every required grant; the plugin starts disabled.
+         *
+         *     Requires permission plugins.plugins.install (Install plugins).
+         */
+        post: operations["plugins.install"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins:list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List plugins
+         * @description Page through the installed plugins with their version, isolation and whether they are enabled.
+         *
+         *     Requires permission plugins.plugins.read (Read plugins).
+         */
+        post: operations["plugins.list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/policies": {
         parameters: {
             query?: never;
@@ -7167,7 +8172,7 @@ export interface paths {
         put?: never;
         /**
          * Set access policy action
-         * @description Change the action of an access policy: log only, deny or allow.
+         * @description Change the action of an access policy: log only, deny, allow or rate limit; a rate limit also takes a quota (calls, period and partition by IP, user or credential).
          *
          *     Requires permission access.policies.update (Update access policies).
          */
@@ -7750,6 +8755,28 @@ export interface paths {
         get: operations["profile.external-logins"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile:generate-recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate recovery codes
+         * @description Generates a new set of 10 single-use two-factor recovery codes. The codes are returned only this once and the previous set stops working. Two-factor must be on; not available in impersonated sessions.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["profile.generate-recovery-codes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8789,6 +9816,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/step-up-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create step-up rule
+         * @description Requires a recent verification for an operation, or shortens the window its code declares; a rule can only be stricter than the code, one per operation.
+         *
+         *     Requires permission access.step-up-rules.create (Create step-up rules).
+         */
+        post: operations["step-up-rules.create"];
+        /**
+         * Delete step-up rules
+         * @description Deletes step-up rules; what the code declares still applies.
+         *
+         *     Requires permission access.step-up-rules.delete (Delete step-up rules).
+         */
+        delete: operations["step-up-rules.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/step-up-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update step-up rule
+         * @description Changes the window and remark of a step-up rule; its operation cannot change.
+         *
+         *     Requires permission access.step-up-rules.update (Update step-up rules).
+         */
+        put: operations["step-up-rules.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/step-up-rules:list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List step-up rules
+         * @description Lists step-up rules page by page, together with the window declared in code for comparison.
+         *
+         *     Requires permission access.step-up-rules.read (Read step-up rules).
+         */
+        post: operations["step-up-rules.list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/step-up-rules:operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List step-up candidate operations
+         * @description Lists the operations a step-up rule can target (those requiring sign-in, except under auth), with their titles, permissions and the window declared in code.
+         *
+         *     Requires permission access.step-up-rules.read (Read step-up rules).
+         */
+        get: operations["step-up-rules.operations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/storage-configs": {
         parameters: {
             query?: never;
@@ -9099,6 +10220,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/telegram-chat-bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a Telegram binding code
+         * @description Issue a one-time binding code for a subject of the caller's side: send "/bind <code>" in the group, then an administrator confirms it. The code is returned only this once.
+         *
+         *     Requires permission notification.telegram-chat-bindings.create (Create Telegram chat bindings).
+         */
+        post: operations["telegram-chat-bindings.create"];
+        /**
+         * Delete Telegram chat bindings
+         * @description Unbind groups or revoke unused binding codes.
+         *
+         *     Requires permission notification.telegram-chat-bindings.delete (Delete Telegram chat bindings).
+         */
+        delete: operations["telegram-chat-bindings.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/telegram-chat-bindings:confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Telegram chat bindings
+         * @description Confirm the bindings that groups requested with a binding code; afterwards the bot answers commands in the group and handlers receive the bound subject.
+         *
+         *     Requires permission notification.telegram-chat-bindings.confirm (Confirm Telegram chat bindings).
+         */
+        post: operations["telegram-chat-bindings.confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/telegram-chat-bindings:list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List Telegram chat bindings
+         * @description List the caller's side's Telegram group bindings page by page, including unused binding codes (the codes themselves are never shown).
+         *
+         *     Requires permission notification.telegram-chat-bindings.read (Read Telegram chat bindings).
+         */
+        post: operations["telegram-chat-bindings.list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/telegram-chat-bindings:options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get chat binding options
+         * @description List the registered subject kinds and the bots to choose from when issuing a binding code.
+         *
+         *     Requires permission notification.telegram-chat-bindings.create (Create Telegram chat bindings).
+         */
+        get: operations["telegram-chat-bindings.options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/telegram-chat-bindings:owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search binding subjects
+         * @description Search the caller's side's subjects of a kind by keyword, or echo chosen keys; at most 50.
+         *
+         *     Requires permission notification.telegram-chat-bindings.create (Create Telegram chat bindings).
+         */
+        get: operations["telegram-chat-bindings.owners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tenant-members": {
         parameters: {
             query?: never;
@@ -9154,6 +10391,8 @@ export interface paths {
          * @description Delete tenants in batch and remove them from the directory; tenants that still have users are rejected item by item.
          *
          *     Requires permission tenancy.tenants.delete (Delete tenants).
+         *
+         *     Requires identity verification within the last 300 seconds.
          */
         delete: operations["tenants.delete"];
         options?: never;
@@ -9291,6 +10530,8 @@ export interface paths {
          * @description Hand the tenant's ownership to a user whose home is this tenant or to an active regular member (enabled and not locked). The new owner gets the built-in administrator role; the previous owner keeps their roles. Platform side only.
          *
          *     Requires permission tenancy.tenants.transfer-owner (Transfer tenant ownership).
+         *
+         *     Requires identity verification within the last 300 seconds.
          */
         post: operations["tenants.transfer-owner"];
         delete?: never;
@@ -9705,6 +10946,8 @@ export interface paths {
          * @description Set a new password for a user, revoke their sessions and require a change at next login.
          *
          *     Requires permission identity.users.reset-password (Reset passwords).
+         *
+         *     Requires identity verification within the last 300 seconds.
          */
         post: operations["users.reset-password"];
         delete?: never;
@@ -9859,6 +11102,8 @@ export interface paths {
          * @description Reset two-factor for users in bulk (clears all methods and authenticator keys); you cannot reset yourself.
          *
          *     Requires permission identity.users.reset-two-factor (Reset two-factor).
+         *
+         *     Requires identity verification within the last 300 seconds.
          */
         post: operations["users.reset-two-factor"];
         delete?: never;
@@ -9993,6 +11238,220 @@ export interface paths {
          *     Requires permission maintenance.versions.read (Read versions).
          */
         post: operations["versions.list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhook-deliveries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get webhook delivery
+         * @description Get one webhook delivery with its payload and the last response.
+         *
+         *     Requires permission openplatform.webhook-deliveries.read (Read webhook deliveries).
+         */
+        get: operations["webhook-deliveries.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhook-deliveries:list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List webhook deliveries
+         * @description Page through the webhook deliveries of this side. The keyword matches the event ID, event type, business key and target URL; filter by enqueue time, status, event type, event ID, business key and subscription. Payloads and response bodies are left out.
+         *
+         *     Requires permission openplatform.webhook-deliveries.read (Read webhook deliveries).
+         */
+        post: operations["webhook-deliveries.list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhook-deliveries:redeliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redeliver webhooks
+         * @description Redeliver finished webhook deliveries in a batch: each one is sent again at once as a new delivery with the same event ID, target URL and payload, signed with the subscription’s current secret, with a result per item. Pending deliveries and those of deleted or disabled subscriptions fail.
+         *
+         *     Requires permission openplatform.webhook-deliveries.redeliver (Redeliver webhooks).
+         */
+        post: operations["webhook-deliveries.redeliver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhook-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create webhook subscription
+         * @description Create a webhook subscription that pushes the chosen public events to an http or https address; the signing secret is returned this once only and the owner defaults to the caller.
+         *
+         *     Requires permission openplatform.webhook-subscriptions.create (Create webhook subscriptions).
+         *
+         *     Requires identity verification within the last 300 seconds.
+         */
+        post: operations["webhook-subscriptions.create"];
+        /**
+         * Delete webhook subscriptions
+         * @description Delete webhook subscriptions in bulk (soft delete; their deliveries stay and pending ones are canceled).
+         *
+         *     Requires permission openplatform.webhook-subscriptions.delete (Delete webhook subscriptions).
+         */
+        delete: operations["webhook-subscriptions.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhook-subscriptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get webhook subscription
+         * @description Get one webhook subscription of this side (the signing secret is never shown).
+         *
+         *     Requires permission openplatform.webhook-subscriptions.read (Read webhook subscriptions).
+         */
+        get: operations["webhook-subscriptions.get"];
+        /**
+         * Update webhook subscription
+         * @description Update a webhook subscription: name, URL, event types, success text, failure threshold, owner and remark are replaced; the status and signing secret stay.
+         *
+         *     Requires permission openplatform.webhook-subscriptions.update (Update webhook subscriptions).
+         */
+        put: operations["webhook-subscriptions.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhook-subscriptions/{id}:reset-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset webhook signing secret
+         * @description Reset the signing secret of a webhook subscription: the old secret stops signing at once and the new one is returned this once only.
+         *
+         *     Requires permission openplatform.webhook-subscriptions.update (Update webhook subscriptions).
+         *
+         *     Requires identity verification within the last 300 seconds.
+         */
+        post: operations["webhook-subscriptions.reset-secret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhook-subscriptions/{id}:set-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enable or disable webhook subscription
+         * @description Enable or disable a webhook subscription. Enabling resets the consecutive failures and also restores one disabled automatically; pending deliveries of a disabled subscription are canceled when their turn comes.
+         *
+         *     Requires permission openplatform.webhook-subscriptions.update (Update webhook subscriptions).
+         */
+        post: operations["webhook-subscriptions.set-status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhook-subscriptions:event-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List webhook event types
+         * @description List the public events a webhook subscription can choose from.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["webhook-subscriptions.event-types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhook-subscriptions:list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List webhook subscriptions
+         * @description List the webhook subscriptions of this side page by page, including those subscribers manage in their profiles; the keyword matches name, URL and remark, with filters for status, event type and owner. Signing secrets are never shown.
+         *
+         *     Requires permission openplatform.webhook-subscriptions.read (Read webhook subscriptions).
+         */
+        post: operations["webhook-subscriptions.list"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10625,7 +12084,7 @@ export interface components {
          * @description 访问策略命中时的动作
          * @enum {string}
          */
-        AccessPolicyAction: "LogOnly" | "Deny" | "Allow";
+        AccessPolicyAction: "LogOnly" | "Deny" | "Allow" | "RateLimit";
         /** @description 访问策略的一条条件（请求） */
         AccessPolicyConditionRequest: {
             /** @description 属性名（见 permission-conditions.attributes） */
@@ -10662,6 +12121,26 @@ export interface components {
             /** @description 说明 */
             description?: string | null;
         };
+        /** @description 限流动作的额度 */
+        AccessPolicyRateLimit: {
+            /**
+             * Format: int32
+             * @description 周期内的次数，1 到 1000000
+             */
+            permits: number;
+            /**
+             * Format: int32
+             * @description 周期（秒），1 到 86400
+             */
+            periodSeconds: number;
+            /** @description 按什么分区计数 */
+            partitionBy: components["schemas"]["AccessPolicyRateLimitPartition"];
+        };
+        /**
+         * @description 限流动作按什么分区计数
+         * @enum {string}
+         */
+        AccessPolicyRateLimitPartition: "Address" | "Principal" | "Credential";
         /** @description 一条访问策略 */
         AccessPolicyResponse: {
             /**
@@ -10714,6 +12193,8 @@ export interface components {
              * @description 修改时间
              */
             modifiedAt?: string | null;
+            /** @description 限流动作的额度；别的动作为空 */
+            rateLimit?: components["schemas"]["AccessPolicyRateLimit"] | null;
         };
         /**
          * @description 访问策略的状态
@@ -10982,6 +12463,58 @@ export interface components {
          * @enum {string}
          */
         AiStatus: "Active" | "Disabled";
+        /** @description 凭证管理列表的一行 */
+        ApiCredentialAdminResponse: {
+            /**
+             * Format: uuid
+             * @description 凭证 ID
+             */
+            id: string;
+            /** @description 名称 */
+            name: string;
+            /** @description AppKey */
+            appKey: string;
+            /**
+             * Format: uuid
+             * @description 归属人
+             */
+            userId: string;
+            /** @description 归属人的登录名 */
+            userName: string;
+            /** @description 归属人的显示名 */
+            displayName: string;
+            /** @description 归属人的注册地（凭证调用落在这一侧） */
+            homeTenantId: string;
+            /** @description 是否启用 */
+            isEnabled: boolean;
+            /**
+             * Format: date-time
+             * @description 最近一次验签通过的时间
+             */
+            lastUsedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 创建时间
+             */
+            createdAt: string;
+            /** @description 额度的取法 */
+            rateLimitMode: components["schemas"]["ApiCredentialRateLimitMode"];
+            /**
+             * Format: int32
+             * @description 单独设的周期内次数；取缺省或不限时为空
+             */
+            rateLimitPermits?: number | null;
+            /**
+             * Format: int32
+             * @description 单独设的周期（秒）；取缺省或不限时为空
+             */
+            rateLimitPeriodSeconds?: number | null;
+        };
+        /**
+         * @description 凭证额度的取法
+         * @enum {string}
+         */
+        ApiCredentialRateLimitMode: "Default" | "Custom" | "Unlimited";
         /** @enum {string} */
         Architecture: "X86" | "X64" | "Arm" | "Arm64" | "Wasm" | "S390x" | "LoongArch64" | "Armv6" | "Ppc64le" | "RiscV64";
         /** @description 一个可选的部门 */
@@ -11137,9 +12670,11 @@ export interface components {
             package: string;
             /** @description 键前缀，如 access: */
             prefix: string;
-            /** @description 能否改写值（鉴权相关的只许删） */
-            editable: boolean;
+            /** @description 对值能做什么：鉴权相关的只读（只许删），身份的不回显（只列键与过期） */
+            values: components["schemas"]["CacheValueAccess"];
         };
+        /** @enum {string} */
+        CacheValueAccess: "Editable" | "ReadOnly" | "Hidden";
         /** @description 可用的助手 */
         ChatAssistantItem: {
             /**
@@ -12301,7 +13836,7 @@ export interface components {
          */
         ConditionGroupConclusion: "Evaluable" | "NeverMatches" | "BindingInactive" | "Disabled";
         /** @enum {string} */
-        ConditionHitAction: "LogOnly" | "Deny" | "Allow";
+        ConditionHitAction: "LogOnly" | "Deny" | "Allow" | "RateLimit";
         /** @enum {string} */
         ConditionHitPhase: "BeforeAuthentication" | "AfterAuthentication" | "Login" | "Authorization";
         /** @description 一条条件命中记录 */
@@ -12677,6 +14212,27 @@ export interface components {
             departmentId: string;
             /** @description 是否连同子部门 */
             includeChildren?: boolean;
+        };
+        /** @description 维度的一个取值 */
+        DataScopeDimensionOptionResponse: {
+            /** @description 键 */
+            key: string;
+            /** @description 显示名 */
+            label: string;
+        };
+        /** @description 一个登记了的业务维度 */
+        DataScopeDimensionResponse: {
+            /** @description 维度编码 */
+            code: string;
+            /** @description 维度名称（按当前语言） */
+            label: string;
+        };
+        /** @description 一个维度上允许的键 */
+        DataScopeDimensionValuesRequest: {
+            /** @description 维度编码 */
+            dimension: string;
+            /** @description 允许的键；空即这个维度不受限 */
+            keys: string[];
         };
         /** @description 一条委托 */
         DelegationResponse: {
@@ -13289,6 +14845,15 @@ export interface components {
          * @enum {string}
          */
         ExportTaskStatus: "Pending" | "Processing" | "Success" | "Failed";
+        /** @description 一个登记了的类别 */
+        ExternalCategoryResponse: {
+            /** @description 类别编码 */
+            code: string;
+            /** @description 类别名称（按当前语言） */
+            label: string;
+            /** @description 这类外部账号登录后的首页 */
+            homePath?: string | null;
+        };
         /** @description 本人绑定的一个第三方账号 */
         ExternalLoginResponse: {
             /** @description 提供商类型 */
@@ -13310,6 +14875,62 @@ export interface components {
              */
             lastLoginAt?: string | null;
         };
+        /** @description 外部主体的一个账号 */
+        ExternalPartyAccountResponse: {
+            /**
+             * Format: uuid
+             * @description 用户主键
+             */
+            id: string;
+            /** @description 用户名 */
+            userName: string;
+            /** @description 显示名 */
+            displayName: string;
+            /** @description 账号状态 */
+            status: components["schemas"]["UserStatus"];
+            /** @description 是否主账号 */
+            isMaster: boolean;
+        };
+        /** @description 外部主体 */
+        ExternalPartyResponse: {
+            /**
+             * Format: uuid
+             * @description 主键
+             */
+            id: string;
+            /** @description 编码 */
+            code: string;
+            /** @description 名称 */
+            name: string;
+            /** @description 类别编码 */
+            category: string;
+            /** @description 状态 */
+            status: components["schemas"]["ExternalPartyStatus"];
+            /**
+             * Format: uuid
+             * @description 主账号
+             */
+            masterUserId?: string | null;
+            /** @description 主账号的用户名 */
+            masterUserName?: string | null;
+            /**
+             * Format: int32
+             * @description 账号数（含主账号）
+             */
+            accountCount: number;
+            /** @description 备注 */
+            remark?: string | null;
+            /**
+             * Format: date-time
+             * @description 创建时间
+             */
+            createdAt: string;
+        };
+        /**
+         * @description 外部主体的状态
+         * @enum {string}
+         */
+        ExternalPartyStatus: "Active" | "Disabled";
         /** @enum {string} */
         FieldMaskStrategy: "None" | "Hidden" | "FullMask" | "PartialMask" | "Hash" | "Redact";
         /**
@@ -13577,6 +15198,19 @@ export interface components {
             /** @description 注册地租户 */
             homeTenantId: string;
         };
+        /** @description 导入的一列（请求） */
+        ImportColumnRequest: {
+            /** @description 批量导入操作一行里的字段名 */
+            key: string;
+            /** @description 表头：文件按表头或字段名认列 */
+            title: string;
+            /** @description 取值形状 */
+            type?: components["schemas"]["ImportValueType"];
+            /** @description 必填 */
+            required?: boolean;
+            /** @description 选项：单元格按显示文字或值反查 */
+            options?: components["schemas"]["ImportOptionRequest"][] | null;
+        };
         /** @description 一条导入历史 */
         ImportHistoryResponse: {
             /**
@@ -13613,6 +15247,30 @@ export interface components {
              */
             createdAt: string;
         };
+        /** @description 导入列的一个选项（请求） */
+        ImportOptionRequest: {
+            /** @description 显示文字 */
+            label: string;
+            /** @description 值 */
+            value: string;
+        };
+        /** @description 一条行错误 */
+        ImportRowError: {
+            /**
+             * Format: int32
+             * @description 数据行号（从 1 起，不含表头与说明行）
+             */
+            row: number;
+            /** @description 出错列的表头；整行的错误为空 */
+            field?: string | null;
+            /** @description 原因 */
+            message: string;
+        };
+        /**
+         * @description 导入任务的状态
+         * @enum {string}
+         */
+        ImportTaskStatus: "Pending" | "Processing" | "Success" | "Failed";
         /** @description 不能导入的一行 */
         ImportUserFailure: {
             /**
@@ -13655,6 +15313,11 @@ export interface components {
             /** @description 要指派的角色码；导入人要有指派角色的权限，新成员照常过约束规则 */
             roleCodes?: string[] | null;
         };
+        /**
+         * @description 导入列的取值形状
+         * @enum {string}
+         */
+        ImportValueType: "Text" | "Number" | "Boolean" | "Date" | "DateTime" | "Json" | "List";
         /** @description 导入成功的一行 */
         ImportedUser: {
             /**
@@ -13668,6 +15331,75 @@ export interface components {
              */
             id: string;
         };
+        /** @description 一个请求头 */
+        InboundWebhookHeader: {
+            /** @description 名字 */
+            name: string;
+            /** @description 值；签名、密钥、令牌这类是 *** */
+            value: string;
+        };
+        /** @description 入站报文列表项 */
+        InboundWebhookResponse: {
+            /**
+             * Format: uuid
+             * @description 报文标识
+             */
+            id: string;
+            /** @description 接收方类型 */
+            kind: string;
+            /** @description 请求方法 */
+            method: string;
+            /** @description 请求路径（不含查询串） */
+            path: string;
+            /** @description 类型之后的子路径 */
+            subpath: string;
+            /**
+             * Format: date-time
+             * @description 接收时间
+             */
+            receivedAt: string;
+            /** @description 状态（最近一次验签或处理的结果） */
+            status: components["schemas"]["InboundWebhookStatus"];
+            /**
+             * Format: int32
+             * @description 处理次数；首次处理为 1，每次重放加 1，还没处理为 0
+             */
+            attempts: number;
+            /** @description 接收方派发时给出的业务键 */
+            businessKey?: string | null;
+            /** @description 最近一次处理调用的操作 ID */
+            operationId?: string | null;
+            /** @description 来源地址 */
+            remoteAddress?: string | null;
+            /** @description 内容类型 */
+            contentType?: string | null;
+            /**
+             * Format: int64
+             * @description 请求体字节数
+             */
+            bodySize: number;
+            /** @description 失败的错误码；验签不通过或处理失败时有 */
+            errorCode?: string | null;
+            /** @description 失败原因（按调用方区域） */
+            errorMessage?: string | null;
+            /**
+             * Format: date-time
+             * @description 最近一次验签的时间
+             */
+            verifiedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 最近一次处理完成的时间
+             */
+            processedAt?: string | null;
+            /** @description 最近一次处理所在的 trace-id */
+            traceId?: string | null;
+        };
+        /**
+         * @description 入站 Webhook 报文的状态
+         * @enum {string}
+         */
+        InboundWebhookStatus: "Received" | "Rejected" | "Verified" | "Succeeded" | "Failed";
         /** @description 收件箱的一条（本人的，带通知的展示字段） */
         InboxItemResponse: {
             /**
@@ -14070,7 +15802,7 @@ export interface components {
             remainingSeconds: number;
         };
         /** @enum {string} */
-        LoginEvent: "Login" | "Refresh" | "Logout" | "SwitchTenant" | "ImpersonationStart" | "ImpersonationStop" | "ChangePassword" | "TwoFactorChallenge" | "TwoFactorEnable" | "TwoFactorDisable" | "TwoFactorReset" | "RoleActivation";
+        LoginEvent: "Login" | "Refresh" | "Logout" | "SwitchTenant" | "ImpersonationStart" | "ImpersonationStop" | "ChangePassword" | "TwoFactorChallenge" | "TwoFactorEnable" | "TwoFactorDisable" | "TwoFactorReset" | "RoleActivation" | "RecoveryCodesGenerate" | "StepUp";
         /** @description 一条登录日志 */
         LoginLogResponse: {
             /**
@@ -14665,6 +16397,11 @@ export interface components {
          * @enum {string}
          */
         NotificationType: "System" | "Security" | "Business" | "Todo" | "Emergency";
+        /**
+         * @description 发号方式
+         * @enum {string}
+         */
+        NumberingAllocationMode: "Strict" | "Segment";
         /** @description 一条发号记录 */
         NumberingAllocationResponse: {
             /**
@@ -14747,6 +16484,13 @@ export interface components {
             resetCycle: components["schemas"]["NumberingResetCycle"];
             /** @description 时区 */
             timeZoneId: string;
+            /** @description 发号方式 */
+            allocationMode: components["schemas"]["NumberingAllocationMode"];
+            /**
+             * Format: int32
+             * @description 号段大小
+             */
+            segmentSize: number;
             /** @description 格式示意（如 ORD-yyyyMMdd-0000） */
             template: string;
             /**
@@ -15096,6 +16840,57 @@ export interface components {
          * @enum {string}
          */
         OrganizationStatus: "Active" | "Disabled";
+        /** @description 出站调用日志列表项 */
+        OutboundCallLogResponse: {
+            /**
+             * Format: uuid
+             * @description 主键
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description 发起时间
+             */
+            occurredAt: string;
+            /** @description trace-id */
+            traceId: string;
+            /**
+             * Format: uuid
+             * @description 用户
+             */
+            userId?: string | null;
+            /** @description 登录名 */
+            userName?: string | null;
+            /**
+             * Format: uuid
+             * @description 会话
+             */
+            sessionId?: string | null;
+            /** @description 发起调用的具名 HttpClient */
+            client: string;
+            /** @description 请求方法 */
+            method: string;
+            /** @description 目标主机 */
+            host: string;
+            /** @description 请求地址（查询串已打码） */
+            url: string;
+            /**
+             * Format: int32
+             * @description 响应状态码；没拿到响应为空
+             */
+            statusCode?: number | null;
+            /** @description 是否拿到了 2xx 的响应 */
+            succeeded: boolean;
+            /**
+             * Format: int64
+             * @description 耗时（毫秒）
+             */
+            durationMs: number;
+            /** @description 没拿到响应时的异常 */
+            error?: string | null;
+            /** @description 业务键 */
+            businessKey?: string | null;
+        };
         PageFilter: {
             field: string;
             operator: string;
@@ -15238,6 +17033,19 @@ export interface components {
             code: string;
             /** @description 失败原因，已按这次调用的区域本地化，可直接显示 */
             message: string;
+        };
+        /** @enum {string} */
+        PermissionReferenceKind: "RoleGrant" | "UserGrant" | "PermissionRule" | "PermissionCondition" | "Delegation" | "ConstraintRule" | "Menu" | "Edition" | "PermissionRequest";
+        /** @description 一条对权限码的引用 */
+        PermissionReferenceResponse: {
+            /** @description 引用的种类 */
+            kind: components["schemas"]["PermissionReferenceKind"];
+            /** @description 所属一侧：platform、租户 ID，或 *（对每个租户都生效的授予） */
+            side: string;
+            /** @description 引用方：角色编码、用户 ID、套餐编码、菜单编码、规则编码等 */
+            subject: string;
+            /** @description 被引用的权限码 */
+            permission: string;
         };
         /** @description 等着办的人 */
         PermissionRequestAssignee: {
@@ -15382,12 +17190,16 @@ export interface components {
             package: string;
             /** @description 资源 */
             resource: string;
+            /** @description 资源显示名，与接口文档的资源标签同名 */
+            resourceName: string;
             /** @description 动作 */
             action: string;
             /** @description 作用侧 */
             scope: components["schemas"]["PermissionScope"];
             /** @description 是否审计 */
             audited: boolean;
+            /** @description 是否对外开放（外部账号只能持有对外开放的码） */
+            external?: boolean;
         };
         /** @description 一条授予规则 */
         PermissionRuleResponse: {
@@ -15410,6 +17222,218 @@ export interface components {
         };
         /** @enum {string} */
         PermissionScope: "Platform" | "Tenant" | "Both";
+        /** @description 插件的贡献 */
+        PluginContributionsResponse: {
+            /** @description 操作 ID */
+            operations: string[];
+            /** @description 定义的权限码 */
+            permissions: components["schemas"]["PluginPermissionResponse"][];
+            /** @description 页面 */
+            pages: components["schemas"]["PluginPageResponse"][];
+            /** @description 回调宿主操作要持有的宿主权限码 */
+            callbacks: string[];
+        };
+        /** @enum {string} */
+        PluginIsolation: "InProcess" | "Wasm" | "OutOfProcess";
+        /** @description 插件贡献的一个页面 */
+        PluginPageResponse: {
+            /** @description 页面码 */
+            code: string;
+            /** @description 路由 */
+            route: string;
+            /** @description 标题文案键 */
+            titleKey: string;
+            /** @description 图标名 */
+            icon?: string | null;
+            /**
+             * Format: int32
+             * @description 同级排序
+             */
+            order: number;
+            /** @description 进入页面所需的权限码，为空只要求登录 */
+            permission?: string | null;
+        };
+        /** @description 插件定义的一个权限码 */
+        PluginPermissionResponse: {
+            /** @description 权限码 */
+            code: string;
+            /** @description 作用侧 */
+            scope: components["schemas"]["PermissionScope"];
+            /** @description 该权限保护的操作是否进审计 */
+            audited: boolean;
+        };
+        /** @description 插件的列表项 */
+        PluginResponse: {
+            /**
+             * Format: uuid
+             * @description 主键
+             */
+            id: string;
+            /** @description 清单 ID */
+            manifestId: string;
+            /** @description 短名 */
+            name: string;
+            /** @description 当前版本号 */
+            version: string;
+            /** @description 发布者 */
+            publisher?: string | null;
+            /** @description 隔离级别 */
+            isolation: components["schemas"]["PluginIsolation"];
+            /** @description 是否启用 */
+            isEnabled: boolean;
+            /** @description 最近一次加载失败的错误码；加载成功后为空 */
+            lastErrorCode?: string | null;
+            /** @description 备注 */
+            remark?: string | null;
+            /** @description 并发戳：授权时原样交回 */
+            concurrencyStamp: string;
+            /**
+             * Format: date-time
+             * @description 安装时间（UTC）
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description 修改时间（UTC）
+             */
+            modifiedAt?: string | null;
+        };
+        /** @description 插件包的签名结论 */
+        PluginSignatureResponse: {
+            /** @description 结论 */
+            status: components["schemas"]["PluginSignatureStatus"];
+            /** @description 签名公钥的指纹；没有签名为空 */
+            keyId?: string | null;
+        };
+        /**
+         * @description 插件版本的签名结论
+         * @enum {string}
+         */
+        PluginSignatureStatus: "None" | "Untrusted" | "Trusted";
+        /** @description 升级包与当前版本的对照 */
+        PluginUpgradeResponse: {
+            /**
+             * Format: uuid
+             * @description 插件 ID
+             */
+            pluginId: string;
+            /** @description 当前版本号 */
+            fromVersion: string;
+            /** @description 新增的操作 ID */
+            addedOperations: string[];
+            /** @description 去掉的操作 ID */
+            removedOperations: string[];
+            /** @description 新增的权限码 */
+            addedPermissions: string[];
+            /** @description 去掉的权限码：对它们的授予等引用留着，回退后照旧生效，卸载时一并清掉 */
+            removedPermissions: string[];
+            /** @description 新增的页面码 */
+            addedPages: string[];
+            /** @description 去掉的页面码：菜单节点随之删掉，运营对它的展示调整不保留 */
+            removedPages: string[];
+            /** @description 当前已批准的授予 */
+            grants: string[];
+        };
+        /** @description 插件的一个版本 */
+        PluginVersionResponse: {
+            /**
+             * Format: uuid
+             * @description 主键
+             */
+            id: string;
+            /** @description 版本号 */
+            version: string;
+            /**
+             * Format: uuid
+             * @description 包文件
+             */
+            fileId: string;
+            /** @description 包的 SHA-256 */
+            sha256: string;
+            /**
+             * Format: int64
+             * @description 包的字节数
+             */
+            size: number;
+            /** @description 上传核对时的签名结论 */
+            signature: components["schemas"]["PluginSignatureResponse"];
+            /** @description 这个版本必须全部批准的授予：换回它时按这一组核对 */
+            requiredGrants: string[];
+            /** @description 是否是当前版本 */
+            isCurrent: boolean;
+            /**
+             * Format: date-time
+             * @description 上传时间（UTC）
+             */
+            createdAt: string;
+        };
+        /** @description 插件一个审批业务的单据组件 */
+        PluginViewFormResponse: {
+            /** @description 业务码 */
+            code: string;
+            /** @description 组件路径，与审批详情里业务的单据组件一致 */
+            component: string;
+            /** @description 单据组件的模块地址（含前缀，如 /api/plugins/crm/1.0.0/web/discount-approval.js） */
+            script: string;
+        };
+        /** @description 插件一个操作的 HTTP 路由 */
+        PluginViewOperationResponse: {
+            /** @description 操作 ID */
+            id: string;
+            /** @description HTTP 方法 */
+            method: string;
+            /** @description 路由模板（含前缀，如 /api/crm-customers/{id}） */
+            path: string;
+            /** @description 操作要的权限码；为空即没有权限要求 */
+            permission?: string | null;
+        };
+        /** @description 插件的一个页面 */
+        PluginViewPageResponse: {
+            /** @description 页面码 */
+            code: string;
+            /** @description 路由 */
+            route: string;
+            /** @description 组件路径，与菜单节点上的一致 */
+            component: string;
+            /** @description 标题的前端文案键 */
+            titleKey: string;
+            /** @description 图标 */
+            icon?: string | null;
+            /**
+             * Format: int32
+             * @description 次序
+             */
+            order: number;
+            /** @description 打开页面要的权限码；为空即登录可见 */
+            permission?: string | null;
+            /** @description 视图种类：声明式页面 schema 或脚本页面 script */
+            viewKind: string;
+            /** @description 声明式页面的视图描述 JSON 原文；脚本页面为空 */
+            viewJson?: string | null;
+            /** @description 脚本页面的模块地址（含前缀，如 /api/plugins/crm/1.0.0/web/board.js）；声明式页面为空 */
+            script?: string | null;
+        };
+        /** @description 一个已加载插件的页面与操作路由 */
+        PluginViewResponse: {
+            /** @description 短名 */
+            name: string;
+            /** @description 清单 ID */
+            manifestId: string;
+            /** @description 本节点加载的版本 */
+            version: string;
+            /** @description 插件接口大版本：与前端运行时的大版本不一致时，脚本页面显示错误态、不加载脚本 */
+            pluginApi: string;
+            /** @description 调用方能打开的页面，按次序与页面码 */
+            pages: components["schemas"]["PluginViewPageResponse"][];
+            /** @description 插件发布到 HTTP 的操作，按操作 ID */
+            operations: components["schemas"]["PluginViewOperationResponse"][];
+            /** @description 插件审批业务的单据组件，按业务码 */
+            forms: components["schemas"]["PluginViewFormResponse"][];
+            /** @description 调用方区域的前端文案，键是点号连接的路径；缺的键按 en-US 补上 */
+            texts: {
+                [key: string]: string;
+            };
+        };
         /** @description 岗位的网络契约 */
         PositionResponse: {
             /**
@@ -15587,6 +17611,16 @@ export interface components {
              * @description 最近一次登录失败的时间；没失败过为空
              */
             lastFailedLoginAt?: string | null;
+            /**
+             * Format: int32
+             * @description 还没用过的恢复码个数；没生成过或已用完为 0
+             */
+            recoveryCodesRemaining: number;
+            /**
+             * Format: date-time
+             * @description 恢复码的生成时间；没生成过为空
+             */
+            recoveryCodesGeneratedAt?: string | null;
         };
         /** @description 一个成员 */
         RoleMemberResponse: {
@@ -15675,6 +17709,8 @@ export interface components {
              * @description 创建时间（UTC）
              */
             createdAt: string;
+            /** @description 是否要求成员开启双因素 */
+            requireTwoFactor: boolean;
         };
         /**
          * @description 角色状态
@@ -16070,6 +18106,54 @@ export interface components {
              */
             createdAt: string;
         };
+        /**
+         * @description 一种二次验证方式
+         * @enum {string}
+         */
+        StepUpMethod: "Totp" | "Email" | "Phone" | "Password";
+        /** @description 一个能配置二次验证的操作 */
+        StepUpOperationResponse: {
+            /** @description 操作 ID */
+            id: string;
+            /** @description 操作的显示名；没有文案时为空 */
+            title?: string | null;
+            /** @description 操作要求的权限码；只要求登录的为空 */
+            permission?: string | null;
+            /**
+             * Format: int32
+             * @description 代码声明的二次验证有效期（秒）；没有声明为空
+             */
+            declaredMaxAge?: number | null;
+        };
+        /** @description 一条二次验证规则 */
+        StepUpRuleResponse: {
+            /**
+             * Format: uuid
+             * @description 规则 ID
+             */
+            id: string;
+            /** @description 操作 ID */
+            operationId: string;
+            /** @description 操作的显示名；操作已不在登记表里或没有文案时为空 */
+            operationTitle?: string | null;
+            /**
+             * Format: int32
+             * @description 配置的有效期（秒）
+             */
+            maxAge: number;
+            /**
+             * Format: int32
+             * @description 代码声明的有效期（秒）；没有声明为空
+             */
+            declaredMaxAge?: number | null;
+            /** @description 备注 */
+            remark?: string | null;
+            /**
+             * Format: date-time
+             * @description 创建时间（UTC）
+             */
+            createdAt: string;
+        };
         /** @description 一条存储配置（访问密钥不回显） */
         StorageConfigResponse: {
             /**
@@ -16127,6 +18211,32 @@ export interface components {
          * @enum {string}
          */
         StorageType: "Local" | "S3" | "Oss" | "Cos" | "MinIO";
+        /** @description 一个能绑群的机器人 */
+        TelegramBindingBotResponse: {
+            /**
+             * Format: uuid
+             * @description 机器人 ID
+             */
+            id: string;
+            /** @description 名称 */
+            name: string;
+            /** @description 是否启用 */
+            isEnabled: boolean;
+        };
+        /** @description 一类主体 */
+        TelegramBindingOwnerKindResponse: {
+            /** @description 主体类型 */
+            kind: string;
+            /** @description 名称 */
+            label: string;
+        };
+        /** @description 一个主体 */
+        TelegramBindingOwnerResponse: {
+            /** @description 键 */
+            key: string;
+            /** @description 显示名 */
+            label: string;
+        };
         /** @description 一个 Telegram 机器人（令牌不回显） */
         TelegramBotResponse: {
             /**
@@ -16168,6 +18278,70 @@ export interface components {
              */
             modifiedAt?: string | null;
         };
+        /** @description 一条 Telegram 群绑定 */
+        TelegramChatBindingResponse: {
+            /**
+             * Format: uuid
+             * @description 绑定 ID
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description 机器人 ID
+             */
+            botId: string;
+            /** @description 机器人名称（机器人已删除为空） */
+            botName?: string | null;
+            /** @description 主体类型 */
+            ownerKind: string;
+            /** @description 主体类型的名称（类型已不登记即类型本身） */
+            ownerKindLabel: string;
+            /** @description 主体键 */
+            ownerKey: string;
+            /** @description 主体显示名（生成绑定码时的快照） */
+            ownerName: string;
+            /** @description 状态 */
+            status: components["schemas"]["TelegramChatBindingStatus"];
+            /**
+             * Format: date-time
+             * @description 绑定码的到期时间
+             */
+            codeExpiresAt: string;
+            /**
+             * Format: int64
+             * @description 群的 chat ID（群里发了 /bind 才有）
+             */
+            chatId?: number | null;
+            /** @description 群名称 */
+            chatTitle?: string | null;
+            /**
+             * Format: int64
+             * @description 发 /bind 的 Telegram 用户 ID
+             */
+            requestedBy?: number | null;
+            /**
+             * Format: date-time
+             * @description 群里发 /bind 的时间
+             */
+            requestedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 确认生效的时间
+             */
+            confirmedAt?: string | null;
+            /** @description 备注 */
+            remark?: string | null;
+            /**
+             * Format: date-time
+             * @description 生成时间
+             */
+            createdAt: string;
+        };
+        /**
+         * @description Telegram 群绑定的状态
+         * @enum {string}
+         */
+        TelegramChatBindingStatus: "CodeIssued" | "AwaitingConfirmation" | "Active";
         /**
          * @description 消息模板的渠道
          * @enum {string}
@@ -16358,6 +18532,8 @@ export interface components {
             tenantName?: string | null;
             /** @description 模仿会话的发起人登录名；普通会话为 null */
             impersonatorUserName?: string | null;
+            /** @description 本会话是否因为要先开启双因素而锁定（系统参数 identity.two-factor 或角色要求、账号还没开时）；锁定期间只放行开启双因素那几步、个人资料与注销 */
+            twoFactorEnrollmentRequired?: boolean;
         };
         /**
          * @description 链路聚合的维度
@@ -16373,7 +18549,7 @@ export interface components {
          * @description 时间线上的日志类型
          * @enum {string}
          */
-        TraceLogType: "Access" | "OpenApi" | "Operation" | "Login" | "Exception" | "Diff" | "PermissionChange" | "ConditionHit";
+        TraceLogType: "Access" | "OpenApi" | "Operation" | "Login" | "Exception" | "Diff" | "PermissionChange" | "ConditionHit" | "Outbound";
         /** @description 时间线上的一条 */
         TraceTimelineItem: {
             /** @description 日志类型 */
@@ -16457,7 +18633,7 @@ export interface components {
          * @description 一种双因素方式
          * @enum {string}
          */
-        TwoFactorMethod: "Totp" | "Email" | "Phone";
+        TwoFactorMethod: "Totp" | "Email" | "Phone" | "RecoveryCode";
         /**
          * @description 性别
          * @enum {string}
@@ -16547,6 +18723,8 @@ export interface components {
             isLocked: boolean;
             /** @description 是否开启了双因素 */
             twoFactorEnabled: boolean;
+            /** @description 是否外部账号：挂在外部主体下的主账号或子账号，只能持有对外开放的权限码（与 IsExternalMember 无关） */
+            isExternalAccount: boolean;
         };
         /**
          * @description 收件箱一条的阅读状态
@@ -16751,6 +18929,148 @@ export interface components {
             name: string;
             displayName: string;
         };
+        /**
+         * @description Webhook 投递一次尝试失败的原因
+         * @enum {string}
+         */
+        WebhookDeliveryFailure: "Status" | "Text" | "Timeout" | "Network" | "Blocked" | "Secret";
+        /** @description Webhook 投递列表项 */
+        WebhookDeliveryResponse: {
+            /**
+             * Format: uuid
+             * @description 投递 ID
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description 订阅 ID
+             */
+            subscriptionId: string;
+            /** @description 订阅名称（订阅删了也照样显示） */
+            subscriptionName?: string | null;
+            /** @description 事件 ID */
+            eventId: string;
+            /** @description 事件类型 */
+            eventType: string;
+            /** @description 目标地址 */
+            targetUrl: string;
+            /** @description 业务键 */
+            businessKey?: string | null;
+            /** @description 状态 */
+            status: components["schemas"]["WebhookDeliveryStatus"];
+            /**
+             * Format: int32
+             * @description 已尝试次数
+             */
+            attempts: number;
+            /**
+             * Format: date-time
+             * @description 下一次尝试的时间；等待中才有
+             */
+            nextAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 最近一次尝试的时间
+             */
+            lastAttemptAt?: string | null;
+            /**
+             * Format: int32
+             * @description 最近一次响应的状态码
+             */
+            responseStatus?: number | null;
+            /**
+             * Format: int32
+             * @description 最近一次尝试的耗时（毫秒）
+             */
+            elapsedMs?: number | null;
+            /** @description 最近一次失败的原因；成功为空 */
+            failure?: components["schemas"]["WebhookDeliveryFailure"] | null;
+            /** @description 最近一次失败的说明（异常信息） */
+            errorMessage?: string | null;
+            /**
+             * Format: uuid
+             * @description 重推自哪条投递
+             */
+            redeliveryOf?: string | null;
+            /**
+             * Format: date-time
+             * @description 入队时间
+             */
+            createdAt: string;
+        };
+        /**
+         * @description Webhook 投递的状态
+         * @enum {string}
+         */
+        WebhookDeliveryStatus: "Pending" | "Succeeded" | "Failed" | "Canceled";
+        /** @description 一种可订阅的事件 */
+        WebhookEventTypeResponse: {
+            /** @description 事件类型（主题） */
+            type: string;
+            /** @description 名称（按调用方区域） */
+            name: string;
+            /** @description 发出它的包 */
+            package: string;
+            /** @description 说明（英文） */
+            description: string;
+        };
+        /** @description 一个 Webhook 订阅（密钥不回显） */
+        WebhookSubscriptionResponse: {
+            /**
+             * Format: uuid
+             * @description 订阅 ID
+             */
+            id: string;
+            /** @description 名称 */
+            name: string;
+            /** @description 推送地址 */
+            url: string;
+            /** @description 订阅的事件类型（公开事件的主题） */
+            eventTypes: string[];
+            /** @description 状态 */
+            status: components["schemas"]["WebhookSubscriptionStatus"];
+            /** @description 成功判定的约定文本；为空即响应 2xx 算成功 */
+            successText?: string | null;
+            /**
+             * Format: int32
+             * @description 自动停用的连续失败阈值
+             */
+            failureThreshold: number;
+            /**
+             * Format: int32
+             * @description 当前的连续失败次数
+             */
+            consecutiveFailures: number;
+            /**
+             * Format: uuid
+             * @description 所属账号
+             */
+            userId: string;
+            /** @description 所属账号的登录名 */
+            userName?: string | null;
+            /**
+             * Format: date-time
+             * @description 自动停用的时间
+             */
+            autoDisabledAt?: string | null;
+            /** @description 备注 */
+            remark?: string | null;
+            /**
+             * Format: date-time
+             * @description 创建时间
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description 修改时间
+             */
+            modifiedAt?: string | null;
+        };
+        /**
+         * @description Webhook 订阅的状态
+         * @enum {string}
+         */
+        WebhookSubscriptionStatus: "Enabled" | "Disabled" | "AutoDisabled";
         WorkbenchItem: {
             id: string;
             title: string;
@@ -16781,6 +19101,17 @@ export interface components {
             key: string;
             /** @description 取数形态 */
             kind: components["schemas"]["WorkbenchWidgetKind"];
+            /** @description 运行期小组件的标题 */
+            title?: string | null;
+            /** @description 运行期小组件的说明 */
+            description?: string | null;
+            /** @description 运行期小组件的图标 */
+            icon?: string | null;
+            /**
+             * Format: int32
+             * @description 运行期小组件的缺省宽度（12 栅格）
+             */
+            span?: number | null;
         };
         /** @description 活动的一个输入属性 */
         WorkflowActivityInputResponse: {
@@ -19145,6 +21476,143 @@ export interface operations {
             };
         };
     };
+    "api-credentials.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    page?: components["schemas"]["PageInfo"];
+                    filters?: components["schemas"]["PageFilter"][];
+                    keyword?: string | null;
+                    sorts?: components["schemas"]["PageSort"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ApiCredentialAdminResponse"][];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "api-credentials.set-rate-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description api-credentials.set-rate-limit 的请求：给一批凭证设额度 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 凭证 ID，1 到 100 个 */
+                    ids: string[];
+                    /** @description 取缺省、单独设或不限 */
+                    mode: components["schemas"]["ApiCredentialRateLimitMode"];
+                    /**
+                     * Format: int32
+                     * @description 单独设时周期内的次数
+                     */
+                    permits?: number | null;
+                    /**
+                     * Format: int32
+                     * @description 单独设时的周期（秒）
+                     */
+                    periodSeconds?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "api-credentials.set-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description api-credentials.set-status 的请求：启用或停用一批凭证 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 凭证 ID，1 到 100 个 */
+                    ids: string[];
+                    /** @description 启用或停用 */
+                    isEnabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "approvals.get": {
         parameters: {
             query?: {
@@ -19472,6 +21940,8 @@ export interface operations {
                         tenantName?: string | null;
                         /** @description 模仿会话的发起人登录名；普通会话为 null */
                         impersonatorUserName?: string | null;
+                        /** @description 本会话是否因为要先开启双因素而锁定（系统参数 identity.two-factor 或角色要求、账号还没开时）；锁定期间只放行开启双因素那几步、个人资料与注销 */
+                        twoFactorEnrollmentRequired?: boolean;
                     };
                 };
             };
@@ -19962,6 +22432,8 @@ export interface operations {
                         pages: string[];
                         /** @description 是否平台侧 */
                         isPlatform: boolean;
+                        /** @description 登录后的首页：外部账号取所属主体类别登记的首页，其余为空（用缺省首页） */
+                        homePath?: string | null;
                     };
                 };
             };
@@ -20029,6 +22501,8 @@ export interface operations {
                         tenantName?: string | null;
                         /** @description 模仿会话的发起人登录名；普通会话为 null */
                         impersonatorUserName?: string | null;
+                        /** @description 本会话是否因为要先开启双因素而锁定（系统参数 identity.two-factor 或角色要求、账号还没开时）；锁定期间只放行开启双因素那几步、个人资料与注销 */
+                        twoFactorEnrollmentRequired?: boolean;
                     };
                 };
             };
@@ -20240,6 +22714,49 @@ export interface operations {
             };
         };
     };
+    "auth.send-step-up-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description auth.send-step-up-code 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 邮箱还是短信 */
+                    method: components["schemas"]["StepUpMethod"];
+                };
+            };
+        };
+        responses: {
+            /** @description 验证码已发出 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: int32
+                         * @description 验证码的有效秒数
+                         */
+                        expiresInSeconds: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "auth.send-two-factor-code": {
         parameters: {
             query?: never;
@@ -20317,6 +22834,113 @@ export interface operations {
             };
         };
     };
+    "auth.step-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description auth.step-up 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 验证方式（见 auth.step-up-methods） */
+                    method: components["schemas"]["StepUpMethod"];
+                    /** @description 认证器的码，或 auth.send-step-up-code 发出的码；密码方式不填 */
+                    code?: string | null;
+                    /** @description 登录密码；只有密码方式填 */
+                    password?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 登录与刷新的响应：访问令牌（HS256 JWT）、不透明的刷新令牌与会话信息 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 访问令牌，放 Authorization: Bearer */
+                        accessToken: string;
+                        /**
+                         * Format: date-time
+                         * @description 访问令牌过期时间（UTC）
+                         */
+                        accessExpiresAt: string;
+                        /** @description 刷新令牌；每次刷新轮换，旧的立即失效 */
+                        refreshToken: string;
+                        /**
+                         * Format: date-time
+                         * @description 刷新令牌（会话）过期时间（UTC）
+                         */
+                        refreshExpiresAt: string;
+                        /**
+                         * Format: uuid
+                         * @description 会话 ID（令牌的 sid）
+                         */
+                        sessionId: string;
+                        /** @description 当前租户；平台账号为 null */
+                        tenantId?: string | null;
+                        /** @description 本会话是否因为要先改密而锁定（系统参数 identity.password 打开时，密码由他人设置的账号用密码登录才会）；锁定期间只放行 profile.change-password 与注销 */
+                        mustChangePassword: boolean;
+                        /** @description 用户资料 */
+                        user: components["schemas"]["UserResponse"];
+                        /** @description 当前租户的显示名；平台为 null */
+                        tenantName?: string | null;
+                        /** @description 模仿会话的发起人登录名；普通会话为 null */
+                        impersonatorUserName?: string | null;
+                        /** @description 本会话是否因为要先开启双因素而锁定（系统参数 identity.two-factor 或角色要求、账号还没开时）；锁定期间只放行开启双因素那几步、个人资料与注销 */
+                        twoFactorEnrollmentRequired?: boolean;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "auth.step-up-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 当前用户能用的二次验证方式 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 能用的方式（认证器、密码、邮箱、短信的顺序）；为空即没有方式可用，须先设置密码、验证邮箱或手机号 */
+                        methods: components["schemas"]["StepUpMethod"][];
+                        /** @description 预先选定的方式：有密码即密码，只有认证器一种即认证器；为 null 时由用户选（邮箱与短信选中后发码） */
+                        method?: components["schemas"]["StepUpMethod"] | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "auth.switch-tenant": {
         parameters: {
             query?: never;
@@ -20370,6 +22994,8 @@ export interface operations {
                         tenantName?: string | null;
                         /** @description 模仿会话的发起人登录名；普通会话为 null */
                         impersonatorUserName?: string | null;
+                        /** @description 本会话是否因为要先开启双因素而锁定（系统参数 identity.two-factor 或角色要求、账号还没开时）；锁定期间只放行开启双因素那几步、个人资料与注销 */
+                        twoFactorEnrollmentRequired?: boolean;
                     };
                 };
             };
@@ -20483,6 +23109,8 @@ export interface operations {
                         tenantName?: string | null;
                         /** @description 模仿会话的发起人登录名；普通会话为 null */
                         impersonatorUserName?: string | null;
+                        /** @description 本会话是否因为要先开启双因素而锁定（系统参数 identity.two-factor 或角色要求、账号还没开时）；锁定期间只放行开启双因素那几步、个人资料与注销 */
+                        twoFactorEnrollmentRequired?: boolean;
                     };
                 };
             };
@@ -20971,10 +23599,12 @@ export interface operations {
                          * @description 滑动过期的秒数；没有为空
                          */
                         slidingSeconds?: number | null;
-                        /** @description 字节存储的载荷按 UTF-8 解出的文本，对象缓存的值按 JSON 写出；不是合法 UTF-8 或写不出 JSON 时为空 */
+                        /** @description 字节存储的载荷按 UTF-8 解出的文本，对象缓存的值按 JSON 写出；不是合法 UTF-8、写不出 JSON 或不回显时为空 */
                         text?: string | null;
                         /** @description 能否改写（字节存储里、命名空间允许且载荷是文本） */
                         editable: boolean;
+                        /** @description 命名空间登记为不回显，不给值 */
+                        hidden: boolean;
                     };
                 };
             };
@@ -21109,10 +23739,12 @@ export interface operations {
                          * @description 滑动过期的秒数；没有为空
                          */
                         slidingSeconds?: number | null;
-                        /** @description 字节存储的载荷按 UTF-8 解出的文本，对象缓存的值按 JSON 写出；不是合法 UTF-8 或写不出 JSON 时为空 */
+                        /** @description 字节存储的载荷按 UTF-8 解出的文本，对象缓存的值按 JSON 写出；不是合法 UTF-8、写不出 JSON 或不回显时为空 */
                         text?: string | null;
                         /** @description 能否改写（字节存储里、命名空间允许且载荷是文本） */
                         editable: boolean;
+                        /** @description 命名空间登记为不回显，不给值 */
+                        hidden: boolean;
                     };
                 };
             };
@@ -27041,6 +29673,77 @@ export interface operations {
             };
         };
     };
+    "data-scope-dimensions.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 登记了的业务维度 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 维度，按编码排序 */
+                        items: components["schemas"]["DataScopeDimensionResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "data-scope-dimensions.options": {
+        parameters: {
+            query: {
+                /** @description 维度编码 */
+                dimension: string;
+                /** @description 关键字 */
+                keyword?: string | null;
+                /** @description 要回显的键；给了即只按它查 */
+                keys?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 维度的取值 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 取值 */
+                        items: components["schemas"]["DataScopeDimensionOptionResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "delegations.create": {
         parameters: {
             query?: never;
@@ -30204,6 +32907,474 @@ export interface operations {
             };
         };
     };
+    "external-parties.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 新建外部主体 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 编码：小写字母或数字开头，由小写字母、数字、点、下划线与连字符组成，最长 64，本侧唯一 */
+                    code: string;
+                    /** @description 名称 */
+                    name: string;
+                    /** @description 类别编码（业务包登记的） */
+                    category: string;
+                    /** @description 备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 外部主体 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 主键
+                         */
+                        id: string;
+                        /** @description 编码 */
+                        code: string;
+                        /** @description 名称 */
+                        name: string;
+                        /** @description 类别编码 */
+                        category: string;
+                        /** @description 状态 */
+                        status: components["schemas"]["ExternalPartyStatus"];
+                        /**
+                         * Format: uuid
+                         * @description 主账号
+                         */
+                        masterUserId?: string | null;
+                        /** @description 主账号的用户名 */
+                        masterUserName?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 账号数（含主账号）
+                         */
+                        accountCount: number;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间
+                         */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "external-parties.delete": {
+        parameters: {
+            query: {
+                /** @description 主体主键，1 到 100 个 */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "external-parties.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 主体主键 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 外部主体与它的账号 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 主体 */
+                        party: components["schemas"]["ExternalPartyResponse"];
+                        /** @description 账号，主账号在前 */
+                        accounts: components["schemas"]["ExternalPartyAccountResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "external-parties.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 主体主键 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 修改外部主体 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 主体主键
+                     */
+                    id: string;
+                    /** @description 名称 */
+                    name: string;
+                    /** @description 类别编码 */
+                    category: string;
+                    /** @description 备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 外部主体与它的账号 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 主体 */
+                        party: components["schemas"]["ExternalPartyResponse"];
+                        /** @description 账号，主账号在前 */
+                        accounts: components["schemas"]["ExternalPartyAccountResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "external-parties.attach-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 主体主键 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 往外部主体挂入或移出账号 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 主体主键
+                     */
+                    id: string;
+                    /** @description 账号，1 到 100 个 */
+                    userIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "external-parties.detach-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 主体主键 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 往外部主体挂入或移出账号 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 主体主键
+                     */
+                    id: string;
+                    /** @description 账号，1 到 100 个 */
+                    userIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "external-parties.set-master": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 主体主键 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 指定主账号 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 主体主键
+                     */
+                    id: string;
+                    /**
+                     * Format: uuid
+                     * @description 主体下的一个账号
+                     */
+                    userId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 外部主体与它的账号 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 主体 */
+                        party: components["schemas"]["ExternalPartyResponse"];
+                        /** @description 账号，主账号在前 */
+                        accounts: components["schemas"]["ExternalPartyAccountResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "external-parties.categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 登记了的类别 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 类别，按编码排序 */
+                        items: components["schemas"]["ExternalCategoryResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "external-parties.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    page?: components["schemas"]["PageInfo"];
+                    filters?: components["schemas"]["PageFilter"][];
+                    keyword?: string | null;
+                    sorts?: components["schemas"]["PageSort"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ExternalPartyResponse"][];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "external-parties.set-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 批量启停外部主体 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 主体主键，1 到 100 个 */
+                    ids: string[];
+                    /** @description 目标状态 */
+                    status: components["schemas"]["ExternalPartyStatus"];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "field-security.create": {
         parameters: {
             query?: never;
@@ -32028,6 +35199,8 @@ export interface operations {
                         tenantName?: string | null;
                         /** @description 模仿会话的发起人登录名；普通会话为 null */
                         impersonatorUserName?: string | null;
+                        /** @description 本会话是否因为要先开启双因素而锁定（系统参数 identity.two-factor 或角色要求、账号还没开时）；锁定期间只放行开启双因素那几步、个人资料与注销 */
+                        twoFactorEnrollmentRequired?: boolean;
                     };
                 };
             };
@@ -32092,6 +35265,8 @@ export interface operations {
                         tenantName?: string | null;
                         /** @description 模仿会话的发起人登录名；普通会话为 null */
                         impersonatorUserName?: string | null;
+                        /** @description 本会话是否因为要先开启双因素而锁定（系统参数 identity.two-factor 或角色要求、账号还没开时）；锁定期间只放行开启双因素那几步、个人资料与注销 */
+                        twoFactorEnrollmentRequired?: boolean;
                     };
                 };
             };
@@ -32221,6 +35396,438 @@ export interface operations {
                     "application/json": {
                         /** @description 最近的记录（新的在前） */
                         items: components["schemas"]["ImportHistoryResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "import-tasks.upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "import-tasks.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 任务 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 一个导入任务 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 任务 ID
+                         */
+                        id: string;
+                        /** @description 批量导入操作 ID */
+                        businessType: string;
+                        /** @description 页面码 */
+                        pageCode: string;
+                        /** @description 任务名称 */
+                        taskName: string;
+                        /** @description 状态 */
+                        status: components["schemas"]["ImportTaskStatus"];
+                        /**
+                         * Format: int32
+                         * @description 进度（0–100）
+                         */
+                        progress: number;
+                        /**
+                         * Format: int32
+                         * @description 数据行总数
+                         */
+                        totalCount: number;
+                        /**
+                         * Format: int32
+                         * @description 已处理的行数
+                         */
+                        processedCount: number;
+                        /**
+                         * Format: int32
+                         * @description 成功行数
+                         */
+                        successCount: number;
+                        /**
+                         * Format: int32
+                         * @description 失败行数
+                         */
+                        failCount: number;
+                        /** @description 源文件名 */
+                        sourceFileName: string;
+                        /**
+                         * Format: uuid
+                         * @description 结果文件 ID（失败行与原因；下载经 files.presign）
+                         */
+                        resultFileId?: string | null;
+                        /** @description 结果文件名 */
+                        resultFileName?: string | null;
+                        /** @description 前若干条行错误（全部在结果文件里） */
+                        rowErrors: components["schemas"]["ImportRowError"][];
+                        /** @description 整个任务的失败原因 */
+                        errorMessage?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 开始时间
+                         */
+                        startedAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 结束时间
+                         */
+                        finishedAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 提交时间
+                         */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "import-tasks.submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description import-tasks.submit 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 批量导入操作 ID（如 users.import） */
+                    businessType: string;
+                    /** @description 发起导入的页面码（记进导入历史） */
+                    pageCode: string;
+                    /**
+                     * Format: uuid
+                     * @description 经 POST /api/import-tasks/upload 上传的源文件 ID
+                     */
+                    fileId: string;
+                    /** @description 导入的列 */
+                    columns: components["schemas"]["ImportColumnRequest"][];
+                    /** @description 导入时区（IANA 名，如 Asia/Shanghai）：没写时差的日期与时间按它换算 */
+                    timeZone: string;
+                    /** @description 与行一起交给批量导入操作的其余字段（JSON 对象，如初始密码）：只在作业里，不落库 */
+                    parameters?: unknown;
+                    /** @description 任务名称；不填按「源文件名」起名 */
+                    taskName?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 一个导入任务 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 任务 ID
+                         */
+                        id: string;
+                        /** @description 批量导入操作 ID */
+                        businessType: string;
+                        /** @description 页面码 */
+                        pageCode: string;
+                        /** @description 任务名称 */
+                        taskName: string;
+                        /** @description 状态 */
+                        status: components["schemas"]["ImportTaskStatus"];
+                        /**
+                         * Format: int32
+                         * @description 进度（0–100）
+                         */
+                        progress: number;
+                        /**
+                         * Format: int32
+                         * @description 数据行总数
+                         */
+                        totalCount: number;
+                        /**
+                         * Format: int32
+                         * @description 已处理的行数
+                         */
+                        processedCount: number;
+                        /**
+                         * Format: int32
+                         * @description 成功行数
+                         */
+                        successCount: number;
+                        /**
+                         * Format: int32
+                         * @description 失败行数
+                         */
+                        failCount: number;
+                        /** @description 源文件名 */
+                        sourceFileName: string;
+                        /**
+                         * Format: uuid
+                         * @description 结果文件 ID（失败行与原因；下载经 files.presign）
+                         */
+                        resultFileId?: string | null;
+                        /** @description 结果文件名 */
+                        resultFileName?: string | null;
+                        /** @description 前若干条行错误（全部在结果文件里） */
+                        rowErrors: components["schemas"]["ImportRowError"][];
+                        /** @description 整个任务的失败原因 */
+                        errorMessage?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 开始时间
+                         */
+                        startedAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 结束时间
+                         */
+                        finishedAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 提交时间
+                         */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "inbound-webhooks.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 报文标识 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 入站报文详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 报文标识
+                         */
+                        id: string;
+                        /** @description 接收方类型 */
+                        kind: string;
+                        /** @description 请求方法 */
+                        method: string;
+                        /** @description 请求路径（不含查询串） */
+                        path: string;
+                        /** @description 类型之后的子路径 */
+                        subpath: string;
+                        /**
+                         * Format: date-time
+                         * @description 接收时间
+                         */
+                        receivedAt: string;
+                        /** @description 状态（最近一次验签或处理的结果） */
+                        status: components["schemas"]["InboundWebhookStatus"];
+                        /**
+                         * Format: int32
+                         * @description 处理次数；首次处理为 1，每次重放加 1，还没处理为 0
+                         */
+                        attempts: number;
+                        /** @description 接收方派发时给出的业务键 */
+                        businessKey?: string | null;
+                        /** @description 最近一次处理调用的操作 ID */
+                        operationId?: string | null;
+                        /** @description 来源地址 */
+                        remoteAddress?: string | null;
+                        /** @description 内容类型 */
+                        contentType?: string | null;
+                        /**
+                         * Format: int64
+                         * @description 请求体字节数
+                         */
+                        bodySize: number;
+                        /** @description 失败的错误码；验签不通过或处理失败时有 */
+                        errorCode?: string | null;
+                        /** @description 失败原因（按调用方区域） */
+                        errorMessage?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 最近一次验签的时间
+                         */
+                        verifiedAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 最近一次处理完成的时间
+                         */
+                        processedAt?: string | null;
+                        /** @description 最近一次处理所在的 trace-id */
+                        traceId?: string | null;
+                        /** @description 查询串（带开头的 ?，已打码）；没有时为空串 */
+                        queryString: string;
+                        /** @description 请求头（同名的多个值各一项，已打码） */
+                        headers: components["schemas"]["InboundWebhookHeader"][];
+                        /** @description 请求体（JSON、表单里要打码的字段已打码）；没有请求体为空 */
+                        body?: string | null;
+                        /** @description 请求体不是 UTF-8 文本、以 Base64 给出 */
+                        bodyBase64: boolean;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "inbound-webhooks.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    page?: components["schemas"]["PageInfo"];
+                    filters?: components["schemas"]["PageFilter"][];
+                    keyword?: string | null;
+                    sorts?: components["schemas"]["PageSort"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["InboundWebhookResponse"][];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "inbound-webhooks.replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 批量重放的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 报文标识，1 到 100 个 */
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
                     };
                 };
             };
@@ -36273,6 +39880,467 @@ export interface operations {
             };
         };
     };
+    "my-webhook-subscriptions.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 本人在当前一侧的全部订阅（按创建先后） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 订阅 */
+                        items: components["schemas"]["WebhookSubscriptionResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-webhook-subscriptions.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description my-webhook-subscriptions.create 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 名称 */
+                    name: string;
+                    /** @description 推送地址（http / https，不带用户信息与片段） */
+                    url: string;
+                    /** @description 订阅的事件类型（公开事件的主题，至少一个） */
+                    eventTypes: string[];
+                    /** @description 成功判定的约定文本；为空即响应 2xx 算成功 */
+                    successText?: string | null;
+                    /**
+                     * Format: int32
+                     * @description 自动停用的连续失败阈值（1 到 1000）
+                     */
+                    failureThreshold: number;
+                    /** @description 备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 新建或重置密钥后的订阅：签名密钥只在这一次返回 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 订阅 ID
+                         */
+                        id: string;
+                        /** @description 签名密钥明文 */
+                        secret: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-webhook-subscriptions.delete": {
+        parameters: {
+            query: {
+                /** @description 订阅 ID，1 到 100 个 */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-webhook-subscriptions.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 订阅 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 一个 Webhook 订阅（密钥不回显） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 订阅 ID
+                         */
+                        id: string;
+                        /** @description 名称 */
+                        name: string;
+                        /** @description 推送地址 */
+                        url: string;
+                        /** @description 订阅的事件类型（公开事件的主题） */
+                        eventTypes: string[];
+                        /** @description 状态 */
+                        status: components["schemas"]["WebhookSubscriptionStatus"];
+                        /** @description 成功判定的约定文本；为空即响应 2xx 算成功 */
+                        successText?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 自动停用的连续失败阈值
+                         */
+                        failureThreshold: number;
+                        /**
+                         * Format: int32
+                         * @description 当前的连续失败次数
+                         */
+                        consecutiveFailures: number;
+                        /**
+                         * Format: uuid
+                         * @description 所属账号
+                         */
+                        userId: string;
+                        /** @description 所属账号的登录名 */
+                        userName?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 自动停用的时间
+                         */
+                        autoDisabledAt?: string | null;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-webhook-subscriptions.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 订阅 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description my-webhook-subscriptions.update 的请求（整体覆盖内容，状态与密钥不变） */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 订阅 ID
+                     */
+                    id: string;
+                    /** @description 名称 */
+                    name: string;
+                    /** @description 推送地址 */
+                    url: string;
+                    /** @description 订阅的事件类型 */
+                    eventTypes: string[];
+                    /** @description 成功判定的约定文本 */
+                    successText?: string | null;
+                    /**
+                     * Format: int32
+                     * @description 自动停用的连续失败阈值（1 到 1000）
+                     */
+                    failureThreshold: number;
+                    /** @description 备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 一个 Webhook 订阅（密钥不回显） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 订阅 ID
+                         */
+                        id: string;
+                        /** @description 名称 */
+                        name: string;
+                        /** @description 推送地址 */
+                        url: string;
+                        /** @description 订阅的事件类型（公开事件的主题） */
+                        eventTypes: string[];
+                        /** @description 状态 */
+                        status: components["schemas"]["WebhookSubscriptionStatus"];
+                        /** @description 成功判定的约定文本；为空即响应 2xx 算成功 */
+                        successText?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 自动停用的连续失败阈值
+                         */
+                        failureThreshold: number;
+                        /**
+                         * Format: int32
+                         * @description 当前的连续失败次数
+                         */
+                        consecutiveFailures: number;
+                        /**
+                         * Format: uuid
+                         * @description 所属账号
+                         */
+                        userId: string;
+                        /** @description 所属账号的登录名 */
+                        userName?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 自动停用的时间
+                         */
+                        autoDisabledAt?: string | null;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-webhook-subscriptions.reset-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 订阅 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 按 ID 取或重置一个订阅的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 订阅 ID
+                     */
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 新建或重置密钥后的订阅：签名密钥只在这一次返回 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 订阅 ID
+                         */
+                        id: string;
+                        /** @description 签名密钥明文 */
+                        secret: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-webhook-subscriptions.set-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 订阅 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 启用或停用一个订阅的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 订阅 ID
+                     */
+                    id: string;
+                    /** @description 启用；启用会把连续失败清零 */
+                    isEnabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description 一个 Webhook 订阅（密钥不回显） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 订阅 ID
+                         */
+                        id: string;
+                        /** @description 名称 */
+                        name: string;
+                        /** @description 推送地址 */
+                        url: string;
+                        /** @description 订阅的事件类型（公开事件的主题） */
+                        eventTypes: string[];
+                        /** @description 状态 */
+                        status: components["schemas"]["WebhookSubscriptionStatus"];
+                        /** @description 成功判定的约定文本；为空即响应 2xx 算成功 */
+                        successText?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 自动停用的连续失败阈值
+                         */
+                        failureThreshold: number;
+                        /**
+                         * Format: int32
+                         * @description 当前的连续失败次数
+                         */
+                        consecutiveFailures: number;
+                        /**
+                         * Format: uuid
+                         * @description 所属账号
+                         */
+                        userId: string;
+                        /** @description 所属账号的登录名 */
+                        userName?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 自动停用的时间
+                         */
+                        autoDisabledAt?: string | null;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "notifications.create": {
         parameters: {
             query?: never;
@@ -37051,6 +41119,13 @@ export interface operations {
                     order?: number;
                     /** @description 说明 */
                     description?: string | null;
+                    /** @description 发号方式 */
+                    allocationMode?: components["schemas"]["NumberingAllocationMode"];
+                    /**
+                     * Format: int32
+                     * @description 号段大小（号段模式一次取多少个号）
+                     */
+                    segmentSize?: number;
                 };
             };
         };
@@ -37090,6 +41165,13 @@ export interface operations {
                         resetCycle: components["schemas"]["NumberingResetCycle"];
                         /** @description 时区 */
                         timeZoneId: string;
+                        /** @description 发号方式 */
+                        allocationMode: components["schemas"]["NumberingAllocationMode"];
+                        /**
+                         * Format: int32
+                         * @description 号段大小
+                         */
+                        segmentSize: number;
                         /** @description 格式示意（如 ORD-yyyyMMdd-0000） */
                         template: string;
                         /**
@@ -37218,6 +41300,13 @@ export interface operations {
                         resetCycle: components["schemas"]["NumberingResetCycle"];
                         /** @description 时区 */
                         timeZoneId: string;
+                        /** @description 发号方式 */
+                        allocationMode: components["schemas"]["NumberingAllocationMode"];
+                        /**
+                         * Format: int32
+                         * @description 号段大小
+                         */
+                        segmentSize: number;
                         /** @description 格式示意（如 ORD-yyyyMMdd-0000） */
                         template: string;
                         /**
@@ -37311,6 +41400,13 @@ export interface operations {
                     description?: string | null;
                     /** @description 状态 */
                     status?: components["schemas"]["SettingStatus"];
+                    /** @description 发号方式 */
+                    allocationMode?: components["schemas"]["NumberingAllocationMode"];
+                    /**
+                     * Format: int32
+                     * @description 号段大小（号段模式一次取多少个号）
+                     */
+                    segmentSize?: number;
                 };
             };
         };
@@ -37350,6 +41446,13 @@ export interface operations {
                         resetCycle: components["schemas"]["NumberingResetCycle"];
                         /** @description 时区 */
                         timeZoneId: string;
+                        /** @description 发号方式 */
+                        allocationMode: components["schemas"]["NumberingAllocationMode"];
+                        /**
+                         * Format: int32
+                         * @description 号段大小
+                         */
+                        segmentSize: number;
                         /** @description 格式示意（如 ORD-yyyyMMdd-0000） */
                         template: string;
                         /**
@@ -37512,6 +41615,13 @@ export interface operations {
                         resetCycle: components["schemas"]["NumberingResetCycle"];
                         /** @description 时区 */
                         timeZoneId: string;
+                        /** @description 发号方式 */
+                        allocationMode: components["schemas"]["NumberingAllocationMode"];
+                        /**
+                         * Format: int32
+                         * @description 号段大小
+                         */
+                        segmentSize: number;
                         /** @description 格式示意（如 ORD-yyyyMMdd-0000） */
                         template: string;
                         /**
@@ -38944,6 +43054,134 @@ export interface operations {
             };
         };
     };
+    "outbound-call-logs.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 日志主键 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 出站调用日志详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 主键
+                         */
+                        id: string;
+                        /**
+                         * Format: date-time
+                         * @description 发起时间
+                         */
+                        occurredAt: string;
+                        /** @description trace-id */
+                        traceId: string;
+                        /**
+                         * Format: uuid
+                         * @description 用户
+                         */
+                        userId?: string | null;
+                        /** @description 登录名 */
+                        userName?: string | null;
+                        /**
+                         * Format: uuid
+                         * @description 会话
+                         */
+                        sessionId?: string | null;
+                        /** @description 发起调用的具名 HttpClient */
+                        client: string;
+                        /** @description 请求方法 */
+                        method: string;
+                        /** @description 目标主机 */
+                        host: string;
+                        /** @description 请求地址（查询串已打码） */
+                        url: string;
+                        /**
+                         * Format: int32
+                         * @description 响应状态码；没拿到响应为空
+                         */
+                        statusCode?: number | null;
+                        /** @description 是否拿到了 2xx 的响应 */
+                        succeeded: boolean;
+                        /**
+                         * Format: int64
+                         * @description 耗时（毫秒）
+                         */
+                        durationMs: number;
+                        /** @description 没拿到响应时的异常 */
+                        error?: string | null;
+                        /** @description 业务键 */
+                        businessKey?: string | null;
+                        /** @description 请求正文摘要（打码、截断） */
+                        requestBody?: string | null;
+                        /** @description 响应正文摘要（打码、截断） */
+                        responseBody?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "outbound-call-logs.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    page?: components["schemas"]["PageInfo"];
+                    filters?: components["schemas"]["PageFilter"][];
+                    keyword?: string | null;
+                    sorts?: components["schemas"]["PageSort"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["OutboundCallLogResponse"][];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "permission-change-logs.get": {
         parameters: {
             query?: never;
@@ -40102,6 +44340,783 @@ export interface operations {
             };
         };
     };
+    "plugin-approvals.start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description plugin-approvals.start 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 业务码：调用方插件贡献的审批业务 */
+                    businessCode: string;
+                    /** @description 单据 ID */
+                    businessId: string;
+                    /** @description 实例标题 */
+                    title: string;
+                    /**
+                     * Format: uuid
+                     * @description 发起人：提交单据的用户（插件从调用元数据的 xihan.principal 得到）
+                     */
+                    starterId: string;
+                    /** @description 流程变量 */
+                    variables?: {
+                        [key: string]: unknown;
+                    } | null;
+                };
+            };
+        };
+        responses: {
+            /** @description plugin-approvals.start 的应答 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 实例 ID
+                         */
+                        instanceId: string;
+                        /** @description 状态 */
+                        status: components["schemas"]["WorkflowBusinessStatus"];
+                        /** @description 发起即走完时的结论 */
+                        outcome?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugin-approvals.withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description plugin-approvals.withdraw 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 业务码：调用方插件贡献的审批业务 */
+                    businessCode: string;
+                    /** @description 单据 ID */
+                    businessId: string;
+                    /** @description 原因 */
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description plugin-approvals.withdraw 的应答 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 是否撤回了进行中的实例；没有进行中的为假 */
+                        withdrawn: boolean;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugin-views.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 调用方能打开的插件页面 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 有可见页面或审批单据组件的已加载插件，按短名 */
+                        plugins: components["schemas"]["PluginViewResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugins.delete": {
+        parameters: {
+            query: {
+                /** @description 插件 ID，1 到 100 个 */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugins.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 插件 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 插件的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 插件 */
+                        plugin: components["schemas"]["PluginResponse"];
+                        /** @description 当前版本的贡献 */
+                        contributions: components["schemas"]["PluginContributionsResponse"];
+                        /** @description 当前版本必须全部批准的授予 */
+                        requiredGrants: string[];
+                        /** @description 可以另外批准的授予 */
+                        optionalGrants: string[];
+                        /** @description 已批准的授予 */
+                        grants: string[];
+                        /** @description 全部版本，新的在前 */
+                        versions: components["schemas"]["PluginVersionResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugins.delete-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 插件 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 卸载一个插件会清掉的内容 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 插件 ID
+                         */
+                        id: string;
+                        /** @description 清单 ID */
+                        manifestId: string;
+                        /** @description 短名 */
+                        name: string;
+                        /** @description 插件全部版本贡献过的权限码 */
+                        permissions: string[];
+                        /** @description 对这些权限码的引用：卸载时一并清掉，待审的授权申请留档不改 */
+                        references: components["schemas"]["PermissionReferenceResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugins.grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 插件 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description plugins.grant 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 插件 ID
+                     */
+                    id: string;
+                    /** @description 读到的并发戳 */
+                    concurrencyStamp: string;
+                    /** @description 批准的授予：整组替换，须含全部必须项，另外只能有可选项 */
+                    grants: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description 插件的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 插件 */
+                        plugin: components["schemas"]["PluginResponse"];
+                        /** @description 当前版本的贡献 */
+                        contributions: components["schemas"]["PluginContributionsResponse"];
+                        /** @description 当前版本必须全部批准的授予 */
+                        requiredGrants: string[];
+                        /** @description 可以另外批准的授予 */
+                        optionalGrants: string[];
+                        /** @description 已批准的授予 */
+                        grants: string[];
+                        /** @description 全部版本，新的在前 */
+                        versions: components["schemas"]["PluginVersionResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugins.rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 插件 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description plugins.rollback 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 插件 ID
+                     */
+                    id: string;
+                    /** @description 读到的并发戳 */
+                    concurrencyStamp: string;
+                    /**
+                     * Format: uuid
+                     * @description 要换回的版本（详情的 versions[].id）
+                     */
+                    versionId: string;
+                    /** @description 批准的授予：按那个版本申请的整组替换，须含全部必须项，另外只能有可选项 */
+                    grants: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description 插件的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 插件 */
+                        plugin: components["schemas"]["PluginResponse"];
+                        /** @description 当前版本的贡献 */
+                        contributions: components["schemas"]["PluginContributionsResponse"];
+                        /** @description 当前版本必须全部批准的授予 */
+                        requiredGrants: string[];
+                        /** @description 可以另外批准的授予 */
+                        optionalGrants: string[];
+                        /** @description 已批准的授予 */
+                        grants: string[];
+                        /** @description 全部版本，新的在前 */
+                        versions: components["schemas"]["PluginVersionResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugins.status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 插件 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 插件在应答节点上的运行状态 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 插件 ID
+                         */
+                        id: string;
+                        /** @description 清单 ID */
+                        manifestId: string;
+                        /** @description 是否启用 */
+                        isEnabled: boolean;
+                        /** @description 本节点是否已加载 */
+                        isLoaded: boolean;
+                        /** @description 本节点加载的版本号；没加载为空 */
+                        loadedVersion?: string | null;
+                        /** @description 插件宿主报告的生命周期状态；宿主里没有它为空 */
+                        state?: components["schemas"]["LifecycleState"] | null;
+                        /** @description 本节点最近一次加载失败或宿主报告的错误码；没有为空 */
+                        errorCode?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugins.upgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 插件 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description plugins.upgrade 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 插件 ID
+                     */
+                    id: string;
+                    /** @description 读到的并发戳 */
+                    concurrencyStamp: string;
+                    /**
+                     * Format: uuid
+                     * @description 已上传的新版本包文件（平台一侧）
+                     */
+                    fileId: string;
+                    /** @description 批准的授予：按新版本申请的整组替换，须含全部必须项，另外只能有可选项 */
+                    grants: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description 插件的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 插件 */
+                        plugin: components["schemas"]["PluginResponse"];
+                        /** @description 当前版本的贡献 */
+                        contributions: components["schemas"]["PluginContributionsResponse"];
+                        /** @description 当前版本必须全部批准的授予 */
+                        requiredGrants: string[];
+                        /** @description 可以另外批准的授予 */
+                        optionalGrants: string[];
+                        /** @description 已批准的授予 */
+                        grants: string[];
+                        /** @description 全部版本，新的在前 */
+                        versions: components["schemas"]["PluginVersionResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugins.web": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                version: string;
+                path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/javascript": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugins.disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description plugins.delete 的请求：集合入参 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 插件 ID，1 到 100 个 */
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugins.enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description plugins.delete 的请求：集合入参 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 插件 ID，1 到 100 个 */
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugins.inspect": {
+        parameters: {
+            query: {
+                /** @description 已上传的插件包文件（平台一侧） */
+                fileId: string;
+                /** @description 要升级的插件；新装不填 */
+                pluginId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 插件包的核对结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 清单 ID */
+                        manifestId: string;
+                        /** @description 短名 */
+                        name: string;
+                        /** @description 版本号 */
+                        version: string;
+                        /** @description 发布者 */
+                        publisher?: string | null;
+                        /** @description 隔离级别 */
+                        isolation: components["schemas"]["PluginIsolation"];
+                        /** @description 包的 SHA-256 */
+                        sha256: string;
+                        /**
+                         * Format: int64
+                         * @description 包的字节数
+                         */
+                        size: number;
+                        /** @description 签名结论 */
+                        signature: components["schemas"]["PluginSignatureResponse"];
+                        /** @description 贡献 */
+                        contributions: components["schemas"]["PluginContributionsResponse"];
+                        /** @description 必须全部批准的授予 */
+                        requiredGrants: string[];
+                        /** @description 可以另外批准的授予 */
+                        optionalGrants: string[];
+                        /** @description 升级核对时与当前版本的对照；新装为空 */
+                        upgrade?: components["schemas"]["PluginUpgradeResponse"] | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugins.install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description plugins.install 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 已上传的插件包文件（平台一侧）
+                     */
+                    fileId: string;
+                    /** @description 批准的授予：须含核对给出的全部必须项，另外只能有可选项 */
+                    grants: string[];
+                    /** @description 备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 插件的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 插件 */
+                        plugin: components["schemas"]["PluginResponse"];
+                        /** @description 当前版本的贡献 */
+                        contributions: components["schemas"]["PluginContributionsResponse"];
+                        /** @description 当前版本必须全部批准的授予 */
+                        requiredGrants: string[];
+                        /** @description 可以另外批准的授予 */
+                        optionalGrants: string[];
+                        /** @description 已批准的授予 */
+                        grants: string[];
+                        /** @description 全部版本，新的在前 */
+                        versions: components["schemas"]["PluginVersionResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "plugins.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    page?: components["schemas"]["PageInfo"];
+                    filters?: components["schemas"]["PageFilter"][];
+                    keyword?: string | null;
+                    sorts?: components["schemas"]["PageSort"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["PluginResponse"][];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "policies.create": {
         parameters: {
             query?: never;
@@ -40201,6 +45216,8 @@ export interface operations {
                          * @description 修改时间
                          */
                         modifiedAt?: string | null;
+                        /** @description 限流动作的额度；别的动作为空 */
+                        rateLimit?: components["schemas"]["AccessPolicyRateLimit"] | null;
                     };
                 };
             };
@@ -40319,6 +45336,8 @@ export interface operations {
                          * @description 修改时间
                          */
                         modifiedAt?: string | null;
+                        /** @description 限流动作的额度；别的动作为空 */
+                        rateLimit?: components["schemas"]["AccessPolicyRateLimit"] | null;
                     };
                 };
             };
@@ -40440,6 +45459,8 @@ export interface operations {
                          * @description 修改时间
                          */
                         modifiedAt?: string | null;
+                        /** @description 限流动作的额度；别的动作为空 */
+                        rateLimit?: components["schemas"]["AccessPolicyRateLimit"] | null;
                     };
                 };
             };
@@ -40473,8 +45494,10 @@ export interface operations {
                      * @description 策略 ID
                      */
                     id: string;
-                    /** @description 只记录、拒绝或放行 */
+                    /** @description 只记录、拒绝、放行或限流 */
                     action: components["schemas"]["AccessPolicyAction"];
+                    /** @description 限流的额度：动作是限流时必填，别的动作不填 */
+                    rateLimit?: components["schemas"]["AccessPolicyRateLimit"] | null;
                 };
             };
         };
@@ -40536,6 +45559,8 @@ export interface operations {
                          * @description 修改时间
                          */
                         modifiedAt?: string | null;
+                        /** @description 限流动作的额度；别的动作为空 */
+                        rateLimit?: components["schemas"]["AccessPolicyRateLimit"] | null;
                     };
                 };
             };
@@ -40632,6 +45657,8 @@ export interface operations {
                          * @description 修改时间
                          */
                         modifiedAt?: string | null;
+                        /** @description 限流动作的额度；别的动作为空 */
+                        rateLimit?: components["schemas"]["AccessPolicyRateLimit"] | null;
                     };
                 };
             };
@@ -41703,6 +46730,16 @@ export interface operations {
                          * @description 最近一次登录失败的时间；没失败过为空
                          */
                         lastFailedLoginAt?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 还没用过的恢复码个数；没生成过或已用完为 0
+                         */
+                        recoveryCodesRemaining: number;
+                        /**
+                         * Format: date-time
+                         * @description 恢复码的生成时间；没生成过为空
+                         */
+                        recoveryCodesGeneratedAt?: string | null;
                     };
                 };
             };
@@ -41794,6 +46831,16 @@ export interface operations {
                          * @description 最近一次登录失败的时间；没失败过为空
                          */
                         lastFailedLoginAt?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 还没用过的恢复码个数；没生成过或已用完为 0
+                         */
+                        recoveryCodesRemaining: number;
+                        /**
+                         * Format: date-time
+                         * @description 恢复码的生成时间；没生成过为空
+                         */
+                        recoveryCodesGeneratedAt?: string | null;
                     };
                 };
             };
@@ -42041,6 +47088,16 @@ export interface operations {
                          * @description 最近一次登录失败的时间；没失败过为空
                          */
                         lastFailedLoginAt?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 还没用过的恢复码个数；没生成过或已用完为 0
+                         */
+                        recoveryCodesRemaining: number;
+                        /**
+                         * Format: date-time
+                         * @description 恢复码的生成时间；没生成过为空
+                         */
+                        recoveryCodesGeneratedAt?: string | null;
                     };
                 };
             };
@@ -42207,6 +47264,16 @@ export interface operations {
                          * @description 最近一次登录失败的时间；没失败过为空
                          */
                         lastFailedLoginAt?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 还没用过的恢复码个数；没生成过或已用完为 0
+                         */
+                        recoveryCodesRemaining: number;
+                        /**
+                         * Format: date-time
+                         * @description 恢复码的生成时间；没生成过为空
+                         */
+                        recoveryCodesGeneratedAt?: string | null;
                     };
                 };
             };
@@ -42287,6 +47354,16 @@ export interface operations {
                          * @description 最近一次登录失败的时间；没失败过为空
                          */
                         lastFailedLoginAt?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 还没用过的恢复码个数；没生成过或已用完为 0
+                         */
+                        recoveryCodesRemaining: number;
+                        /**
+                         * Format: date-time
+                         * @description 恢复码的生成时间；没生成过为空
+                         */
+                        recoveryCodesGeneratedAt?: string | null;
                     };
                 };
             };
@@ -42319,6 +47396,48 @@ export interface operations {
                     "application/json": {
                         /** @description 绑定 */
                         items: components["schemas"]["ExternalLoginResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "profile.generate-recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 个人中心没有输入的请求 */
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description 新生成的一组恢复码 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 恢复码（XXXXX-XXXXX，各用一次） */
+                        codes: string[];
+                        /**
+                         * Format: date-time
+                         * @description 生成时间（UTC）
+                         */
+                        generatedAt: string;
                     };
                 };
             };
@@ -42492,6 +47611,16 @@ export interface operations {
                          * @description 最近一次登录失败的时间；没失败过为空
                          */
                         lastFailedLoginAt?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 还没用过的恢复码个数；没生成过或已用完为 0
+                         */
+                        recoveryCodesRemaining: number;
+                        /**
+                         * Format: date-time
+                         * @description 恢复码的生成时间；没生成过为空
+                         */
+                        recoveryCodesGeneratedAt?: string | null;
                     };
                 };
             };
@@ -42961,6 +48090,16 @@ export interface operations {
                          * @description 最近一次登录失败的时间；没失败过为空
                          */
                         lastFailedLoginAt?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 还没用过的恢复码个数；没生成过或已用完为 0
+                         */
+                        recoveryCodesRemaining: number;
+                        /**
+                         * Format: date-time
+                         * @description 恢复码的生成时间；没生成过为空
+                         */
+                        recoveryCodesGeneratedAt?: string | null;
                     };
                 };
             };
@@ -42999,6 +48138,8 @@ export interface operations {
                     order?: number;
                     /** @description 数据范围；不写即平台角色全部、租户角色只看自己。平台角色只能全部 */
                     dataScope?: components["schemas"]["DataScope"] | null;
+                    /** @description 是否要求成员开启双因素：成员还没开时，在这一侧登录后先开好才能继续 */
+                    requireTwoFactor?: boolean;
                 };
             };
         };
@@ -43039,6 +48180,8 @@ export interface operations {
                          * @description 创建时间（UTC）
                          */
                         createdAt: string;
+                        /** @description 是否要求成员开启双因素 */
+                        requireTwoFactor: boolean;
                     };
                 };
             };
@@ -43120,6 +48263,8 @@ export interface operations {
                         customDepartments: components["schemas"]["DataScopeDepartmentRequest"][];
                         /** @description 授予规则：Deny 的权限码，以及带有效期或原因的授予（普通授予不在这里） */
                         rules: components["schemas"]["PermissionRuleResponse"][];
+                        /** @description 业务维度上允许的键（没出现的维度不受限） */
+                        dimensions: components["schemas"]["DataScopeDimensionValuesRequest"][];
                     };
                 };
             };
@@ -43168,6 +48313,10 @@ export interface operations {
                     dataScope?: components["schemas"]["DataScope"] | null;
                     /** @description 自定义数据范围的部门；DataScope 为 Custom 时至少一个，整体替换；不写即保持 */
                     customDepartments?: components["schemas"]["DataScopeDepartmentRequest"][] | null;
+                    /** @description 是否要求成员开启双因素；不写即保持 */
+                    requireTwoFactor?: boolean | null;
+                    /** @description 业务维度上允许的键，整体替换（没给的维度不受限）；不写即保持 */
+                    dimensions?: components["schemas"]["DataScopeDimensionValuesRequest"][] | null;
                 };
             };
         };
@@ -43208,6 +48357,8 @@ export interface operations {
                          * @description 创建时间（UTC）
                          */
                         createdAt: string;
+                        /** @description 是否要求成员开启双因素 */
+                        requireTwoFactor: boolean;
                     };
                 };
             };
@@ -45078,6 +50229,264 @@ export interface operations {
             };
         };
     };
+    "step-up-rules.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description step-up-rules.create 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 操作 ID（见 step-up-rules.operations），一个操作只有一条 */
+                    operationId: string;
+                    /**
+                     * Format: int32
+                     * @description 有效期（秒，30 到 86400）：最近一次认证距今超过它即要求再验证；代码声明了有效期的须比它短
+                     */
+                    maxAge: number;
+                    /** @description 备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 一条二次验证规则 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 规则 ID
+                         */
+                        id: string;
+                        /** @description 操作 ID */
+                        operationId: string;
+                        /** @description 操作的显示名；操作已不在登记表里或没有文案时为空 */
+                        operationTitle?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 配置的有效期（秒）
+                         */
+                        maxAge: number;
+                        /**
+                         * Format: int32
+                         * @description 代码声明的有效期（秒）；没有声明为空
+                         */
+                        declaredMaxAge?: number | null;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间（UTC）
+                         */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "step-up-rules.delete": {
+        parameters: {
+            query: {
+                /** @description 规则 ID，1 到 100 个 */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "step-up-rules.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 规则 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description step-up-rules.update 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 规则 ID
+                     */
+                    id: string;
+                    /**
+                     * Format: int32
+                     * @description 有效期（秒，30 到 86400）
+                     */
+                    maxAge: number;
+                    /** @description 备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 一条二次验证规则 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 规则 ID
+                         */
+                        id: string;
+                        /** @description 操作 ID */
+                        operationId: string;
+                        /** @description 操作的显示名；操作已不在登记表里或没有文案时为空 */
+                        operationTitle?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 配置的有效期（秒）
+                         */
+                        maxAge: number;
+                        /**
+                         * Format: int32
+                         * @description 代码声明的有效期（秒）；没有声明为空
+                         */
+                        declaredMaxAge?: number | null;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间（UTC）
+                         */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "step-up-rules.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    page?: components["schemas"]["PageInfo"];
+                    filters?: components["schemas"]["PageFilter"][];
+                    keyword?: string | null;
+                    sorts?: components["schemas"]["PageSort"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["StepUpRuleResponse"][];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "step-up-rules.operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description step-up-rules.operations 的响应 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 操作 */
+                        items: components["schemas"]["StepUpOperationResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "storage-configs.create": {
         parameters: {
             query?: never;
@@ -46268,6 +51677,263 @@ export interface operations {
                         /** Format: int64 */
                         total: number;
                         page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "telegram-chat-bindings.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description telegram-chat-bindings.create 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 机器人 ID
+                     */
+                    botId: string;
+                    /** @description 主体类型 */
+                    ownerKind: string;
+                    /** @description 主体键 */
+                    ownerKey: string;
+                    /**
+                     * Format: int32
+                     * @description 绑定码的有效分钟数（1 到 10080，缺省 60）
+                     */
+                    validMinutes?: number;
+                    /** @description 备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 生成的绑定码 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 绑定 ID
+                         */
+                        id: string;
+                        /** @description 绑定码（形如 ABCD-EFGH-JKLM） */
+                        code: string;
+                        /** @description 在群里发送的命令（知道机器人用户名时点名，如 /bind@ops_bot ABCD-EFGH-JKLM） */
+                        command: string;
+                        /**
+                         * Format: date-time
+                         * @description 到期时间
+                         */
+                        expiresAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "telegram-chat-bindings.delete": {
+        parameters: {
+            query: {
+                /** @description ID，1 到 100 个 */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "telegram-chat-bindings.confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 批量操作的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description ID，1 到 100 个 */
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "telegram-chat-bindings.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    page?: components["schemas"]["PageInfo"];
+                    filters?: components["schemas"]["PageFilter"][];
+                    keyword?: string | null;
+                    sorts?: components["schemas"]["PageSort"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["TelegramChatBindingResponse"][];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "telegram-chat-bindings.options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 生成绑定码时的选项 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 登记了的主体类型（按类型排序） */
+                        ownerKinds: components["schemas"]["TelegramBindingOwnerKindResponse"][];
+                        /** @description 机器人（按排序与名称） */
+                        bots: components["schemas"]["TelegramBindingBotResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "telegram-chat-bindings.owners": {
+        parameters: {
+            query: {
+                /** @description 主体类型 */
+                ownerKind: string;
+                /** @description 关键字 */
+                keyword?: string | null;
+                /** @description 要回显的键；给了即只按它查 */
+                keys?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 主体的候选 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 候选 */
+                        items: components["schemas"]["TelegramBindingOwnerResponse"][];
                     };
                 };
             };
@@ -47553,6 +53219,8 @@ export interface operations {
                         dataScope?: components["schemas"]["DataScope"] | null;
                         /** @description 自定义范围的部门 */
                         departments: components["schemas"]["DataScopeDepartmentRequest"][];
+                        /** @description 业务维度上允许的键（没出现的维度不受限） */
+                        dimensions: components["schemas"]["DataScopeDimensionValuesRequest"][];
                     };
                 };
             };
@@ -47587,6 +53255,8 @@ export interface operations {
                     dataScope?: components["schemas"]["DataScope"] | null;
                     /** @description 自定义范围的部门（只有 Custom 时给，至少一个） */
                     departments?: components["schemas"]["DataScopeDepartmentRequest"][] | null;
+                    /** @description 业务维度上允许的键，整体替换（没给的维度不受限）；只有设了覆盖时才能给 */
+                    dimensions?: components["schemas"]["DataScopeDimensionValuesRequest"][] | null;
                 };
             };
         };
@@ -47607,6 +53277,8 @@ export interface operations {
                         dataScope?: components["schemas"]["DataScope"] | null;
                         /** @description 自定义范围的部门 */
                         departments: components["schemas"]["DataScopeDepartmentRequest"][];
+                        /** @description 业务维度上允许的键（没出现的维度不受限） */
+                        dimensions: components["schemas"]["DataScopeDimensionValuesRequest"][];
                     };
                 };
             };
@@ -49080,6 +54752,703 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["SchemaVersionResponse"][];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "webhook-deliveries.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 投递 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Webhook 投递详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 投递 ID
+                         */
+                        id: string;
+                        /**
+                         * Format: uuid
+                         * @description 订阅 ID
+                         */
+                        subscriptionId: string;
+                        /** @description 订阅名称 */
+                        subscriptionName?: string | null;
+                        /** @description 事件 ID */
+                        eventId: string;
+                        /** @description 事件类型 */
+                        eventType: string;
+                        /** @description 目标地址 */
+                        targetUrl: string;
+                        /** @description 业务键 */
+                        businessKey?: string | null;
+                        /** @description 状态 */
+                        status: components["schemas"]["WebhookDeliveryStatus"];
+                        /**
+                         * Format: int32
+                         * @description 已尝试次数
+                         */
+                        attempts: number;
+                        /**
+                         * Format: date-time
+                         * @description 下一次尝试的时间
+                         */
+                        nextAt?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 最近一次尝试的时间
+                         */
+                        lastAttemptAt?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 最近一次响应的状态码
+                         */
+                        responseStatus?: number | null;
+                        /**
+                         * Format: int32
+                         * @description 最近一次尝试的耗时（毫秒）
+                         */
+                        elapsedMs?: number | null;
+                        /** @description 最近一次失败的原因 */
+                        failure?: components["schemas"]["WebhookDeliveryFailure"] | null;
+                        /** @description 最近一次失败的说明 */
+                        errorMessage?: string | null;
+                        /**
+                         * Format: uuid
+                         * @description 重推自哪条投递
+                         */
+                        redeliveryOf?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 入队时间
+                         */
+                        createdAt: string;
+                        /** @description 请求体（事件信封 JSON） */
+                        payload: string;
+                        /** @description 最近一次响应体（截断） */
+                        responseBody?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "webhook-deliveries.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    page?: components["schemas"]["PageInfo"];
+                    filters?: components["schemas"]["PageFilter"][];
+                    keyword?: string | null;
+                    sorts?: components["schemas"]["PageSort"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["WebhookDeliveryResponse"][];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "webhook-deliveries.redeliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 批量重推的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 投递 ID，1 到 100 个 */
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "webhook-subscriptions.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description webhook-subscriptions.create 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 名称 */
+                    name: string;
+                    /** @description 推送地址（http / https，不带用户信息与片段） */
+                    url: string;
+                    /** @description 订阅的事件类型（公开事件的主题，至少一个） */
+                    eventTypes: string[];
+                    /** @description 成功判定的约定文本；为空即响应 2xx 算成功，不为空时还要响应体包含它 */
+                    successText?: string | null;
+                    /**
+                     * Format: int32
+                     * @description 自动停用的连续失败阈值（1 到 1000）
+                     */
+                    failureThreshold: number;
+                    /** @description 建好即启用 */
+                    isEnabled: boolean;
+                    /**
+                     * Format: uuid
+                     * @description 所属账号（本侧在用的账号）；为空即调用人
+                     */
+                    userId?: string | null;
+                    /** @description 备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 新建或重置密钥后的订阅：签名密钥只在这一次返回 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 订阅 ID
+                         */
+                        id: string;
+                        /** @description 签名密钥明文 */
+                        secret: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "webhook-subscriptions.delete": {
+        parameters: {
+            query: {
+                /** @description 订阅 ID，1 到 100 个 */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "webhook-subscriptions.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 订阅 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 一个 Webhook 订阅（密钥不回显） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 订阅 ID
+                         */
+                        id: string;
+                        /** @description 名称 */
+                        name: string;
+                        /** @description 推送地址 */
+                        url: string;
+                        /** @description 订阅的事件类型（公开事件的主题） */
+                        eventTypes: string[];
+                        /** @description 状态 */
+                        status: components["schemas"]["WebhookSubscriptionStatus"];
+                        /** @description 成功判定的约定文本；为空即响应 2xx 算成功 */
+                        successText?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 自动停用的连续失败阈值
+                         */
+                        failureThreshold: number;
+                        /**
+                         * Format: int32
+                         * @description 当前的连续失败次数
+                         */
+                        consecutiveFailures: number;
+                        /**
+                         * Format: uuid
+                         * @description 所属账号
+                         */
+                        userId: string;
+                        /** @description 所属账号的登录名 */
+                        userName?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 自动停用的时间
+                         */
+                        autoDisabledAt?: string | null;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "webhook-subscriptions.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 订阅 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description webhook-subscriptions.update 的请求（整体覆盖内容，状态与密钥不变） */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 订阅 ID
+                     */
+                    id: string;
+                    /** @description 名称 */
+                    name: string;
+                    /** @description 推送地址 */
+                    url: string;
+                    /** @description 订阅的事件类型 */
+                    eventTypes: string[];
+                    /** @description 成功判定的约定文本 */
+                    successText?: string | null;
+                    /**
+                     * Format: int32
+                     * @description 自动停用的连续失败阈值（1 到 1000）
+                     */
+                    failureThreshold: number;
+                    /**
+                     * Format: uuid
+                     * @description 所属账号（本侧在用的账号）；为空即不变
+                     */
+                    userId?: string | null;
+                    /** @description 备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 一个 Webhook 订阅（密钥不回显） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 订阅 ID
+                         */
+                        id: string;
+                        /** @description 名称 */
+                        name: string;
+                        /** @description 推送地址 */
+                        url: string;
+                        /** @description 订阅的事件类型（公开事件的主题） */
+                        eventTypes: string[];
+                        /** @description 状态 */
+                        status: components["schemas"]["WebhookSubscriptionStatus"];
+                        /** @description 成功判定的约定文本；为空即响应 2xx 算成功 */
+                        successText?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 自动停用的连续失败阈值
+                         */
+                        failureThreshold: number;
+                        /**
+                         * Format: int32
+                         * @description 当前的连续失败次数
+                         */
+                        consecutiveFailures: number;
+                        /**
+                         * Format: uuid
+                         * @description 所属账号
+                         */
+                        userId: string;
+                        /** @description 所属账号的登录名 */
+                        userName?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 自动停用的时间
+                         */
+                        autoDisabledAt?: string | null;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "webhook-subscriptions.reset-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 订阅 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 按 ID 取或重置一个订阅的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 订阅 ID
+                     */
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 新建或重置密钥后的订阅：签名密钥只在这一次返回 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 订阅 ID
+                         */
+                        id: string;
+                        /** @description 签名密钥明文 */
+                        secret: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "webhook-subscriptions.set-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 订阅 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 启用或停用一个订阅的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 订阅 ID
+                     */
+                    id: string;
+                    /** @description 启用；启用会把连续失败清零 */
+                    isEnabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description 一个 Webhook 订阅（密钥不回显） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 订阅 ID
+                         */
+                        id: string;
+                        /** @description 名称 */
+                        name: string;
+                        /** @description 推送地址 */
+                        url: string;
+                        /** @description 订阅的事件类型（公开事件的主题） */
+                        eventTypes: string[];
+                        /** @description 状态 */
+                        status: components["schemas"]["WebhookSubscriptionStatus"];
+                        /** @description 成功判定的约定文本；为空即响应 2xx 算成功 */
+                        successText?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 自动停用的连续失败阈值
+                         */
+                        failureThreshold: number;
+                        /**
+                         * Format: int32
+                         * @description 当前的连续失败次数
+                         */
+                        consecutiveFailures: number;
+                        /**
+                         * Format: uuid
+                         * @description 所属账号
+                         */
+                        userId: string;
+                        /** @description 所属账号的登录名 */
+                        userName?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 自动停用的时间
+                         */
+                        autoDisabledAt?: string | null;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "webhook-subscriptions.event-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 可订阅的事件（按主题） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 事件 */
+                        items: components["schemas"]["WebhookEventTypeResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "webhook-subscriptions.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    page?: components["schemas"]["PageInfo"];
+                    filters?: components["schemas"]["PageFilter"][];
+                    keyword?: string | null;
+                    sorts?: components["schemas"]["PageSort"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["WebhookSubscriptionResponse"][];
                         /** Format: int64 */
                         total: number;
                         page: components["schemas"]["PageInfo"];

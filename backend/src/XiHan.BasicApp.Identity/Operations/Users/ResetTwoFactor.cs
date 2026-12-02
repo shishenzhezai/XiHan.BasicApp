@@ -3,6 +3,7 @@
 
 using XiHan.BasicApp.Contracts.Auditing;
 using XiHan.BasicApp.Contracts.Batch;
+using XiHan.BasicApp.Contracts.Security;
 using XiHan.BasicApp.Identity.Domain.Entities;
 using XiHan.BasicApp.Identity.Domain.Services;
 using XiHan.Framework.Kernel.Operations;
@@ -15,13 +16,13 @@ namespace XiHan.BasicApp.Identity.Operations.Users;
 /// 批量重置用户的双因素
 /// </summary>
 /// <remarks>
-/// <c>POST /api/users:reset-two-factor</c>。清掉全部方式与认证器密钥，用户下次只凭密码登录、再自行重新绑定；
+/// <c>POST /api/users:reset-two-factor</c>。清掉全部方式、认证器密钥与恢复码，用户下次只凭密码登录、再自行重新绑定（被要求开启双因素的，登录后先开好）；
 /// 给丢了认证器的用户用。安全戳随之换新、这些用户的会话全部吊销。不能对自己操作（本人走个人中心）。每个被重置的账号记一条 <see cref="LoginEvent.TwoFactorReset"/> 登录日志
 /// </remarks>
 /// <param name="users">用户仓储</param>
 /// <param name="securities">账号安全仓储</param>
 /// <param name="accounts">账号域服务</param>
-[Operation(Id, Expose = Expose.Http, Permission = IdentityPermissions.UsersResetTwoFactor)]
+[Operation(Id, Expose = Expose.Http, Permission = IdentityPermissions.UsersResetTwoFactor, StepUpMaxAge = StepUpMaxAges.Sensitive)]
 public sealed class ResetTwoFactor(IRepository<SysUser, Guid> users, IRepository<SysUserSecurity, Guid> securities, UserAccountService accounts) : IOperation<UserIdsRequest, BatchResult>
 {
     /// <summary>
@@ -50,6 +51,7 @@ public sealed class ResetTwoFactor(IRepository<SysUser, Guid> users, IRepository
             security.TwoFactorMethods = TwoFactorMethods.None;
             security.TwoFactorSecret = null;
             security.TwoFactorLastStep = null;
+            RecoveryCodes.Clear(security);
             security.SecurityStamp = UserAccountService.NewStamp();
             var updated = await securities.UpdateAsync(security, context.CancellationToken).ConfigureAwait(false);
             if (updated.IsFailure)

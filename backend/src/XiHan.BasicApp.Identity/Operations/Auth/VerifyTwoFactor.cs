@@ -7,6 +7,7 @@ using XiHan.BasicApp.Identity.Domain.Entities;
 using XiHan.BasicApp.Identity.Domain.Services;
 using XiHan.BasicApp.Identity.Infrastructure;
 using XiHan.BasicApp.Runtime.Security;
+using XiHan.Framework.Caching.Abstractions.Locking;
 using XiHan.Framework.Kernel.Operations;
 using XiHan.Framework.MultiTenancy.Abstractions.Tenants;
 using XiHan.Framework.Persistence.Abstractions.Repositories;
@@ -22,6 +23,7 @@ namespace XiHan.BasicApp.Identity.Operations.Auth;
 /// 票据不存在、过期或已作废一律 <see cref="IdentityErrors.TwoFactorTicketInvalid"/>（须重新登录）；
 /// 码错计入票据的输错次数（用完即作废）、账号的失败计数（可触发锁定）与登录节流。认证器的码按时间步防重放；
 /// 邮箱与短信的码先调 <c>auth.send-two-factor-code</c> 发出，一次有效，发码之后联系方式变了即作废。方式须是票据能用的
+/// 恢复码对上即用掉（随登录一起提交），登录日志的说明记为 <c>RecoveryCode</c>；输错与别的方式一样计数
 /// 账号状态、锁定期与租户在第二步重新核对：签发票据之后被锁定或停用的账号同样进不来
 /// </remarks>
 /// <param name="users">用户仓储</param>
@@ -36,6 +38,7 @@ namespace XiHan.BasicApp.Identity.Operations.Auth;
 /// <param name="clock">时间源</param>
 /// <param name="tenants">框架租户目录</param>
 /// <param name="guards">登录守卫（认证失败计数；签发前的判定在 <see cref="LoginSessions"/>）</param>
+/// <param name="locks">分布式锁（同一账号的核对排队，<see cref="SignInLocks"/>）</param>
 [Operation(Id, Expose = Expose.Http)]
 public sealed class VerifyTwoFactor(
     IRepository<SysUser, Guid> users,
@@ -49,7 +52,8 @@ public sealed class VerifyTwoFactor(
     IdentityOptions options,
     TimeProvider clock,
     ITenantStore tenants,
-    IEnumerable<ILoginGuard> guards) : IOperation<VerifyTwoFactorRequest, TokenResponse>
+    IEnumerable<ILoginGuard> guards,
+    IDistributedLock locks) : IOperation<VerifyTwoFactorRequest, TokenResponse>
 {
     /// <summary>
     /// 操作 ID
@@ -79,6 +83,19 @@ public sealed class VerifyTwoFactor(
         log.AccountTenantId = user.HomeTenantId;
         log.UserId = user.Id;
         log.UserName = user.UserName;
+        // 与密码登录同一把锁：票据、码与账号的错误次数都在锁里读写；票据在锁里重读，次数以拿到锁之后的为准
+        var signIn = await SignInLocks.AcquireAsync(locks, user.Id, context.CancellationToken).ConfigureAwait(false);
+        if (!signIn.TryGetValue(out var lease))
+        {
+            return signIn.Error!;
+        }
+
+        await using var held = lease;
+        if (!(await tickets.FindAsync(request.Ticket, context.CancellationToken).ConfigureAwait(false)).TryGetValue(out ticket))
+        {
+            return Error.Denied(IdentityErrors.TwoFactorTicketInvalid, IdentityMessages.TwoFactorTicketInvalid);
+        }
+
         var account = Login.ThrottleKeyOf(user.HomeTenantId, user.UserName);
         var address = SessionClient.AddressOf(context);
         var allowed = await throttle.CheckAsync(account, address, context.CancellationToken).ConfigureAwait(false);
@@ -126,7 +143,15 @@ public sealed class VerifyTwoFactor(
 
         long? step = null;
         bool passed;
-        if (TwoFactorSettings.ChannelOf(request.Method) is { } channel)
+        if (request.Method == TwoFactorMethod.RecoveryCode)
+        {
+            passed = RecoveryCodes.TryConsume(security, request.Code);
+            if (passed)
+            {
+                log.Detail = nameof(TwoFactorMethod.RecoveryCode);
+            }
+        }
+        else if (TwoFactorSettings.ChannelOf(request.Method) is { } channel)
         {
             passed = await TwoFactorCodes.ConsumeAsync(codes, user, channel, request.Code, context.CancellationToken).ConfigureAwait(false);
         }

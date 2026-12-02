@@ -88,8 +88,8 @@ const styleOptions = computed<Array<{ label: string, key: keyof TableStyle }>>((
     key: 'bordered',
   },
   {
-    label: t('component.schema_table_settings.ruled'),
-    key: 'ruled',
+    label: t('component.schema_table_settings.split'),
+    key: 'split',
   },
 ])
 
@@ -215,6 +215,7 @@ function onSort(details: { from: number, to: number }) {
         variant="ghost"
         size="sm"
         icon-only
+        data-guide="schema.table-settings"
         :aria-label="t('component.schema_table_settings.title')"
       >
         <Icon icon="lucide:settings-2" />
@@ -249,7 +250,7 @@ function onSort(details: { from: number, to: number }) {
             <XhToggleGroupRoot
               size="sm"
               :value="density"
-              disallow-empty
+              :allow-empty="false"
               :aria-label="t('component.schema_table_settings.density_label')"
               @update:value="onDensityChange"
             >
@@ -281,7 +282,7 @@ function onSort(details: { from: number, to: number }) {
             <XhToggleGroupRoot
               size="sm"
               :value="align"
-              disallow-empty
+              :allow-empty="false"
               :aria-label="t('component.schema_table_settings.align_label')"
               @update:value="onAlignChange"
             >

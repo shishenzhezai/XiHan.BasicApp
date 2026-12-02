@@ -170,7 +170,7 @@ function handleItemClick(item: NotificationItem) {
         <XhTooltipTrigger as-child>
           <!-- 气泡只是描述，图标钮的名字自己给；未读数随名字一起念 -->
           <XhPopoverTrigger as-child>
-            <AppIconButton class="mr-1" :aria-label="bellLabel">
+            <AppIconButton class="mr-1" data-guide="shell.notifications" :aria-label="bellLabel">
               <!-- 数字、99+、「零则收起」与贴角定位都归组件库算 -->
               <XhBadge
                 size="sm"
@@ -537,7 +537,7 @@ function handleItemClick(item: NotificationItem) {
   align-items: center;
   justify-content: center;
   padding: var(--xh-space-2);
-  background: color-mix(in srgb, var(--xh-bg-muted) 25%, transparent);
+  background: color-mix(in srgb, var(--xh-bg-subtle) 25%, transparent);
   border-top: 1px solid var(--xh-border-default);
 }
 </style>

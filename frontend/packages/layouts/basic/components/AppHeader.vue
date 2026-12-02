@@ -223,6 +223,20 @@ const breadcrumbs = computed(() => {
 
 const shortcutLabelStyle = 'display:inline-flex;align-items:center;gap:var(--xh-space-1_5)'
 
+/** 菜单行尾的快捷键：小号等宽字、细描边的扁键帽，键与键之间隔一个字宽 */
+const shortcutKbdStyle = {
+  '--xh-kbd-h': 'var(--xh-space-5)',
+  '--xh-kbd-min-w': 'auto',
+  '--xh-kbd-px': 'var(--xh-space-1_5)',
+  '--xh-kbd-gap': '1ch',
+  '--xh-kbd-radius': 'var(--xh-shape-inset)',
+  '--xh-kbd-border': 'hsl(var(--border))',
+  '--xh-kbd-bg': 'hsl(var(--muted))',
+  '--xh-kbd-fg': 'hsl(var(--muted-foreground))',
+  '--xh-kbd-font': 'var(--xh-font-family-mono)',
+  '--xh-kbd-font-size': 'var(--xh-text-caption-size)',
+}
+
 /**
  * 当前上下文的显示名：平台侧是平台管理，租户侧是租户名；应用没注册控制中心（没有租户切换概念）时不展示
  * 平台侧用短文案：控制中心切换页标题的全称在长文本语言下放不进顶栏钮的最大宽
@@ -287,6 +301,7 @@ const userOptions = computed<AppDropdownOption[]>(() => [
                 ? [
                     h(XhKbd, {
                       keys: [...GLOBAL_HOTKEYS.lock],
+                      style: shortcutKbdStyle,
                     }),
                   ]
                 : []),
@@ -305,6 +320,7 @@ const userOptions = computed<AppDropdownOption[]>(() => [
           ? [
               h(XhKbd, {
                 keys: [...GLOBAL_HOTKEYS.logout],
+                style: shortcutKbdStyle,
               }),
             ]
           : []),
@@ -532,6 +548,7 @@ watch(() => route.fullPath, () => {
   <template v-if="appStore.breadcrumbNavButtons && !isMobile">
     <AppIconButton
       class="my-0 rounded-md"
+      data-guide="shell.history"
       :tooltip="t('header.toolbar.nav_back')"
       :disabled="!canGoBack"
       @click="router.back()"
@@ -552,6 +569,7 @@ watch(() => route.fullPath, () => {
   <AppIconButton
     v-if="appStore.widgetRefresh"
     class="my-0 mr-1 rounded-md"
+    data-guide="shell.refresh"
     :tooltip="t('header.toolbar.refresh_page')"
     @click="handleReloadPage"
   >
@@ -560,7 +578,7 @@ watch(() => route.fullPath, () => {
 
   <!-- Breadcrumb：允许被压缩（min-w-0），但顶栏挤压时排在最后让：命令面板收成图标、「自动」的工具让到悬浮组之后，
        才由 HeaderNav 单行截断，不折成两行 -->
-  <div v-if="showBreadcrumb" ref="breadcrumbRef" class="hidden min-w-0 lg:block">
+  <div v-if="showBreadcrumb" ref="breadcrumbRef" class="hidden min-w-0 lg:block" data-guide="shell.breadcrumb">
     <HeaderNav
       :app-store="appStore"
       :breadcrumbs="breadcrumbs"
@@ -571,7 +589,7 @@ watch(() => route.fullPath, () => {
   <!-- Menu area：弹性区，放得下时多出来的宽度都在它身上，顶栏挤压按它量空档 -->
   <div ref="menuAreaRef" class="flex flex-1 items-center min-w-0">
     <!-- 菜单铺满整条空档：排得下时按对齐方式摆，排不下时在里面横向滚动 -->
-    <div v-if="showTopMenu" class="hidden min-w-0 flex-1 items-center xihan-top-menu lg:flex">
+    <div v-if="showTopMenu" class="hidden min-w-0 flex-1 items-center xihan-top-menu lg:flex" data-guide="shell.top-menu">
       <HeaderTopMenu
         :options="topMenuOptions"
         :active-key="topMenuActive"
