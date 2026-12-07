@@ -5,6 +5,26 @@
 ## 未发布
 
 ::: warning 升级须知
+- 后端依赖升到 XiHan.Framework 5.1.0。
+- **接入了 Nacos 的要留意**：启动时 Nacos 接受连接却一直不回应，原先 10 秒后宿主只用本地配置启动，现在启动失败。配了多个地址、要靠后面的地址兜底的，按[生产集群](./deployment/nacos#生产集群)调小 `XiHan:Configuration:Nacos:RequestTimeoutSeconds`。
+:::
+
+### 新增
+
+- **新增** 支持 Nacos 3.x：第一次连某个地址时自动探测接口版本，2.x 走 v1、3.x 走 v3，不用配置；新增选项 `XiHan:Configuration:Nacos:ApiVersion`（`Auto` / `V1` / `V3`），地址经网关只放行部分路径时写死。3.x 上的改动最晚约 30 秒到（见[配置中心 Nacos](./deployment/nacos)）
+
+### 修复
+
+- **修复** 别的请求正在写按月分表的日志时，同一时刻新增、修改与删除的数据偶尔没记上创建人、修改人或删除人；聊天里刚上传的附件因此偶尔发不出去，提示不是自己上传的文件
+- **修复** 操作的事务提交或领域事件派发失败时，调用方仍收到 200 / 201；现在收到对应错误码的错误应答
+- **修复** 启动时 Nacos 接受连接却一直不回应，宿主不报错、只用本地配置启动；现在 10 秒后启动失败，标准错误里有 `CONFIGURATION_UNAVAILABLE_001`（`load timeout`）
+
+## v6.0.0-rc.2 (2026-12-04)
+
+::: warning 候选版须知
+- 这是第二个候选版，正式版前以修复缺陷为主；从 rc.1 之前的版本直升的，也要看 v6.0.0-rc.1 的候选版须知。
+- 后端依赖 XiHan.Framework 5.0.0，前端依赖 XiHan.UI 6.1.0。
+- 结构版本仍是 `6.0.1`，没有新的升级脚本。
 - **用 `docker-compose.yml` 部署的要跟着改**：编排里的 PostgreSQL 换成 `postgres:19-alpine`，数据卷改挂在 `/var/lib/postgresql`（18 起的官方镜像把数据放在其下按大版本分的目录）。原先用 `postgres:17-alpine`、卷挂在 `/var/lib/postgresql/data` 的环境不能直接换镜像，新镜像会拒绝启动：先用原来的编排 `docker compose exec db pg_dumpall -U <用户> > backup.sql` 导出，`docker compose down` 后删掉 `db-data` 卷，换成新的编排只起 `db`，再 `docker compose exec -T db psql -U <用户> -d postgres < backup.sql` 导入（已存在的角色与库报错可以忽略），最后 `docker compose up -d --build`。
 :::
 
@@ -15,6 +35,11 @@
 ### 调整
 
 - **调整** `docker-compose.yml` 的 PostgreSQL 升到 `postgres:19-alpine`，数据卷改挂在 `/var/lib/postgresql`（见[Docker Compose 一体部署](./deployment/docker-compose)）
+
+### 优化
+
+- **优化** 顶栏横向菜单（顶部导航与混合布局）的目录改为逐层侧向弹出：子级贴着上一级那一行的行尾弹出一块浮面，悬停即开、离开即收，行尾放不下时翻到另一侧，菜单再深面板也不会越铺越长；指针从入口划向面板时穿过中间的空隙不再当场收起；键盘 Tab 从展开的入口进面板、走完再到下一个入口；面板里的页面也能中键或 Ctrl+点击在新标签页打开
+- **优化** 角色、用户、套餐与委托的权限穿梭框点段标题即勾选或取消本侧这一段里可见的条目；键盘上用 `Ctrl+Shift+A`（macOS 为 `Cmd+Shift+A`）切换焦点条目所在的段
 
 ## v6.0.0-rc.1 (2026-12-01)
 
