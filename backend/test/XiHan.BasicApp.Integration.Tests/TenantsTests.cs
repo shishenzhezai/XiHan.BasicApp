@@ -90,7 +90,7 @@ public sealed class TenantsTests : IDisposable
         Assert.Equal(
             "workbench.dashboard, "
             + "custom.ai-center[ai.knowledge-documents], "
-            + "custom.workflow-center[workflow.approvals, workflow.definitions, workflow.instances], "
+            + "custom.workflow-center[workflow.launch, workflow.approvals, workflow.definitions, workflow.instances, forms.templates, workflow.statistics], "
             + "custom.integration-center[notification.email-configs, notification.sms-configs, custom.push-service[notification.bot-configs, notification.telegram-chat-bindings], custom.open-api[auditing.open-api-logs, identity.api-credentials, openplatform.webhook-subscriptions, openplatform.webhook-deliveries]], "
             + "custom.message-center[notification.inbox, notification.notifications, notification.templates, notification.messages, chat.conversations, chat.audit], "
             + "custom.tenant-management[tenancy.subscription], "
@@ -100,7 +100,8 @@ public sealed class TenantsTests : IDisposable
             + "custom.system-monitor[identity.online-users], "
             + "custom.system-logs[auditing.login-logs, auditing.access-logs, auditing.operation-logs, auditing.exception-logs, auditing.diff-logs, auditing.permission-change-logs, auditing.condition-hits, auditing.outbound-call-logs, auditing.traces], "
             + "custom.file-services[files.library, files.storage-configs, files.export-center], "
-            + "custom.print-services[printing.print-templates]], "
+            + "custom.print-services[printing.print-templates], "
+            + "custom.report-development[reporting.reports, reporting.report-center, reporting.screens]], "
             + "custom.about[about.project, custom.about-docs, custom.about-github, custom.about-gitee]",
             MenuTrees.Outline(permissionsBody.GetProperty("menus")));
 

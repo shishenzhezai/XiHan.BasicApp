@@ -75,33 +75,102 @@ export default {
   },
   component: {
     about: {
-      description: 'Un núcleo de administración multiinquilino para empresas construido sobre XiHan.Framework y XiHan.UI',
-      tag_multi_tenant: 'Multiinquilino',
-      tag_contract_driven: 'Guiado por contrato',
-      tag_capability_packages: 'Paquetes de capacidades',
-      sub_build_time: 'Build Time',
-      sub_docs: 'Documentation',
-      sub_source_repo: 'Source Repository',
-      core_capabilities: 'Capacidades principales',
-      cap_identity_title: 'Identidad y autorización',
-      cap_identity_desc: 'Usuarios, inquilinos, organizaciones y concesiones RBAC / ABAC funcionan en dos contextos, el lado de la plataforma y el lado del inquilino; los códigos de permiso se declaran por paquete, cada botón es una operación, y el backend aplica los límites de edición, los ámbitos de datos y la seguridad de campos.',
-      cap_contract_title: 'Las operaciones son el contrato',
-      cap_contract_desc: 'Cada punto de entrada de negocio es una operación ejecutada en una sola canalización: autenticación, autorización, validación, transacción y auditoría en orden; un único contrato OpenAPI genera el cliente, los tipos y la tabla de permisos de la administración, y los fallos son valores con claves de mensaje.',
-      cap_packages_title: 'Ensamblado con paquetes de capacidades',
-      cap_packages_desc: 'Sobre identidad, inquilinos, organización y acceso se apoyan configuración, archivos, notificaciones, auditoría y mantenimiento; flujos de trabajo, IA, chat, generación de código e impresión se conectan bajo demanda, y las operaciones de directorio de solo lectura también son herramientas MCP / IA.',
-      cap_realtime_title: 'Tiempo real e IA',
-      cap_realtime_desc: 'SignalR envía el progreso de tareas, notificaciones y presencia; asistentes, prompts y bases de conocimiento se apoyan en la misma autorización.',
-      platform_features: 'Características de la plataforma',
-      feature_runtime_label: 'Tiempo de ejecución',
-      feature_runtime_value: '.NET · XiHan.Framework',
-      feature_data_label: 'Capa de datos',
-      feature_data_value: 'SqlSugar · bases de datos de plataforma / inquilino',
-      feature_frontend_label: 'Administración',
-      feature_frontend_value: 'Vue · XiHan.UI',
-      feature_i18n_label: 'Internacionalización',
-      feature_i18n_value: '10 idiomas',
-      feature_architecture_label: 'Arquitectura',
-      feature_architecture_value: 'Paquetes por niveles · ejecución en canalización',
+      repository: 'Repositorio',
+      docs: 'Documentación',
+      stacks: {
+        framework: {
+          category: 'Framework de backend',
+          specs: {
+            architecture: {
+              label: 'Arquitectura',
+              value: 'Micronúcleo · grafo de capacidades',
+            },
+            pipeline: {
+              label: 'Pipeline de ejecución',
+              value: '11 etapas',
+            },
+            protocols: {
+              label: 'Protocolos',
+            },
+            aot: {
+              label: 'Publicación',
+            },
+          },
+        },
+        ui: {
+          category: 'Componentes UI',
+          specs: {
+            adapters: {
+              label: 'Adaptadores de framework',
+            },
+            components: {
+              label: 'Componentes',
+              value: 'Casi 150',
+            },
+            theming: {
+              label: 'Temas',
+              value: '8 ejes visuales · 3 niveles de tokens',
+            },
+            a11y: {
+              label: 'Teclado y lectores de pantalla',
+            },
+          },
+        },
+        designers: {
+          category: 'Diseñadores visuales',
+          name: 'Diseñadores XiHan',
+          products: {
+            flow: 'Diseñador de flujos',
+            form: 'Diseñador de formularios',
+            print: 'Diseñador de impresión',
+            report: 'Diseñador de informes',
+          },
+          specs: {
+            kinds: {
+              label: 'Diseñadores',
+              values: {
+                flow: 'Flujos',
+                form: 'Formularios',
+                print: 'Impresión',
+                report: 'Informes',
+              },
+            },
+            fields: {
+              label: 'Campos de formulario',
+            },
+            print: {
+              label: 'Maquetación de impresión',
+              value: 'Al milímetro',
+            },
+            charts: {
+              label: 'Gráficos de informes',
+              value: '7 familias',
+            },
+          },
+        },
+        app: {
+          category: 'Aplicación base',
+          specs: {
+            authorization: {
+              label: 'Autorización',
+            },
+            tenancy: {
+              label: 'Datos de inquilinos',
+              values: {
+                shared: 'BD compartida',
+                dedicated: 'BD propia',
+              },
+            },
+            databases: {
+              label: 'Bases de datos',
+            },
+            locales: {
+              label: 'Idiomas de la interfaz',
+              value: '10',
+            },
+          },
+        },
+      },
       backend_dependencies: 'Dependencias de producción del backend (NuGet)',
       frontend_dependencies: 'Dependencias de producción del frontend (NPM)',
       frontend_dev_dependencies: 'Dependencias de desarrollo del frontend (NPM)',
@@ -509,6 +578,18 @@ export default {
         logout_all_title: 'Cerrar sesión en todos los dispositivos',
         msg_device_logged_out: 'Sesión del dispositivo cerrada',
         msg_others_logged_out: 'Se cerró la sesión en todos los demás dispositivos',
+        btn_untrust: 'Dejar de confiar',
+        confirm_untrust: '¿Dejar de confiar en este dispositivo? Iniciar sesión en él volverá a requerir la verificación en dos pasos.',
+        msg_secured: 'Se cerraron {sessions} sesión(es) y se dejó de confiar en {devices} dispositivo(s). Cambie su contraseña ahora.',
+        msg_untrusted: 'Se dejó de confiar en el dispositivo',
+        not_me_content: 'Se cerrarán todas las sesiones salvo esta y se dejará de confiar en todos los dispositivos. Cambie su contraseña justo después.',
+        not_me_ok: 'Cerrar sesiones y dejar de confiar',
+        not_me_title: '¿No fue usted?',
+        trusted_desc: 'Si marca «Recordar este dispositivo» en la verificación en dos pasos, los inicios de sesión en ese dispositivo la omiten durante {days} días. Cambiar la contraseña o que la cuenta se bloquee o desactive anula toda la confianza.',
+        trusted_empty: 'No hay dispositivos de confianza',
+        trusted_empty_desc: 'Marque «Recordar este dispositivo» en la verificación en dos pasos para añadir uno aquí.',
+        trusted_title: 'Dispositivos de confianza',
+        trusted_until: 'De confianza hasta {time}',
         section_desc: 'Consulte los dispositivos con sesión iniciada en esta cuenta y cierre a distancia la sesión de los que le parezcan sospechosos.',
         section_title: 'Gestión de dispositivos de acceso',
         status_online: 'En línea',
@@ -1198,6 +1279,7 @@ export default {
     system_logs: 'Registros del sistema',
     file_services: 'Servicios de archivos',
     print_services: 'Servicios de impresión',
+    report_development: 'Desarrollo de informes',
     online_dev: 'Desarrollo en línea',
     plugin_apps: 'Aplicaciones de complementos',
     message_center: 'Centro de mensajes',
@@ -1210,12 +1292,6 @@ export default {
   page: {
     about: {
       title: 'Acerca del proyecto',
-      name_author: 'Nombre y autor',
-      version: 'Versión',
-      license: 'Licencia',
-      release_time: 'Fecha de publicación',
-      docs: 'Documentación',
-      repository: 'Repositorio',
       keywords: 'Palabras clave',
       empty_keywords: 'Sin palabras clave',
     },
@@ -1296,6 +1372,7 @@ export default {
       two_factor_recovery_subtitle: 'Sin tu autenticador, introduce un código de recuperación que no hayas usado',
       two_factor_recovery_hint: 'Cada código sirve una vez; da igual mayúsculas y guiones',
       two_factor_method_totp: 'Aplicación Authenticator',
+      two_factor_remember_device: 'Recordar este dispositivo durante {days} días',
       two_factor_resend: 'Reenviar',
       two_factor_select_subtitle: 'Su cuenta tiene activada la verificación en dos pasos. Elija un método para verificar su identidad',
       two_factor_select_title: 'Elija un método de verificación',
@@ -1748,6 +1825,9 @@ export default {
   },
   file_upload: {
     interrupted: 'La subida se interrumpió. Las partes ya enviadas se conservan: vuelva a subir el mismo archivo para continuar desde donde se detuvo.',
+    type_not_allowed: 'No se permite subir archivos {extension}.',
+    extension_missing: '{name} no tiene extensión, por lo que no se reconoce su tipo y no se puede subir.',
+    too_large: 'El archivo supera el límite de {max} y no se puede subir.',
   },
   print_service: {
     template_version_changed: 'La plantilla de impresión se ha actualizado. Cierra el formulario de datos de ejemplo y vuelve a abrirlo.',
@@ -1781,7 +1861,7 @@ export default {
     replay: 'Ver novedades',
     intro: {
       title: 'Te damos la bienvenida a {name}',
-      lead: 'Una nueva generación, rehecha de dentro afuera. Dedica un minuto a ver lo que trae esta versión.',
+      lead: 'Una nueva generación, rehecha de dentro afuera, del framework y la biblioteca de componentes a la aplicación. Dedica unos minutos a ver lo que trae esta versión.',
       start: 'Ver novedades',
       enter: 'Entrar directamente',
     },
@@ -1865,6 +1945,300 @@ export default {
       demo_verify: 'Verifica tu identidad',
       demo_touch: 'Toca el sensor de huellas',
       demo_verified: 'Verificado',
+    },
+    chapters: {
+      framework: {
+        category: 'Framework',
+        title: 'Sobre XiHan.Framework v5',
+        description: 'Un nuevo framework .NET de micronúcleo. El backend se basa en él: el micronúcleo solo contiene el host y los contratos, las capacidades se resuelven con un grafo antes del arranque, cada llamada recorre un pipeline fijo y un contrato de operación sirve a varios protocolos.',
+        pages: {
+          kernel: {
+            title: 'Un núcleo pequeño, capacidades por grafo',
+            description: 'El núcleo solo guarda el host, el grafo de capacidades, el pipeline y los contratos de operación; el resto, según se necesite. Las dependencias se resuelven antes del arranque, faltas y conflictos fallan al momento, y cada llamada pasa por las mismas once etapas.',
+          },
+          contract: {
+            title: 'Un contrato, en todas partes',
+            description: 'Declarada una vez, una operación está disponible por HTTP, gRPC, MCP y CLI, y sirve de herramienta a los modelos de lenguaje. Los fallos se convierten en códigos de error y claves de mensaje en el idioma de quien llama.',
+          },
+          lean: {
+            title: 'Ligero al empezar, ampliable siempre',
+            description: 'Sin reflexión en el núcleo, las aplicaciones se publican con Native AOT. Cada capacidad trae una implementación sin dependencias que funciona en local; en producción solo se cambia el proveedor. Los complementos se aíslan en tres niveles y nunca tumban el host.',
+          },
+          data: {
+            title: 'Inquilinos, seguridad y distribución de serie',
+            description: 'El inquilino se resuelve en el pipeline y los datos se aíslan solos, o cada inquilino tiene su base de datos. Claves de API, JWT y OpenID Connect funcionan desde el inicio, y la caché de dos niveles con bloqueos con concesión estabiliza los despliegues con varias instancias.',
+          },
+          async: {
+            title: 'Flujos, mensajes y tareas, todo en uno',
+            description: 'Un motor de flujos de aprobación, mensajería fiable con outbox y tareas programadas en clúster vienen integrados: datos de negocio y mensajes se confirman juntos y una tarea se ejecuta una sola vez entre instancias.',
+          },
+        },
+        items: {
+          microkernel: {
+            title: 'Arquitectura de micronúcleo',
+          },
+          capability_graph: {
+            title: 'Grafo de capacidades',
+          },
+          pipeline: {
+            title: 'Pipeline de once etapas',
+          },
+          protocols: {
+            title: 'Un contrato, varios protocolos',
+          },
+          aot: {
+            title: 'Sin reflexión, listo para AOT',
+          },
+          defaults: {
+            title: 'Implementaciones sin dependencias',
+          },
+          tenancy: {
+            title: 'Multiinquilino y particionado',
+          },
+          security: {
+            title: 'Autenticación y autorización',
+          },
+          ai_tools: {
+            title: 'Operaciones como herramientas de IA',
+          },
+          plugins: {
+            title: 'Complementos con tres niveles de aislamiento',
+          },
+          workflow: {
+            title: 'Motor de flujos de aprobación',
+          },
+          messaging: {
+            title: 'Mensajería fiable con outbox',
+          },
+          errors: {
+            title: 'Errores unificados y traducidos',
+          },
+          scheduling: {
+            title: 'Tareas programadas en clúster',
+          },
+          caching: {
+            title: 'Caché distribuida y bloqueos',
+          },
+        },
+      },
+      ui: {
+        category: 'Componentes',
+        title: 'Sobre XiHan.UI v6',
+        description: 'Una nueva biblioteca UI headless independiente del framework. El frontend se basa en ella: estado, interacción y accesibilidad viven en un núcleo headless que comparten varios frameworks, y el aspecto lo dan temas en CSS puro guiados por tokens.',
+        pages: {
+          headless: {
+            title: 'Escribe el comportamiento una vez, úsalo en todas partes',
+            description: 'Estado, interacción y accesibilidad viven en un núcleo headless: Vue, React y Web Components ejecutan el mismo comportamiento y pasan las mismas pruebas, sin dependencias de terceros más allá del framework anfitrión.',
+          },
+          components: {
+            title: 'Componentes, gráficos y tablas, todo incluido',
+            description: 'Casi 150 componentes cubren cada rincón de una aplicación de gestión; diez tipos de gráfico y una tabla de datos empresarial salen del mismo núcleo, con colores, interacción y accesibilidad coherentes.',
+          },
+          theme: {
+            title: 'Un tema que nace de una semilla',
+            description: 'Ocho ejes visuales como tema, densidad, contraste y dirección se cambian por separado, y tres niveles de tokens los llevan a cada componente. Elige un color de marca y toda la interfaz lo sigue.',
+          },
+          craft: {
+            title: 'Temas, teclado e idiomas, bien cuidados',
+            description: 'Los temas son CSS puro por capas que se sobrescribe en cualquier punto sin peleas de especificidad; teclado y lectores de pantalla siguen el W3C APG; diez idiomas listos, con fechas y números por región.',
+          },
+          expressive: {
+            title: 'Movimiento, sonido y piezas para diseñadores',
+            description: 'Fondos animados con WebGL2, sonidos de interfaz sintetizados en vivo y un kit completo para montar diseñadores sobre lienzo dan más carácter a las aplicaciones.',
+          },
+        },
+        items: {
+          headless: {
+            title: 'Núcleo headless independiente',
+          },
+          parity: {
+            title: 'Un contrato, tres destinos',
+          },
+          components: {
+            title: 'Casi 150 componentes',
+          },
+          environment: {
+            title: 'Entorno visual de ocho ejes',
+          },
+          tokens: {
+            title: 'Tokens de diseño en tres niveles',
+          },
+          skins: {
+            title: 'Temas en CSS puro por capas',
+          },
+          a11y: {
+            title: 'La accesibilidad como criterio',
+          },
+          zero_deps: {
+            title: 'Sin dependencias de terceros',
+          },
+          charts: {
+            title: 'Visualización de datos',
+          },
+          table: {
+            title: 'Tabla de datos empresarial',
+          },
+          brand: {
+            title: 'Paletas de marca con un clic',
+          },
+          locales: {
+            title: 'Diez idiomas integrados',
+          },
+          backgrounds: {
+            title: 'Fondos animados',
+          },
+          sound: {
+            title: 'Sonidos de interfaz procedurales',
+          },
+          designer_kit: {
+            title: 'Piezas para diseñadores',
+          },
+        },
+      },
+      designers: {
+        category: 'Diseñadores',
+        title: 'Con los diseñadores XiHan v1',
+        description: 'Nuevos diseñadores visuales de flujos, formularios, impresión e informes. Comparten armazón, paneles y atajos: quien domina uno, domina los cuatro. Flujos de aprobación, formularios, plantillas de impresión, informes y paneles.',
+        pages: {
+          shell: {
+            title: 'Cuatro diseñadores, un mismo tacto',
+            description: 'Los diseñadores de flujos, formularios, impresión e informes comparten armazón: los mismos menús, paneles y atajos, y cada paso se deshace desde el historial.',
+          },
+          flow: {
+            title: 'Flujos de aprobación que funcionan tal como se dibujan',
+            description: 'Suelta nodos, conéctalos y ordénalos con un clic; el flujo terminado va directo al motor, y las instancias en curso muestran en el diagrama dónde están.',
+          },
+          form: {
+            title: 'Formularios tal como los ves',
+            description: 'Arrastra más de 40 campos a un formulario y configura validación y vinculación con unos clics; cambia a vista previa cuando quieras y rellénalo a ancho de escritorio, tableta o teléfono.',
+          },
+          print: {
+            title: 'Impresión al milímetro',
+            description: 'Maqueta sobre tamaños de papel reales; las tablas se paginan con los datos, repiten cabeceras y añaden subtotales; con el cliente de impresión, los trabajos van sin diálogos a la impresora elegida.',
+          },
+          report: {
+            title: 'Informes y paneles arrastrando',
+            description: 'Tablas de detalle, agrupadas y cruzadas aparecen al arrastrar, con totales calculados; siete familias de gráficos y tarjetas KPI forman paneles, y un clic filtra las demás tarjetas.',
+          },
+        },
+        items: {
+          shell: {
+            title: 'Un armazón común',
+          },
+          history: {
+            title: 'Deshacer con historial',
+          },
+          shortcuts: {
+            title: 'Atajos compartidos',
+          },
+          flow_canvas: {
+            title: 'Flujos de aprobación arrastrando',
+          },
+          flow_engine: {
+            title: 'Directo al motor de flujos',
+          },
+          flow_trace: {
+            title: 'Recorrido de ejecución visible',
+          },
+          form_fields: {
+            title: 'Más de 40 campos de formulario',
+          },
+          form_rules: {
+            title: 'Reglas de validación y vinculación',
+          },
+          form_preview: {
+            title: 'Diseño y vista previa en un clic',
+          },
+          print_paging: {
+            title: 'Paginación según los datos',
+          },
+          print_direct: {
+            title: 'Impresión local silenciosa',
+          },
+          print_ruler: {
+            title: 'Maquetación al milímetro',
+          },
+          report_pivot: {
+            title: 'Tablas de detalle, agrupadas y cruzadas',
+          },
+          report_charts: {
+            title: 'Siete familias de gráficos',
+          },
+          report_linking: {
+            title: 'Filtrado enlazado entre tarjetas',
+          },
+        },
+      },
+      app: {
+        category: 'Aplicación',
+        title: 'XiHan.BasicApp v6',
+        description: 'Un núcleo de administración de uso general totalmente nuevo. Construido desde cero sobre el nuevo framework y la nueva biblioteca: las operaciones son el contrato, multiinquilino, permisos y auditoría funcionan desde el primer día y los módulos opcionales se añaden según haga falta.',
+        pages: {
+          platform: {
+            title: 'API, bases de datos y extensiones, con orden',
+            description: 'Cada API de negocio es un contrato de operación publicado por HTTP, gRPC y MCP, y el cliente del frontend se genera a partir de él; tres bases de datos a elegir con actualización automática del esquema; los complementos se ejecutan fuera de proceso.',
+          },
+          access: {
+            title: 'Inquilinos, permisos y campos bajo control',
+            description: 'Los inquilinos se aíslan por columna o por base de datos, y los planes fijan funciones y cuotas; los permisos se capturan en el servidor con denegación, herencia, separación de funciones y delegación; los campos sensibles se ocultan o enmascaran por rol.',
+          },
+          security: {
+            title: 'Difícil de vulnerar, fácil de rastrear',
+            description: 'Políticas de acceso, limitación de inicios de sesión, bloqueo de orígenes y verificación reforzada vigilan la entrada; los registros de acceso, operaciones, inicios de sesión y cambios se unen por TraceId para seguir cualquier incidente.',
+          },
+          work: {
+            title: 'Aprobaciones e IA a mano',
+            description: 'Inicia aprobaciones desde formularios sin código y aprueba, devuelve, transfiere, añade firmantes o recuerda en un solo lugar; el asistente de IA responde con tus bases de conocimiento y llama en tu nombre a las herramientas que permitas.',
+          },
+        },
+        items: {
+          contract: {
+            title: 'Las operaciones son el contrato',
+          },
+          tenancy: {
+            title: 'Multiinquilino',
+          },
+          permissions: {
+            title: 'Permisos detallados',
+          },
+          field_security: {
+            title: 'Seguridad de campos',
+          },
+          protection: {
+            title: 'Protección por capas',
+          },
+          auditing: {
+            title: 'Auditoría de extremo a extremo',
+          },
+          sign_in: {
+            title: 'Seguridad de la cuenta',
+          },
+          experience: {
+            title: 'Interfaz a tu medida',
+          },
+          efficiency: {
+            title: 'Herramientas de productividad',
+          },
+          database: {
+            title: 'Varias bases, actualización automática',
+          },
+          workbench: {
+            title: 'Mesa de trabajo',
+          },
+          chat: {
+            title: 'Mensajería instantánea',
+          },
+          approvals: {
+            title: 'Centro de aprobaciones',
+          },
+          ai: {
+            title: 'Asistente de IA',
+          },
+          plugins: {
+            title: 'Complementos y plataforma abierta',
+          },
+        },
+      },
     },
   },
   guide: {

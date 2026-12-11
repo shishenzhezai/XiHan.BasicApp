@@ -1,9 +1,9 @@
 {
   "name": "XiHanBasicAppNext",
   "type": "module",
-  "version": "6.0.0-rc.2",
+  "version": "6.0.0",
   "private": true,
-  "packageManager": "pnpm@12.25.1",
+  "packageManager": "pnpm@12.28.0",
   "description": "XiHan BasicApp - An enterprise multi-tenant admin kernel built on XiHan.Framework and XiHan.UI",
   "keyword": [
     "XiHan",
@@ -26,8 +26,10 @@
     "pnpm": ">=11.0.0"
   },
   "scripts": {
+    "reinstall": "pnpm clean --lockfile --yes && node scripts/clean-node-modules.mjs && pnpm install --no-frozen-lockfile",
     "dev": "vite --mode development",
     "build": "vite build --mode production",
+    "build:fresh": "pnpm run reinstall && pnpm run build",
     "preview": "vite preview",
     "type-check": "vue-tsc --noEmit",
     "lint": "cross-env CI=true oxlint && cross-env CI=true eslint . && stylelint \"{src,packages}/**/*.{css,vue}\"",

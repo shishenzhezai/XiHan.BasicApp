@@ -9,6 +9,7 @@ using XiHan.BasicApp.Contracts;
 using XiHan.BasicApp.Contracts.Caching;
 using XiHan.BasicApp.Contracts.Notification;
 using XiHan.BasicApp.Contracts.Pages;
+using XiHan.BasicApp.Contracts.Reporting;
 using XiHan.BasicApp.Contracts.Security;
 using XiHan.BasicApp.Contracts.Workbench;
 using XiHan.BasicApp.Notification.Domain.Services;
@@ -82,7 +83,11 @@ public sealed class NotificationFeature : IHostedFeature, IDisposable
         ],
         Contributes = new Contributions
         {
-            Pipeline = [new PipelineContribution(typeof(PublishProgressMiddleware).FullName!, PipelineStage.Transaction) { Before = [typeof(UnitOfWorkMiddleware).FullName!] }],
+            Pipeline =
+            [
+                new PipelineContribution(typeof(PublishProgressMiddleware).FullName!, PipelineStage.Transaction) { Before = [typeof(UnitOfWorkMiddleware).FullName!] },
+                new PipelineContribution(typeof(BroadcastDispatchMiddleware).FullName!, PipelineStage.Transaction) { Before = [typeof(UnitOfWorkMiddleware).FullName!] },
+            ],
             Permissions = NotificationPermissions.All.Select(static p => p.Code).ToList(),
         },
         Entry = typeof(NotificationFeature).FullName,
@@ -95,8 +100,10 @@ public sealed class NotificationFeature : IHostedFeature, IDisposable
         context.Services.AddMessageCatalog(NotificationMessages.Catalog);
         context.Services.AddGeneratedRepositories();
         context.Services.AddScoped<NotificationService>();
+        context.Services.AddScoped<BroadcastSignal>();
         context.Services.AddScoped<InboxService>();
         context.Services.AddScoped<NotificationQueries>();
+        context.Services.AddReportDataset<NotificationReportDataset>(NotificationReportDataset.Definition);
         context.Services.AddScoped<InboxQueries>();
         context.Services.AddSingleton(static services => NotificationOptions.FromConfiguration(services.GetRequiredService<IConfiguration>()));
         context.Services.AddHttpClient();
@@ -155,6 +162,8 @@ public sealed class NotificationFeature : IHostedFeature, IDisposable
         context.Services.AddPageCatalog("notification", NotificationPages.All);
         context.Services.AddConfigCatalog("notification", [TelegramSettings.Config, TelegramSettings.SecretConfig, MessageRetentionJob.RetentionDaysConfig]);
         context.Services.AddJob<MessageRetentionJob>(new JobName(MessageRetentionJob.Name), MessageRetentionJob.Schedule);
+        context.Services.AddJob<BroadcastDeliveryJob>(new JobName(BroadcastDeliveryJob.Name), BroadcastDeliveryJob.Schedule);
+        context.Services.AddJob<BroadcastStatsJob>(new JobName(BroadcastStatsJob.Name), BroadcastStatsJob.Schedule);
         foreach (var permission in NotificationPermissions.All)
         {
             context.AddPermission(permission.ToDefinition());
@@ -163,6 +172,9 @@ public sealed class NotificationFeature : IHostedFeature, IDisposable
         // 发布进度的开始与失败要在事务之外立即发出：排在 Transaction 阶段开头，并显式排在框架工作单元中间件之前
         context.AddMiddleware<PublishProgressMiddleware>(PipelineStage.Transaction, Placement.Beginning);
         context.Pipeline.Before<PublishProgressMiddleware, UnitOfWorkMiddleware>();
+        // 群发的投递作业要等投递行提交后再入队：同样排在工作单元之外
+        context.AddMiddleware<BroadcastDispatchMiddleware>(PipelineStage.Transaction, Placement.Beginning);
+        context.Pipeline.Before<BroadcastDispatchMiddleware, UnitOfWorkMiddleware>();
         context.AddGeneratedOperations();
     }
 

@@ -10,14 +10,19 @@ import type { ServerDiagnostic } from './designer/server-diagnostics'
 import type { ListFieldSchema, PageSchema, SchemaActionPayload, SchemaPageInstance, SchemaResource } from '~/components'
 import type { WorkflowDefinitionStatus } from '~/contracts'
 import { XhButton, XhDescriptionsItem, XhDescriptionsLabel, XhDescriptionsRoot, XhDescriptionsValue, XhDialogContent, XhDialogRoot, XhDialogTitle, XhDrawerCloseTrigger, XhDrawerContent, XhDrawerRoot, XhDrawerTitle, XhFieldControl, XhFieldErrorText, XhFieldLabel, XhFieldRoot, XhFormFieldGroup, XhFormRoot, XhTagLabel, XhTagRoot } from '@xihan-ui/vue'
-import { computed, onMounted, ref, useId } from 'vue'
+import { computed, onMounted, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { actionConfirmText, deleteConfirmText, renderTag, SchemaPage, statusConfirmText, XEditModal, XInput, XJsonBlock, XNumberInput } from '~/components'
 import { toast } from '~/composables'
 import { toPageRequest, toSchemaPageResult, workflowDefinitions, workflowInstances } from '~/contracts'
 import { ApiError, throwOnFailed } from '~/request'
-import { formatDate } from '~/utils'
+import { downloadBlob, formatDate } from '~/utils'
+import { IMPORT_ACCEPT, importSummary } from './definition-transfer'
+import DefinitionCopyModal from './DefinitionCopyModal.vue'
 import MetadataModal from './DefinitionMetadataModal.vue'
+import DefinitionSimulateDrawer from './DefinitionSimulateDrawer.vue'
+import { readFormSettings } from './designer/form-settings'
 import { serverDiagnostics } from './designer/server-diagnostics'
 import WorkflowDesigner from './designer/WorkflowDesigner.vue'
 import WorkflowGraphView from './designer/WorkflowGraphView.vue'
@@ -25,6 +30,7 @@ import WorkflowGraphView from './designer/WorkflowGraphView.vue'
 defineOptions({ name: 'WorkflowDefinitionsView' })
 
 const { t } = useI18n()
+const router = useRouter()
 
 const schemaPageRef = ref<SchemaPageInstance | null>(null)
 function reload() {
@@ -222,10 +228,31 @@ const schema = computed<PageSchema>(() => ({
       permission: 'workflow.workflow-definitions.create',
     },
     {
+      key: 'import',
+      title: t('workflow.definitions.action_import'),
+      scope: 'page',
+      icon: 'lucide:upload',
+      permission: 'workflow.workflow-definitions.create',
+    },
+    {
+      key: 'exportSelected',
+      title: t('workflow.definitions.action_export'),
+      scope: 'batch',
+      icon: 'lucide:download',
+      permission: 'workflow.workflow-definitions.read',
+    },
+    {
       key: 'view',
       title: t('workflow.definitions.action_view'),
       scope: 'row',
       icon: 'lucide:eye',
+    },
+    {
+      key: 'simulate',
+      title: t('workflow.definitions.action_simulate'),
+      scope: 'row',
+      icon: 'lucide:route',
+      permission: 'workflow.workflow-definitions.read',
     },
     {
       key: 'edit',
@@ -270,6 +297,20 @@ const schema = computed<PageSchema>(() => ({
       icon: 'lucide:git-branch-plus',
       permission: 'workflow.workflow-definitions.create',
       visible: row => asRow(row).status !== 'Draft',
+    },
+    {
+      key: 'copy',
+      title: t('workflow.definitions.action_copy'),
+      scope: 'row',
+      icon: 'lucide:copy',
+      permission: 'workflow.workflow-definitions.create',
+    },
+    {
+      key: 'export',
+      title: t('workflow.definitions.action_export'),
+      scope: 'row',
+      icon: 'lucide:download',
+      permission: 'workflow.workflow-definitions.read',
     },
     {
       key: 'disable',
@@ -416,7 +457,22 @@ const startForm = ref({
   variables: '{}',
 })
 
-function openStart(row: WorkflowDefinitionRow) {
+/** 绑定了表单的流程只能填表发起：转到发起中心打开那张表；别的照旧手填变量 */
+async function openStart(row: WorkflowDefinitionRow) {
+  try {
+    const detail = await workflowDefinitions.get({ id: row.id })
+    if (readFormSettings(JSON.parse(detail.document) as Record<string, unknown>).binding) {
+      void router.push({
+        path: '/workflow/launch',
+        query: { name: row.name },
+      })
+      return
+    }
+  }
+  catch (error) {
+    toast.danger((error as Error)?.message || t('workflow.definitions.err_load_detail'))
+    return
+  }
   startForm.value = {
     name: row.name,
     version: row.version,
@@ -501,6 +557,62 @@ async function runLifecycle(action: 'publish' | 'newVersion' | 'disable' | 'arch
   }
 }
 
+// ── 推演 ───────────────────────────────────────────────────────
+const simulateVisible = ref(false)
+const simulateSource = ref<WorkflowDefinitionRow | null>(null)
+
+function openSimulate(row: WorkflowDefinitionRow) {
+  simulateSource.value = row
+  simulateVisible.value = true
+}
+
+// ── 复制、导出与导入 ───────────────────────────────────────────
+const copyVisible = ref(false)
+const copySource = ref<WorkflowDefinitionRow | null>(null)
+
+function openCopy(row: WorkflowDefinitionRow) {
+  copySource.value = row
+  copyVisible.value = true
+}
+
+/** 导出成后端给的文件名与内容，原样能导入别的环境 */
+async function exportDefinitions(ids: string[]) {
+  if (ids.length === 0)
+    return
+  try {
+    const file = await workflowDefinitions.export({ ids })
+    downloadBlob(new Blob([file.content], { type: 'application/json' }), file.fileName)
+    toast.success(t('workflow.definitions.msg_exported', { count: file.count }))
+  }
+  catch (error) {
+    toast.danger((error as Error)?.message || t('workflow.definitions.err_operation'))
+  }
+}
+
+const importInput = useTemplateRef<HTMLInputElement>('importInput')
+const importing = ref(false)
+
+/** 选了文件就读出文本交给后端，文件格式只由后端认 */
+async function onImportFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || importing.value)
+    return
+  importing.value = true
+  try {
+    const summary = importSummary(t, await workflowDefinitions.import({ content: await file.text() }))
+    toast[summary.tone](summary.text)
+    reload()
+  }
+  catch (error) {
+    toast.danger((error as Error)?.message || t('workflow.definitions.err_import'))
+  }
+  finally {
+    importing.value = false
+  }
+}
+
 function onAction(payload: SchemaActionPayload) {
   const row = payload.row
     ? asRow(payload.row)
@@ -508,6 +620,24 @@ function onAction(payload: SchemaActionPayload) {
   switch (payload.key) {
     case 'create':
       openCreate()
+      break
+    case 'import':
+      importInput.value?.click()
+      break
+    case 'exportSelected':
+      void exportDefinitions((payload.rows ?? []).map(selected => asRow(selected).id))
+      break
+    case 'copy':
+      if (row)
+        openCopy(row)
+      break
+    case 'simulate':
+      if (row)
+        openSimulate(row)
+      break
+    case 'export':
+      if (row)
+        void exportDefinitions([row.id])
       break
     case 'view':
       if (row)
@@ -523,7 +653,7 @@ function onAction(payload: SchemaActionPayload) {
       break
     case 'start':
       if (row)
-        openStart(row)
+        void openStart(row)
       break
     case 'publish':
     case 'newVersion':
@@ -539,6 +669,17 @@ function onAction(payload: SchemaActionPayload) {
 
 <template>
   <SchemaPage ref="schemaPageRef" :schema="schema" @action="onAction">
+    <input
+      ref="importInput"
+      class="hidden"
+      type="file"
+      :accept="IMPORT_ACCEPT"
+      :aria-label="t('workflow.definitions.action_import')"
+      data-testid="definition-import-input"
+      @change="onImportFile"
+    >
+    <DefinitionCopyModal v-model:show="copyVisible" :source="copySource" @copied="reload" />
+    <DefinitionSimulateDrawer v-model:open="simulateVisible" :source="simulateSource" />
     <!-- 详情抽屉 -->
     <XhDrawerRoot v-model:open="detailVisible" placement="right">
       <XhDrawerContent class="w-3xl">

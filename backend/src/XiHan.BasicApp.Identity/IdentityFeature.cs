@@ -8,6 +8,7 @@ using XiHan.BasicApp.Contracts.Caching;
 using XiHan.BasicApp.Contracts.Events;
 using XiHan.BasicApp.Contracts.Notification;
 using XiHan.BasicApp.Contracts.Pages;
+using XiHan.BasicApp.Contracts.Reporting;
 using XiHan.BasicApp.Contracts.Security;
 using XiHan.BasicApp.Contracts.Settings;
 using XiHan.BasicApp.Contracts.Users;
@@ -102,12 +103,17 @@ public sealed class IdentityFeature : IFeature
         context.Services.AddScoped<LoginSessions>();
         context.Services.AddScoped<TwoFactorEnforcement>();
         context.Services.AddScoped<SecurityNotices>();
+        // 设备 Cookie：宿主在 UseXiHan() 之前装 UseDeviceCookie，按请求填进来、操作记下要写回的
+        context.Services.AddScoped<DeviceCookie>();
+        context.Services.AddScoped<UserDevices>();
         context.Services.AddScoped<UserAccountService>();
         context.Services.AddScoped<SideUsers>();
         context.Services.AddScoped<UserQueries>();
+        context.Services.AddReportDataset<UserReportDataset>(UserReportDataset.Definition);
         context.Services.AddScoped<SessionQueries>();
         context.Services.AddScoped<ApiCredentialQueries>();
         context.Services.AddScoped<ExternalPartyQueries>();
+        context.Services.AddSingleton<ExternalCategories>();
         context.Services.AddScoped<ExternalPartyService>();
         context.Services.AddScoped<ILoginGuard, ExternalPartyLoginGuard>();
         context.Services.AddDataScopeDimension<ExternalPartyDimension>();
@@ -133,7 +139,7 @@ public sealed class IdentityFeature : IFeature
             client.DefaultRequestHeaders.UserAgent.ParseAdd("XiHan.BasicApp");
             client.Timeout = TimeSpan.FromSeconds(15);
         }).UseSocketsHttpHandler(static (handler, services) => services.GetRequiredService<OutboundAddressPolicy>().Apply(handler)).AddOutboundCallLog();
-        foreach (var provider in (IExternalLoginProvider[])[new GoogleProvider(), new GitHubProvider(), new GiteeProvider(), new QqProvider(), new WeChatProvider(), new WeComProvider(), new LarkProvider(), new DingTalkProvider()])
+        foreach (var provider in (IExternalLoginProvider[])[new GoogleProvider(), new MicrosoftProvider(), new GitHubProvider(), new GitLabProvider(), new GiteeProvider(), new QqProvider(), new WeChatProvider(), new WeComProvider(), new LarkProvider(), new DingTalkProvider()])
         {
             context.Services.AddSingleton(provider);
         }
@@ -148,7 +154,9 @@ public sealed class IdentityFeature : IFeature
         context.Services.AddCacheNamespace("identity", CacheValueAccess.Hidden);
         context.Services.AddPageCatalog("identity", IdentityPages.All);
         // 内建参数：Settings 据此写参数种子
-        context.Services.AddConfigCatalog("identity", [LoginMethods.Config, PasswordSettings.Config, TwoFactorPolicy.Config, ImpersonationSettings.Config]);
+        context.Services.AddConfigCatalog("identity", [LoginMethods.Config, PasswordSettings.Config, TwoFactorPolicy.Config, SecurityAlertSettings.Config, ImpersonationSettings.Config]);
+        // 内建字典：Settings 据此写字典种子；外部主体的类别是它的项，归运营维护
+        context.Services.AddDictCatalog("identity", [ExternalCategories.Dict]);
         IdentityFieldSecurity.Register(context.Services);
         // 权限码先登记，操作契约才能引用；未登记的权限码在装配时报错
         foreach (var permission in IdentityPermissions.All)

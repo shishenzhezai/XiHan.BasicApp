@@ -60,7 +60,7 @@
 | `Suspended` | 停用（`tenants.suspend`）：目录标记为禁用，带该租户声明的调用被框架拒绝（`MULTITENANCY_DENIED_001`），登录同样被拒绝 |
 | `Expired` | 到期：见下面「到期与续期」 |
 
-独立库另有状态：共库不需要（`NotRequired`）、待初始化（`Pending`）、已就绪（`Ready`）、初始化失败（`Failed`）。
+独立库另有状态：共库不需要（`NotRequired`）、待初始化（`Pending`）、已就绪（`Ready`）、初始化失败（`Failed`）。没到已就绪之前，这个租户的调用一律 503（`RUNTIME_UNAVAILABLE_008`），后台也不往这个库里写日志。
 
 ### 自定义域名
 
@@ -73,6 +73,16 @@
 - 到期时间一过，登录（各种方式）、刷新令牌、切换租户与模仿登录即被拒绝（`IDENTITY_DENIED_019`），不等作业。
 - 内建作业 `tenancy.tenants.expire` 每 5 分钟把过了到期时间、仍生效的租户标为到期（`Expired`）并停用目录，之后带该租户声明的调用也被拒绝。不吊销会话、不发通知。
 - 续期：先改到期时间（`tenants.update`），再恢复（`tenants.resume`）；没延长就恢复，逐项失败 `TENANCY_CONFLICT_015`。
+
+### 到期提醒
+
+内建作业 `tenancy.tenants.remind` 每小时整点按平台参数 `tenancy.expiry-reminder` 在到期前提醒（缺省到期前 30、7、1 天，见[系统设置](./settings#内建参数)）：
+
+- 只看生效、有到期时间、还没到期的租户；停用、到期、没有到期时间的不提醒。剩余时间落进的最小提醒点，这个到期时间下还没发过不大于它的点才发，错过的更早的点不补。
+- 租户那一条经 `ITenantScopeRunner` 进该租户，发给所有者与参数里 `tenantRoleCodes` 角色（缺省内建的 `admin`）的成员：「系统」类站内信，点开到「我的订阅」；`email`、`sms` 为真且对应通道可用时一并发邮件、短信。文案按收件人的界面语言，到期时间按租户的业务时区写。
+- 同时给平台参数里 `platformRoleCodes` 角色（缺省平台 `admin`，空数组即不发）的成员发一条，写明租户的管理员是否收到、收到几人，点开到租户列表。
+- 同一个到期时间的每个提醒点只尝试一次，记在平台库 `sys_tenant_expiry_reminder`（租户、到期时间、提醒点唯一）：投不进的租户（独立库未就绪 `RUNTIME_UNAVAILABLE_008`、没有管理员 `TENANCY_VALIDATION_011`）也记下原因，平台那一条照常发，不让整批失败。续期（改了到期时间）即按新的到期时间重新算。
+- 租户详情（`tenants.get` 的 `expiryReminder`）列出当前到期时间下已发的提醒点、送达人数与失败原因，以及下一个提醒点和它到来的时刻；没有到期时间的为空。
 
 ## 开通三步
 
@@ -189,7 +199,7 @@ POST /api/tenants/{id}:initialize-database
 
 ## 平台扫租户库
 
-日志写入与清理、独立库的初始化与升级这类后台工作，在自建作用域里经框架 `TenantShardScope.BindTenantAsync` 按租户目录绑定分片，再开工作单元；不在同一个上下文里切换租户。要以某个租户的身份发起一次完整调用（种子、后台写入）用 `Contracts` 的 `ITenantScopeRunner`。
+日志写入与清理、独立库的初始化与升级这类后台工作，在自建作用域里经框架 `TenantShardScope.BindTenantAsync` 按租户目录绑定分片，再开工作单元；不在同一个上下文里切换租户。要以某个租户的身份发起一次完整调用（种子、后台写入）用 `Contracts` 的 `ITenantScopeRunner`：到期提醒与[平台群发通知](./messaging#群发到租户)都这样逐家投进租户，某家投不进只记下这一家的原因。
 
 ## 演示租户
 
@@ -198,7 +208,7 @@ POST /api/tenants/{id}:initialize-database
 - 种子 `tenancy.demo` 写演示租户 `demo`（绑定企业版）、其管理员 `admin`、平台超级管理员在 `demo` 的运维支持成员身份（演示切换租户与模仿），以及流程演示要用的成员账号 `manager`、`lead`、`hr`（密码同管理员，初始密码见 `DemoTenantSeeder`；系统参数 `identity.password` 打开时首次登录都须改密）。
 - 种子 `access.demo` 在 `demo` 里建角色 `employee`（只看本人数据，工作流的查看与发起、聊天的查看与发送，指派给三个成员）与 `hr_specialist`（自定义数据范围研发中心与市场部，指派给 `hr`），可选模块的权限码只授出已登记的。
 - 种子 `access.demo-policies` 在 `demo` 里写两条只记录的访问策略（`demo.off-hours`、`demo.overseas`，内容取同名模板），让命中记录页有数据。
-- 种子 `settings.demo` 写两个平台字典（`demo_customer_level` 带缺省项与停用项，`demo_region` 是树形）；`notification.demo` 写三条草稿通知（平台的上手指南，`demo` 里一条按部门、一条按角色定向），发布之后才展开收件人。
+- 种子 `settings.demo` 写两个平台字典（`demo_customer_level` 带缺省项与停用项，`demo_region` 是树形），并往外部主体类别字典里写客户、合作方、供应商三个示例类别；`notification.demo` 写三条草稿通知（平台的上手指南，`demo` 里一条按部门、一条按角色定向），发布之后才展开收件人。
 
 组织与流程的演示数据见[组织架构](./organization#演示数据)与[工作流](./workflow#演示流程)。这几个种子都只首写：写过一次（含已删除的）就不再碰。
 
@@ -230,7 +240,7 @@ POST /api/tenants/{id}:initialize-database
 :::
 
 ::: details 独立库租户提示 503？
-看错误码：`RUNTIME_UNAVAILABLE_007` 是这个库还没升级到当前结构版本，在维护页重试升级；`RUNTIME_UNAVAILABLE_004` 是连接串解不开，检查加密密钥是否与开通时一致；`RUNTIME_UNAVAILABLE_005` 是初始化或读取独立库失败，检查库是否可达。
+看错误码：`RUNTIME_UNAVAILABLE_008` 是这个库还没初始化，在租户管理里初始化独立库；`RUNTIME_UNAVAILABLE_007` 是这个库还没升级到当前结构版本，在维护页重试升级；`RUNTIME_UNAVAILABLE_004` 是连接串解不开，检查加密密钥是否与开通时一致；`RUNTIME_UNAVAILABLE_005` 是初始化或读取独立库失败，检查库是否可达。
 :::
 
 ::: details 删掉租户后想用同一个租户 ID 重开？

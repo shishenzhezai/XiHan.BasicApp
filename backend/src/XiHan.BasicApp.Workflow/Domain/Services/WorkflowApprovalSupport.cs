@@ -140,7 +140,8 @@ public sealed class WorkflowLookup(IUserDirectory users, IWorkflowDefinitionCata
 /// <param name="NodeId">节点</param>
 /// <param name="Title">任务标题</param>
 /// <param name="CorrelationId">关联 ID</param>
-public sealed record WorkflowTaskSnapshot(Guid TaskId, Guid InstanceId, string DefinitionId, string DefinitionName, string InstanceTitle, string NodeId, string Title, string? CorrelationId);
+/// <param name="ArrivedAt">待办到达的时间（任务的创建时间）</param>
+public sealed record WorkflowTaskSnapshot(Guid TaskId, Guid InstanceId, string DefinitionId, string DefinitionName, string InstanceTitle, string NodeId, string Title, string? CorrelationId, DateTimeOffset? ArrivedAt = null);
 
 /// <summary>
 /// 审批记录的写入（作用域）
@@ -158,13 +159,28 @@ public sealed class WorkflowTaskRecords(SideRows rows, IIdGenerator<Guid> ids, W
     /// </summary>
     /// <param name="side">侧</param>
     /// <param name="task">任务快照</param>
+    /// <param name="owners">归属用户（办理人、催办的发起人、代理的委托人或被抄送人）</param>
+    /// <param name="action">动作</param>
+    /// <param name="outcome">办理的结论</param>
+    /// <param name="comment">意见</param>
+    /// <param name="targets">转办、加签、催办与代理的目标</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    public Task AppendAsync(string side, WorkflowTaskSnapshot task, IEnumerable<Guid> owners, WorkflowTaskRecordAction action, string? outcome, string? comment, IEnumerable<Guid>? targets, CancellationToken cancellationToken)
+        => AppendAsync(side, task, owners, action, outcome, comment, targets, null, cancellationToken);
+
+    /// <summary>
+    /// 写记录，带退回与跳转的目标节点
+    /// </summary>
+    /// <param name="side">侧</param>
+    /// <param name="task">任务快照</param>
     /// <param name="owners">归属用户（办理人或被抄送人）</param>
     /// <param name="action">动作</param>
     /// <param name="outcome">办理的结论</param>
     /// <param name="comment">意见</param>
-    /// <param name="targets">转办与加签的目标</param>
+    /// <param name="targets">转办、加签、催办与代理的目标</param>
+    /// <param name="targetNodeId">退回与跳转的目标节点</param>
     /// <param name="cancellationToken">取消令牌</param>
-    public async Task AppendAsync(string side, WorkflowTaskSnapshot task, IEnumerable<Guid> owners, WorkflowTaskRecordAction action, string? outcome, string? comment, IEnumerable<Guid>? targets, CancellationToken cancellationToken)
+    public async Task AppendAsync(string side, WorkflowTaskSnapshot task, IEnumerable<Guid> owners, WorkflowTaskRecordAction action, string? outcome, string? comment, IEnumerable<Guid>? targets, string? targetNodeId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(task);
         var users = owners.Distinct().ToList();
@@ -195,6 +211,8 @@ public sealed class WorkflowTaskRecords(SideRows rows, IIdGenerator<Guid> ids, W
                     Outcome = outcome,
                     Comment = string.IsNullOrWhiteSpace(comment) ? null : Clip(comment.Trim(), 2000),
                     TargetUserIds = string.IsNullOrEmpty(targetText) ? null : Clip(targetText, 1000),
+                    TargetNodeId = targetNodeId,
+                    ArrivedAt = task.ArrivedAt,
                 },
                 cancellationToken).ConfigureAwait(false);
         }
@@ -210,6 +228,38 @@ public sealed class WorkflowTaskRecords(SideRows rows, IIdGenerator<Guid> ids, W
             .Select(static r => r.UserId)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return copied.ToHashSet();
+    }
+
+    /// <summary>
+    /// 一个实例里某个时刻之后催办过的待办，与每条最近一次催办的时刻
+    /// </summary>
+    /// <param name="side">侧</param>
+    /// <param name="instanceId">流程实例</param>
+    /// <param name="since">从这个时刻起（含）</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    public async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> UrgedAsync(string side, Guid instanceId, DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        var urged = await rows.Records<SysWorkflowTaskRecord>(side)
+            .Where(r => r.InstanceId == instanceId && r.Action == WorkflowTaskRecordAction.Urged && r.CreatedAt >= since)
+            .Select(static r => new { r.TaskId, r.CreatedAt })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return urged.GroupBy(static r => r.TaskId).ToDictionary(static g => g.Key, static g => g.Max(static r => r.CreatedAt));
+    }
+
+    /// <summary>
+    /// 一条待办按审批代理转给某人的记录
+    /// </summary>
+    /// <param name="side">侧</param>
+    /// <param name="taskId">任务</param>
+    /// <param name="delegateUserId">代理人</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>代理记录（归委托人），没有即空</returns>
+    public async Task<SysWorkflowTaskRecord?> DelegatedAsync(string side, Guid taskId, Guid delegateUserId, CancellationToken cancellationToken)
+    {
+        var delegated = await rows.Records<SysWorkflowTaskRecord>(side)
+            .Where(r => r.TaskId == taskId && r.Action == WorkflowTaskRecordAction.Delegated)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return delegated.FirstOrDefault(r => TargetsOf(r).Contains(delegateUserId));
     }
 
     /// <summary>

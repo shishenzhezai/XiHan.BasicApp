@@ -526,6 +526,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/approvals/{id}:get-form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get approval form
+         * @description Read the record with the field access of the node of the caller's pending task; read-only without one.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["approvals.get-form"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/approvals/{id}:revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke approval
+         * @description Revoke the caller's latest decision in a workflow while the node still waits for others or nobody has acted on the next step; the node waits again.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["approvals.revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/approvals/{id}:urge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Urge an approval
+         * @description Remind the assignee of every open task of a workflow the caller started to handle it soon; each task has a cooldown.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["approvals.urge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/approvals/{id}:withdraw": {
         parameters: {
             query?: never;
@@ -581,7 +647,7 @@ export interface paths {
         put?: never;
         /**
          * List approvals I handled
-         * @description Page through the tasks the caller completed, transferred or added approvers to, newest first, with the instance's current status.
+         * @description Page through the tasks the caller completed, returned, transferred or added approvers to, newest first, with the instance's current status.
          *
          *     Requires sign-in.
          */
@@ -729,7 +795,7 @@ export interface paths {
         put?: never;
         /**
          * Sign in
-         * @description Sign in with user name and password (tenant optional; platform accounts leave it empty; when the captcha is on, include the id and code from auth.captcha). Returns a second-step ticket when the account has two-factor on, otherwise access and refresh tokens.
+         * @description Sign in with user name and password (tenant optional; platform accounts leave it empty; when the captcha is on, include the id and code from auth.captcha). Returns a second-step ticket when the account has two-factor on and this device is not trusted, otherwise access and refresh tokens.
          */
         post: operations["auth.login"];
         delete?: never;
@@ -1127,7 +1193,7 @@ export interface paths {
         put?: never;
         /**
          * Complete two-factor sign-in
-         * @description Second step of two-factor sign-in: submit the code with the ticket from auth.login; returns access and refresh tokens on success.
+         * @description Second step of two-factor sign-in: submit the code with the ticket from auth.login; returns access and refresh tokens on success. With remember this device, signing in on this device skips the second step during the trust period.
          */
         post: operations["auth.verify-two-factor"];
         delete?: never;
@@ -4279,7 +4345,7 @@ export interface paths {
         put?: never;
         /**
          * Create an external party
-         * @description Create an external party on the current side: the code is unique on this side and the category must be registered.
+         * @description Create an external party on the current side: the code is unique on this side and the category must be an enabled item of the category dictionary.
          *
          *     Requires permission identity.external-parties.create (Create external parties).
          */
@@ -4399,7 +4465,7 @@ export interface paths {
         };
         /**
          * List external party categories
-         * @description List the external party categories registered by business packages and the home page of each.
+         * @description List the categories in the platform dictionary of external party categories and the home page of each; disabled ones are listed and marked as disabled.
          *
          *     Requires permission identity.external-parties.read (Read external parties).
          */
@@ -4932,6 +4998,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/files:upload-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get upload type rules
+         * @description Gets the upload type rules on the caller's side: the extensions allowed for general uploads, plugin packages, imports and each kind of business attachment, plus the per-file size limit. The front end checks them before uploading; the back end checks again on upload.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["files.upload-policy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files:upload-session": {
         parameters: {
             query?: never;
@@ -4948,6 +5036,172 @@ export interface paths {
         get: operations["files.upload-session"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/form-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a form template
+         * @description Creates a form template on the caller's side: the code is unique on the side and cannot change; without a document the form starts blank, and a new template has no published version.
+         *
+         *     Requires permission forms.form-templates.create (Create form templates).
+         */
+        post: operations["form-templates.create"];
+        /**
+         * Delete form templates
+         * @description Deletes disabled form templates of the caller's side in bulk; enabled ones are rejected item by item. Versions and records are kept.
+         *
+         *     Requires permission forms.form-templates.delete (Delete form templates).
+         */
+        delete: operations["form-templates.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/form-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a form template
+         * @description Returns a form template of the caller's side, including its draft document.
+         *
+         *     Requires permission forms.form-templates.read (Read form templates).
+         */
+        get: operations["form-templates.get"];
+        /**
+         * Update a form template
+         * @description Edits the name, category, description, order and draft document of a form template (the code cannot change); published versions stay as they are. Send back the concurrency stamp you read.
+         *
+         *     Requires permission forms.form-templates.update (Update form templates).
+         */
+        put: operations["form-templates.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/form-templates/{id}:get-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a form template version
+         * @description Returns the document and fields of a published version of a form template.
+         *
+         *     Requires permission forms.form-templates.read (Read form templates).
+         */
+        get: operations["form-templates.get-version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/form-templates/{id}:list-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List form template versions
+         * @description Lists the published versions of a form template, newest first (without documents).
+         *
+         *     Requires permission forms.form-templates.read (Read form templates).
+         */
+        get: operations["form-templates.list-versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/form-templates/{id}:publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a form template
+         * @description Publishes the draft as a new version (the version number goes up by one): the draft must be well-formed with at least one field, and is rejected when it equals the latest version. Workflows refer to forms by code and version.
+         *
+         *     Requires permission forms.form-templates.update (Update form templates).
+         */
+        post: operations["form-templates.publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/form-templates/{id}:set-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enable or disable a form template
+         * @description Enables or disables a form template of the caller's side; a disabled template cannot be bound by new workflows nor started from bound ones, while existing records still display.
+         *
+         *     Requires permission forms.form-templates.update (Update form templates).
+         */
+        post: operations["form-templates.set-status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/form-templates:list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List form templates
+         * @description Pages through the caller's side's form templates (without the draft document), filtered by keyword, status and category.
+         *
+         *     Requires permission forms.form-templates.read (Read form templates).
+         */
+        post: operations["form-templates.list"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6516,6 +6770,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/my-trusted-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My trusted devices
+         * @description List your devices that are still trusted and the platform’s trust period; signing in on a trusted device skips two-step verification, but sensitive actions still ask you to confirm your identity.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["my-trusted-devices.list"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove trusted devices
+         * @description Remove your trusted devices; signing in on them will ask for two-step verification again. Not available in impersonation sessions.
+         *
+         *     Requires sign-in.
+         */
+        delete: operations["my-trusted-devices.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/my-webhook-subscriptions": {
         parameters: {
             query?: never;
@@ -6620,6 +6902,118 @@ export interface paths {
          *     Requires sign-in.
          */
         post: operations["my-webhook-subscriptions.set-status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-workflow-delegations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My approval delegations
+         * @description List the caller's approval delegations with the current status of each.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["my-workflow-delegations.list"];
+        put?: never;
+        /**
+         * Create an approval delegation
+         * @description Set a period and a delegate; tasks that arrive for the caller during the period go to the delegate.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["my-workflow-delegations.create"];
+        /**
+         * Delete approval delegations
+         * @description Delete the caller's approval delegations; tasks already handed over stay with the delegate.
+         *
+         *     Requires sign-in.
+         */
+        delete: operations["my-workflow-delegations.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-workflow-delegations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update an approval delegation
+         * @description Change one of the caller's approval delegations; only tasks that arrive afterwards are affected.
+         *
+         *     Requires sign-in.
+         */
+        put: operations["my-workflow-delegations.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-workflow-opinions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My common comments
+         * @description List your common comments.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["my-workflow-opinions.list"];
+        put?: never;
+        /**
+         * Create a common comment
+         * @description Save a common comment for yourself; up to 50 each, no duplicates.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["my-workflow-opinions.create"];
+        /**
+         * Delete common comments
+         * @description Delete your common comments.
+         *
+         *     Requires sign-in.
+         */
+        delete: operations["my-workflow-opinions.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-workflow-opinions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update a common comment
+         * @description Change one of your common comments.
+         *
+         *     Requires sign-in.
+         */
+        put: operations["my-workflow-opinions.update"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6748,6 +7142,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notifications/{id}:redeliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redeliver broadcast
+         * @description Puts the failed tenant deliveries of a notification addressed to tenants (optionally only some tenants) back in the queue; the delivery job retries them after commit.
+         *
+         *     Requires permission notification.notifications.broadcast (Broadcast notifications to tenants).
+         */
+        post: operations["notifications.redeliver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/{id}:remind": {
         parameters: {
             query?: never;
@@ -6764,6 +7180,28 @@ export interface paths {
          *     Requires permission notification.notifications.publish (Publish notifications).
          */
         post: operations["notifications.remind"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/{id}:tenant-deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List tenant deliveries
+         * @description Lists, page by page, how a notification addressed to tenants was delivered to each tenant: status, recipient and read counts and failure reason; filter by status or search by tenant ID or name.
+         *
+         *     Requires permission notification.notifications.read (Read notifications).
+         */
+        post: operations["notifications.tenant-deliveries"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8893,6 +9331,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profile:secure-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Not me
+         * @description One-step response when your account may be compromised: sign out every session except the current one, including impersonation sessions you started, and remove all trusted devices. Not available in impersonation sessions.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["profile.secure-account"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/profile:send-change-contact-code": {
         parameters: {
             query?: never;
@@ -9063,6 +9523,282 @@ export interface paths {
          *     Requires sign-in.
          */
         post: operations["profile.verify-contact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/report-dataset-rows:list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Page through report dataset rows
+         * @description Page through the detail rows of a report dataset for the given parameters so the export center can write a workbook; permissions and parameters are checked as for a query.
+         *
+         *     Requires policy reporting.dataset-query.
+         */
+        post: operations["report-dataset-rows.list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/report-datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List report datasets
+         * @description List the report datasets offered on the caller's side that the caller may read, with fields, parameters, time range and row limit, for the designer.
+         *
+         *     Requires policy reporting.dataset-catalog.
+         */
+        get: operations["report-datasets.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/report-datasets:query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query a report dataset
+         * @description Read all detail rows of a report dataset for the given parameters: checks the side, the permissions the dataset requires and the parameters, applies field security, and refuses results above the row limit.
+         *
+         *     Requires policy reporting.dataset-query.
+         */
+        post: operations["report-datasets.query"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a report
+         * @description Create a report draft on the caller's side (the platform creates global reports and also needs global management): the code is unique on its side and cannot change, and the datasets, fields and parameters of the draft must match their registrations.
+         *
+         *     Requires permission reporting.reports.create (Create reports).
+         */
+        post: operations["reports.create"];
+        /**
+         * Delete reports
+         * @description Delete disabled reports on the caller's side in bulk; enabled ones are refused item by item.
+         *
+         *     Requires permission reporting.reports.delete (Delete reports).
+         */
+        delete: operations["reports.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get report details
+         * @description Get a report with its draft definition JSON: reports on the caller's side are always visible; a tenant sees a global report only when it is enabled and open to tenants.
+         *
+         *     Requires permission reporting.reports.read (Read reports).
+         */
+        get: operations["reports.get"];
+        /**
+         * Update a report
+         * @description Edit the name, category, draft, refresh interval, opening, order and remark of a report on the caller's side (the code cannot change); published versions stay as they are, and the concurrency stamp read earlier must be sent back.
+         *
+         *     Requires permission reporting.reports.update (Update reports).
+         */
+        put: operations["reports.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{id}:list-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List report versions
+         * @description List the published versions of a report on the caller's side, newest first, without the definition JSON.
+         *
+         *     Requires permission reporting.reports.read (Read reports).
+         */
+        get: operations["reports.list-versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{id}:publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a report
+         * @description Freeze the draft of a report on the caller's side into a new version that the report center, data screens and resolution by code use from then on; refused when the draft equals the latest version.
+         *
+         *     Requires permission reporting.reports.publish (Publish reports).
+         */
+        post: operations["reports.publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{id}:restore-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a report version
+         * @description Copy the definition of a published version back into the draft of a report on the caller's side; it takes effect for viewers after the next publish.
+         *
+         *     Requires permission reporting.reports.update (Update reports).
+         */
+        post: operations["reports.restore-version"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{id}:set-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enable or disable a report
+         * @description Enable or disable a report on the caller's side; the concurrency stamp read earlier must be sent back, and a given remark replaces the current one.
+         *
+         *     Requires permission reporting.reports.status (Enable or disable reports).
+         */
+        post: operations["reports.set-status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports:browse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Browse the report catalog
+         * @description List the published reports the caller can view: their own side's and the global reports open to tenants (a tenant report overrides a global one with the same code), only those whose datasets the caller can all read; filter by category and body type.
+         *
+         *     Requires permission reporting.reports.view (View reports).
+         */
+        get: operations["reports.browse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports:list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List reports
+         * @description Page through reports: platform principals see every global report; tenant principals see their own reports by default, and with scope Global the enabled, published global reports open to tenants.
+         *
+         *     Requires permission reporting.reports.read (Read reports).
+         */
+        post: operations["reports.list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports:resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resolve a report by code
+         * @description Get the latest published definition by report code and scope: a tenant's automatic scope tries the tenant's own report first and then an open global report; refused when the caller cannot read one of its datasets.
+         *
+         *     Requires permission reporting.reports.view (View reports).
+         */
+        get: operations["reports.resolve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10098,6 +10834,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tasks/{id}:remove-assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove assignees
+         * @description Remove assignees who have not acted yet from the node of one of the caller's tasks; their tasks are withdrawn. In a sequential node only people whose turn has not come can be removed.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["tasks.remove-assignees"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/{id}:resubmit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resubmit
+         * @description The starter resubmits a workflow that was returned to them, optionally with changed variables; the workflow runs again from the start.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["tasks.resubmit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/{id}:return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return task
+         * @description Send the instance of one of the caller's tasks back to an earlier node to be handled again; without a target it goes back one step. The nodes it can go back to are listed on the task in the approval detail.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["tasks.return"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tasks/{id}:transfer": {
         parameters: {
             query?: never;
@@ -10114,6 +10916,28 @@ export interface paths {
          *     Requires sign-in.
          */
         post: operations["tasks.transfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks:approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve tasks
+         * @description Approve a batch of the caller's tasks with the same comment and report each one; a task whose node has form fields to fill in, or that the approval business refuses, fails on its own.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["tasks.approve"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10989,7 +11813,7 @@ export interface paths {
         put?: never;
         /**
          * Disable users
-         * @description Disables users in bulk and revokes their sessions; disabled users cannot sign in. You cannot disable yourself, and a tenant owner must transfer ownership first.
+         * @description Disables users in bulk, revokes their sessions and removes their trusted devices; disabled users cannot sign in. You cannot disable yourself, and a tenant owner must transfer ownership first.
          *
          *     Requires permission identity.users.disable (Enable and disable users).
          */
@@ -11077,7 +11901,7 @@ export interface paths {
         put?: never;
         /**
          * Lock users
-         * @description Lock users in batch and revoke their sessions; you cannot lock yourself.
+         * @description Lock users in batch, revoke their sessions and remove their trusted devices; you cannot lock yourself.
          *
          *     Requires permission identity.users.lock (Lock users).
          */
@@ -11106,6 +11930,28 @@ export interface paths {
          *     Requires identity verification within the last 300 seconds.
          */
         post: operations["users.reset-two-factor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users:revoke-trusted-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove users’ trusted devices
+         * @description Remove all trusted devices of users in bulk so every sign-in asks for two-step verification again; you cannot do this to yourself.
+         *
+         *     Requires permission identity.users.reset-two-factor (Reset two-factor).
+         */
+        post: operations["users.revoke-trusted-devices"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11646,6 +12492,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workflow-definitions/{id}:copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy a workflow definition
+         * @description Copy a definition in any status into a version 1 draft under another name.
+         *
+         *     Requires permission workflow.workflow-definitions.create (Create workflow definitions).
+         */
+        post: operations["workflow-definitions.copy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workflow-definitions/{id}:publish": {
         parameters: {
             query?: never;
@@ -11662,6 +12530,28 @@ export interface paths {
          *     Requires permission workflow.workflow-definitions.update (Update workflow definitions).
          */
         post: operations["workflow-definitions.publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-definitions/{id}:simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate workflow definition
+         * @description Walk a definition with starting variables and assumed decisions, listing the nodes, assignees and outcomes along the way, without starting a workflow.
+         *
+         *     Requires permission workflow.workflow-definitions.read (Read workflow definitions).
+         */
+        post: operations["workflow-definitions.simulate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11756,6 +12646,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workflow-definitions:export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export workflow definitions
+         * @description Write the selected definitions into one JSON file that another environment can import.
+         *
+         *     Requires permission workflow.workflow-definitions.read (Read workflow definitions).
+         */
+        get: operations["workflow-definitions.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-definitions:import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import workflow definitions
+         * @description Read an exported file and create a draft on the current side for each definition; a name that already exists gets its next version.
+         *
+         *     Requires permission workflow.workflow-definitions.create (Create workflow definitions).
+         */
+        post: operations["workflow-definitions.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workflow-definitions:list": {
         parameters: {
             query?: never;
@@ -11772,6 +12706,28 @@ export interface paths {
          *     Requires permission workflow.workflow-definitions.read (Read workflow definitions).
          */
         post: operations["workflow-definitions.list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-definitions:list-form-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List bindable form templates
+         * @description List the enabled, published form templates on the current side with the fields of their latest version, for the designer's form settings.
+         *
+         *     Requires permission workflow.workflow-definitions.read (Read workflow definitions).
+         */
+        get: operations["workflow-definitions.list-form-templates"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11816,6 +12772,50 @@ export interface paths {
         get: operations["workflow-instances.get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-instances/{id}:jump": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Jump a workflow instance
+         * @description An administrator moves the instance to a chosen approval node or parallel gateway to run again; open tasks are dropped.
+         *
+         *     Requires permission workflow.workflow-instances.execute (Execute workflow instances).
+         */
+        post: operations["workflow-instances.jump"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-instances/{id}:reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reassign a task
+         * @description An administrator moves one open task of the instance from its current assignee to someone else, who is notified of the transfer.
+         *
+         *     Requires permission workflow.workflow-instances.execute (Execute workflow instances).
+         */
+        post: operations["workflow-instances.reassign"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11954,6 +12954,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workflow-instances:statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approval efficiency statistics
+         * @description For a period, count the workflows started on the current side and the handling count and time per node and per approver, plus the workflows in progress right now.
+         *
+         *     Requires permission workflow.workflow-instances.read (Read workflow instances).
+         */
+        get: operations["workflow-instances.statistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workflow-instances:suspend": {
         parameters: {
             query?: never;
@@ -11992,6 +13014,72 @@ export interface paths {
          *     Requires permission workflow.workflow-instances.execute (Execute workflow instances).
          */
         post: operations["workflow-instances.terminate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-launches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List launchable workflows
+         * @description List the published workflows with a form that the caller may start.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["workflow-launches.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-launches:get-form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get launch form
+         * @description Read the form document a workflow is bound to and the field access of its start node.
+         *
+         *     Requires sign-in.
+         */
+        get: operations["workflow-launches.get-form"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-launches:start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start with a form
+         * @description Validate the form data against the start node's field access, then start the workflow and create the record.
+         *
+         *     Requires sign-in.
+         */
+        post: operations["workflow-launches.start"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14845,14 +15933,16 @@ export interface components {
          * @enum {string}
          */
         ExportTaskStatus: "Pending" | "Processing" | "Success" | "Failed";
-        /** @description 一个登记了的类别 */
+        /** @description 一个外部主体类别 */
         ExternalCategoryResponse: {
             /** @description 类别编码 */
             code: string;
-            /** @description 类别名称（按当前语言） */
+            /** @description 类别名称 */
             label: string;
-            /** @description 这类外部账号登录后的首页 */
+            /** @description 这类外部账号登录后的首页，为空即缺省首页 */
             homePath?: string | null;
+            /** @description 是否停用：停用的不能再选给主体 */
+            disabled: boolean;
         };
         /** @description 本人绑定的一个第三方账号 */
         ExternalLoginResponse: {
@@ -15014,6 +16104,13 @@ export interface components {
          * @enum {string}
          */
         FileAccessLevel: "Authenticated" | "Authorized" | "Public";
+        /** @description 一种业务附件另设的白名单 */
+        FileAttachmentTypesResponse: {
+            /** @description 业务附件的来源（如 chat） */
+            source: string;
+            /** @description 允许的扩展名 */
+            extensions: string[];
+        };
         /**
          * @description 文件大类
          * @enum {string}
@@ -15136,10 +16233,98 @@ export interface components {
          */
         FileStorageStatus: "Normal" | "VerificationFailed" | "Unavailable";
         /**
+         * @description 上传的用途：决定按哪套白名单核对
+         * @enum {string}
+         */
+        FileUploadPurpose: "General" | "Plugin";
+        /**
          * @description 分片上传的状态
          * @enum {string}
          */
         FileUploadStatus: "Uploading" | "Completed" | "Aborted" | "Expired" | "Failed";
+        /** @enum {string} */
+        FormFieldAccess: "Write" | "Read" | "Hidden";
+        FormFieldInfo: {
+            key: string;
+            kind: string;
+            label: string;
+            isList: boolean;
+        };
+        /** @description 表单模板的列表项 */
+        FormTemplateResponse: {
+            /**
+             * Format: uuid
+             * @description 主键
+             */
+            id: string;
+            /** @description 模板编码 */
+            templateCode: string;
+            /** @description 模板名称 */
+            templateName: string;
+            /** @description 分类 */
+            category?: string | null;
+            /** @description 说明 */
+            description?: string | null;
+            /** @description 状态 */
+            status: components["schemas"]["FormTemplateStatus"];
+            /**
+             * Format: int32
+             * @description 最新的已发布版本，0 即从没发布过
+             */
+            publishedVersion: number;
+            /**
+             * Format: int32
+             * @description 排序号
+             */
+            order: number;
+            /** @description 并发戳：修改、发布与启停时原样交回 */
+            concurrencyStamp: string;
+            /**
+             * Format: date-time
+             * @description 创建时间（UTC）
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description 修改时间（UTC）
+             */
+            modifiedAt?: string | null;
+        };
+        /**
+         * @description 表单模板的启停状态
+         * @enum {string}
+         */
+        FormTemplateStatus: "Active" | "Disabled";
+        FormTemplateSummary: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            category?: string | null;
+            /** Format: int32 */
+            version: number;
+            fields: components["schemas"]["FormFieldInfo"][];
+        };
+        /** @description 表单模板的一个已发布版本（不带文档） */
+        FormTemplateVersionResponse: {
+            /**
+             * Format: int32
+             * @description 版本
+             */
+            version: number;
+            /**
+             * Format: int32
+             * @description 顶层字段数
+             */
+            fieldCount: number;
+            /** @description 发布人（主体 ID） */
+            createdBy?: string | null;
+            /**
+             * Format: date-time
+             * @description 发布时间（UTC）
+             */
+            createdAt: string;
+        };
         GpuInfo: {
             name?: string | null;
             vendor?: string | null;
@@ -15330,6 +16515,26 @@ export interface components {
              * @description 新用户的 ID
              */
             id: string;
+        };
+        /** @description 建成草稿的一个定义 */
+        ImportedWorkflowDefinition: {
+            /**
+             * Format: int32
+             * @description 在文件里的序号（从 0 开始）
+             */
+            index: number;
+            /**
+             * Format: uuid
+             * @description 新草稿的 ID
+             */
+            id: string;
+            /** @description 名字 */
+            name: string;
+            /**
+             * Format: int32
+             * @description 新草稿的版本
+             */
+            version: number;
         };
         /** @description 一个请求头 */
         InboundWebhookHeader: {
@@ -16236,6 +17441,95 @@ export interface components {
             /** @description 是否当前这个会话（不能在这里下线，用退出登录） */
             isCurrent: boolean;
         };
+        /** @description 本人信任的一台设备 */
+        MyTrustedDeviceResponse: {
+            /**
+             * Format: uuid
+             * @description 设备 ID
+             */
+            id: string;
+            /** @description 设备类型：Desktop、Mobile、Tablet、Bot */
+            device?: string | null;
+            /** @description 浏览器 */
+            browser?: string | null;
+            /** @description 操作系统 */
+            os?: string | null;
+            /** @description 最近一次登录的 IP */
+            ipAddress?: string | null;
+            /** @description 最近一次登录的地点 */
+            location?: string | null;
+            /**
+             * Format: date-time
+             * @description 开始信任的时间
+             */
+            trustedAt: string;
+            /**
+             * Format: date-time
+             * @description 信任到期时间（按系统参数现在的天数算，调短了即提前）
+             */
+            trustedUntil: string;
+            /**
+             * Format: date-time
+             * @description 最近一次登录时间
+             */
+            lastSeenAt: string;
+            /** @description 是不是正在用的这台设备 */
+            isCurrent: boolean;
+        };
+        /** @description 本人的一条审批代理 */
+        MyWorkflowDelegationResponse: {
+            /**
+             * Format: uuid
+             * @description 代理设置
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description 代理人
+             */
+            delegateUserId: string;
+            /** @description 代理人的显示名（账号已删即空） */
+            delegateUserName?: string | null;
+            /**
+             * Format: date-time
+             * @description 开始时间
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description 结束时间（不含）
+             */
+            endsAt: string;
+            /** @description 备注 */
+            remark?: string | null;
+            /** @description 现在的状态 */
+            status: components["schemas"]["WorkflowDelegationStatus"];
+            /**
+             * Format: date-time
+             * @description 创建时间
+             */
+            createdAt: string;
+        };
+        /** @description 一条常用意见 */
+        MyWorkflowOpinionResponse: {
+            /**
+             * Format: uuid
+             * @description 常用意见 ID
+             */
+            id: string;
+            /** @description 意见内容 */
+            content: string;
+            /**
+             * Format: int32
+             * @description 排序值（小的在前）
+             */
+            sort: number;
+            /**
+             * Format: date-time
+             * @description 创建时间
+             */
+            createdAt: string;
+        };
         NetworkInterfaceInfo: {
             id: string;
             name: string;
@@ -16337,8 +17631,10 @@ export interface components {
             deliveryChannels: components["schemas"]["DeliveryChannel"][];
             /** @description 投递目标 */
             targetType: components["schemas"]["NotificationTargetType"];
-            /** @description 目标 ID（角色、部门或用户） */
+            /** @description 目标 ID（角色、部门、用户、套餐或租户） */
             targetIds: string[];
+            /** @description 投给租户时每个租户里发给谁 */
+            tenantAudience: components["schemas"]["TenantAudience"];
             /** @description 需要确认 */
             needConfirm: boolean;
             /** @description 强制阅读 */
@@ -16391,7 +17687,83 @@ export interface components {
          * @description 投递目标
          * @enum {string}
          */
-        NotificationTargetType: "All" | "Role" | "Department" | "User";
+        NotificationTargetType: "All" | "Role" | "Department" | "User" | "AllTenants" | "Editions" | "Tenants";
+        /** @description 群发到一个租户的投递 */
+        NotificationTenantDeliveryResponse: {
+            /** @description 租户 ID */
+            tenantId: string;
+            /** @description 租户名称（发布时的快照） */
+            tenantName: string;
+            /** @description 投递状态 */
+            status: components["schemas"]["NotificationTenantDeliveryStatus"];
+            /**
+             * Format: int32
+             * @description 租户里的接收人数
+             */
+            recipientCount: number;
+            /**
+             * Format: int32
+             * @description 已读人数（统计时的值）
+             */
+            readCount: number;
+            /**
+             * Format: int32
+             * @description 已确认人数（统计时的值）
+             */
+            confirmedCount: number;
+            /** @description 最近一次失败的错误码 */
+            errorCode?: string | null;
+            /** @description 最近一次失败的原因 */
+            errorMessage?: string | null;
+            /**
+             * Format: date-time
+             * @description 排队时间
+             */
+            queuedAt: string;
+            /**
+             * Format: date-time
+             * @description 送达时间
+             */
+            deliveredAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 已读与确认的统计时间
+             */
+            statsAt?: string | null;
+        };
+        /**
+         * @description 群发到一个租户的投递状态
+         * @enum {string}
+         */
+        NotificationTenantDeliveryStatus: "Pending" | "Delivered" | "Failed" | "Withdrawing" | "Withdrawn";
+        /** @description 投给租户的各家投递汇总 */
+        NotificationTenantSummary: {
+            /**
+             * Format: int32
+             * @description 目标租户数
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 排队中
+             */
+            pending: number;
+            /**
+             * Format: int32
+             * @description 已送达
+             */
+            delivered: number;
+            /**
+             * Format: int32
+             * @description 失败
+             */
+            failed: number;
+            /**
+             * Format: date-time
+             * @description 已读与确认最近的统计时间
+             */
+            statsAt?: string | null;
+        };
         /**
          * @description 通知类型
          * @enum {string}
@@ -17622,6 +18994,192 @@ export interface components {
              */
             recoveryCodesGeneratedAt?: string | null;
         };
+        /**
+         * @description 报表主体的种类
+         * @enum {string}
+         */
+        ReportBodyType: "Table" | "Group" | "Crosstab" | "Dashboard";
+        /** @description 报表目录里的一张报表 */
+        ReportCatalogItemResponse: {
+            /**
+             * Format: uuid
+             * @description 报表 ID
+             */
+            id: string;
+            /** @description 报表编码 */
+            reportCode: string;
+            /** @description 报表名称 */
+            reportName: string;
+            /** @description 分类编码 */
+            categoryCode?: string | null;
+            /** @description 最新版本的主体种类 */
+            bodyType: components["schemas"]["ReportBodyType"];
+            /**
+             * Format: int32
+             * @description 数据大屏的刷新间隔（秒）
+             */
+            refreshSeconds?: number | null;
+            /** @description 是否为平台全局报表 */
+            isGlobal: boolean;
+            /**
+             * Format: int32
+             * @description 最新发布的版本号
+             */
+            version: number;
+            /**
+             * Format: int32
+             * @description 排序号
+             */
+            order: number;
+        };
+        /** @description 报表数据集的一个字段 */
+        ReportDatasetFieldResponse: {
+            /** @description 字段名 */
+            name: string;
+            /** @description 字段类型：string / number / boolean / date / datetime */
+            type: string;
+            /** @description 标题 */
+            title: string;
+        };
+        /** @description 报表数据集的一个参数 */
+        ReportDatasetParameterResponse: {
+            /** @description 参数名 */
+            name: string;
+            /** @description 参数类型：string / number / boolean / date / datetime */
+            type: string;
+            /** @description 标题 */
+            title: string;
+            /** @description 取数时必须给值 */
+            required: boolean;
+            /** @description 接受多个值 */
+            multiple: boolean;
+            /** @description 字符串参数允许的取值 */
+            options?: string[] | null;
+        };
+        /** @description 一个报表数据集 */
+        ReportDatasetResponse: {
+            /** @description 编码（报表定义里数据集的 id） */
+            code: string;
+            /** @description 设计器里显示的名称 */
+            name: string;
+            /** @description 哪一侧能用 */
+            scope: components["schemas"]["PermissionScope"];
+            /** @description 字段 */
+            fields: components["schemas"]["ReportDatasetFieldResponse"][];
+            /** @description 参数 */
+            parameters: components["schemas"]["ReportDatasetParameterResponse"][];
+            /** @description 时间区间：不给日期时按它取最近几天 */
+            timeRange?: components["schemas"]["ReportDatasetTimeRangeResponse"] | null;
+            /**
+             * Format: int32
+             * @description 一次取数的有效行数上限
+             */
+            maxRows: number;
+        };
+        /** @description 报表数据集的时间区间 */
+        ReportDatasetTimeRangeResponse: {
+            /** @description 起始日期的参数名 */
+            from: string;
+            /** @description 结束日期的参数名 */
+            to: string;
+            /**
+             * Format: int32
+             * @description 最大跨度（天，含首尾）
+             */
+            maxDays: number;
+            /**
+             * Format: int32
+             * @description 不给日期时取最近几天
+             */
+            defaultDays: number;
+        };
+        /** @description 报表的列表项 */
+        ReportResponse: {
+            /**
+             * Format: uuid
+             * @description 主键
+             */
+            id: string;
+            /** @description 是否为平台全局报表 */
+            isGlobal: boolean;
+            /** @description 报表编码 */
+            reportCode: string;
+            /** @description 报表名称 */
+            reportName: string;
+            /** @description 分类编码 */
+            categoryCode?: string | null;
+            /** @description 草稿的主体种类 */
+            bodyType: components["schemas"]["ReportBodyType"];
+            /** @description 草稿比最新版本有改动 */
+            draftDirty: boolean;
+            /**
+             * Format: int32
+             * @description 最新发布的版本号，0 是没发布过
+             */
+            publishedVersion: number;
+            /**
+             * Format: int32
+             * @description 数据大屏的刷新间隔（秒）
+             */
+            refreshSeconds?: number | null;
+            /** @description 全局报表是否向租户开放 */
+            allowTenantUse: boolean;
+            /** @description 状态 */
+            status: components["schemas"]["ReportStatus"];
+            /**
+             * Format: int32
+             * @description 排序号
+             */
+            order: number;
+            /** @description 备注 */
+            remark?: string | null;
+            /** @description 并发戳：修改、发布、恢复与启停时原样交回 */
+            concurrencyStamp: string;
+            /**
+             * Format: date-time
+             * @description 创建时间（UTC）
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description 修改时间（UTC）
+             */
+            modifiedAt?: string | null;
+        };
+        /**
+         * @description 报表的作用域
+         * @enum {string}
+         */
+        ReportScope: "Auto" | "Tenant" | "Global";
+        /**
+         * @description 报表的启停状态
+         * @enum {string}
+         */
+        ReportStatus: "Active" | "Disabled";
+        /** @description 报表的一个发布版本 */
+        ReportVersionResponse: {
+            /**
+             * Format: uuid
+             * @description 版本 ID
+             */
+            id: string;
+            /**
+             * Format: int32
+             * @description 版本号
+             */
+            version: number;
+            /** @description 发布说明 */
+            note?: string | null;
+            /** @description 是否为最新发布的版本 */
+            isCurrent: boolean;
+            /**
+             * Format: date-time
+             * @description 发布时间（UTC）
+             */
+            createdAt: string;
+            /** @description 发布人（主体 ID） */
+            createdBy?: string | null;
+        };
         /** @description 一个成员 */
         RoleMemberResponse: {
             /**
@@ -18348,10 +19906,61 @@ export interface components {
          */
         TemplateChannel: "InApp" | "Email" | "Sms" | "Bot";
         /**
+         * @description 投给租户时每个租户里发给谁
+         * @enum {string}
+         */
+        TenantAudience: "AllUsers" | "Admins";
+        /**
          * @description 租户独立库的状态
          * @enum {string}
          */
         TenantDatabaseStatus: "NotRequired" | "Pending" | "Ready" | "Failed";
+        /** @description 发过的一次到期提醒 */
+        TenantExpiryReminderItem: {
+            /**
+             * Format: int32
+             * @description 提醒点：到期前多少天
+             */
+            days: number;
+            /**
+             * Format: date-time
+             * @description 发出时间
+             */
+            sentAt: string;
+            /**
+             * Format: int32
+             * @description 租户那侧送达的人数
+             */
+            recipientCount: number;
+            /**
+             * Format: int32
+             * @description 平台运营送达的人数
+             */
+            platformRecipientCount: number;
+            /** @description 租户那侧没送达的错误码；已送达为空 */
+            errorCode?: string | null;
+            /** @description 租户那侧没送达的原因 */
+            errorMessage?: string | null;
+        };
+        /** @description 租户当前到期时间的到期提醒 */
+        TenantExpiryReminderResponse: {
+            /** @description 到期提醒是否开着（参数 tenancy.expiry-reminder） */
+            isEnabled: boolean;
+            /** @description 参数里的提醒点，从大到小 */
+            days: number[];
+            /** @description 已经发过的提醒点，从早到晚 */
+            sent: components["schemas"]["TenantExpiryReminderItem"][];
+            /**
+             * Format: int32
+             * @description 下一个提醒点；租户不是生效状态、已过到期时间或没有更晚的点为空
+             */
+            nextDays?: number | null;
+            /**
+             * Format: date-time
+             * @description 下一个提醒点到来的时刻（之后的那次整点作业发出）
+             */
+            nextAt?: string | null;
+        };
         /**
          * @description 租户数据的隔离方式
          * @enum {string}
@@ -18628,6 +20237,11 @@ export interface components {
              * @description 票据过期时间（UTC）
              */
             expiresAt: string;
+            /**
+             * Format: int32
+             * @description 过完第二步能记住这台设备几天（期内这台设备登录免第二步）；0 即不提供，不显示「记住此设备」
+             */
+            rememberDeviceDays: number;
         };
         /**
          * @description 一种双因素方式
@@ -18811,6 +20425,11 @@ export interface components {
              * @description 自上次成功登录以来的连续失败次数
              */
             failedAccessCount: number;
+            /**
+             * Format: int32
+             * @description 信任中的设备数（这些设备登录免第二步）
+             */
+            trustedDeviceCount: number;
         };
         /** @description 当前会话 */
         UserSessionDetailResponse: {
@@ -19135,6 +20754,16 @@ export interface components {
             /** @description 输入属性 */
             inputs: components["schemas"]["WorkflowActivityInputResponse"][];
         };
+        /** @description 节点上的一位受理人 */
+        WorkflowApprovalAssigneeResponse: {
+            /**
+             * Format: uuid
+             * @description 用户 ID
+             */
+            userId: string;
+            /** @description 显示名 */
+            userName: string;
+        };
         /** @description 审批业务的单据 */
         WorkflowApprovalBusinessResponse: {
             /** @description 业务码 */
@@ -19147,6 +20776,29 @@ export interface components {
             businessId: string;
             /** @description 单据数据（JSON 文本；单据已不存在时为空） */
             data?: string | null;
+        };
+        /** @description 单据与调用方的字段权限 */
+        WorkflowApprovalFormDetailResponse: {
+            /** @description 表单模板编码 */
+            templateCode: string;
+            /** @description 表单模板名称 */
+            templateName: string;
+            /**
+             * Format: int32
+             * @description 模板版本
+             */
+            templateVersion: number;
+            /** @description 表单文档（JSON） */
+            schema: string;
+            /** @description 单据数据（JSON 对象文本），已去掉对调用方隐藏的字段 */
+            data: string;
+            /** @description 调用方的字段权限 */
+            access: components["schemas"]["WorkflowFormAccessResponse"];
+            /**
+             * Format: uuid
+             * @description 按这条待办给的权限；没有待办（只读）时为空
+             */
+            taskId?: string | null;
         };
         /** @description 我发起的里的一条 */
         WorkflowApprovalInstanceResponse: {
@@ -19265,6 +20917,14 @@ export interface components {
             allowedOutcomes: string[];
             /** @description 任务表单数据（JSON 对象文本） */
             formData: string;
+            /** @description 可以退回到的节点，最近走过的在前（第一个即上一步；为空时不能退回） */
+            returnTargets: components["schemas"]["WorkflowReturnTargetResponse"][];
+            /** @description 能否退回给发起人（流程有发起人，且不是重新提交的待办） */
+            canReturnToStarter: boolean;
+            /** @description 是退回给发起人、等发起人重新提交的待办：只能重新提交，不能办理、转办、加签、减签或退回 */
+            resubmit: boolean;
+            /** @description 可以减掉的受理人：同一节点还没办理的人（依次审批只有还没轮到的），不含调用方 */
+            removableAssignees: components["schemas"]["WorkflowApprovalAssigneeResponse"][];
         };
         /** @description 审批轨迹的一项 */
         WorkflowApprovalTimelineItem: {
@@ -19276,7 +20936,7 @@ export interface components {
             nodeName?: string | null;
             /**
              * Format: uuid
-             * @description 办理人、被抄送人或待办人
+             * @description 办理人、催办的发起人、代理的委托人、被改派或跳转作废的受理人、被抄送人或待办人
              */
             userId?: string | null;
             /** @description 显示名 */
@@ -19285,7 +20945,7 @@ export interface components {
             outcome?: string | null;
             /** @description 意见、故障或取消的原因 */
             comment?: string | null;
-            /** @description 转办与加签的目标 */
+            /** @description 转办、加签、减签、催办、代理与改派的目标 */
             targetUserNames: string[];
             /** @description 结束时实例的状态 */
             instanceStatus?: components["schemas"]["WorkflowInstanceStatus"] | null;
@@ -19294,12 +20954,46 @@ export interface components {
              * @description 时间
              */
             time?: string | null;
+            /** @description 退回与跳转的目标节点（退回给发起人时是「发起人」，重新提交与等重新提交的待办的节点名也是） */
+            targetNodeName?: string | null;
         };
         /**
          * @description 审批轨迹的种类
          * @enum {string}
          */
-        WorkflowApprovalTimelineKind: "Started" | "Completed" | "Transferred" | "AddedAssignees" | "CarbonCopied" | "AutoDecided" | "Pending" | "Finished";
+        WorkflowApprovalTimelineKind: "Started" | "Completed" | "Transferred" | "AddedAssignees" | "CarbonCopied" | "AutoDecided" | "Pending" | "Finished" | "Returned" | "Urged" | "Delegated" | "Reassigned" | "Jumped" | "RemovedAssignees" | "Revoked" | "Resubmitted";
+        /** @description 一位审批人的办理情况 */
+        WorkflowApproverStatistics: {
+            /**
+             * Format: uuid
+             * @description 用户 ID
+             */
+            userId: string;
+            /** @description 用户名；账号已不在为空 */
+            userName?: string | null;
+            /** @description 显示名；账号已不在为空 */
+            displayName?: string | null;
+            /**
+             * Format: int32
+             * @description 办理次数（办理、退回、转办）
+             */
+            handled: number;
+            /**
+             * Format: int32
+             * @description 其中退回的
+             */
+            returned: number;
+            /**
+             * Format: int32
+             * @description 其中转办的
+             */
+            transferred: number;
+            /**
+             * Format: int64
+             * @description 平均办理用时（秒）
+             */
+            averageSeconds?: number | null;
+        };
         /** @enum {string} */
         WorkflowBusinessStatus: "Running" | "Suspended" | "Completed" | "Canceled" | "Faulted" | "Terminated";
         /** @description 一个审批业务 */
@@ -19323,6 +21017,20 @@ export interface components {
             labelKey: string;
             /** @description 值类型 */
             valueType: string;
+        };
+        /** @description 没能导入的一个定义 */
+        WorkflowDefinitionImportFailure: {
+            /**
+             * Format: int32
+             * @description 在文件里的序号（从 0 开始）
+             */
+            index: number;
+            /** @description 文件里写的名字；没写或不是文本时为空 */
+            name?: string | null;
+            /** @description 错误码 */
+            code: string;
+            /** @description 按请求语言本地化的说明 */
+            message: string;
         };
         /** @description 流程定义（列表的一行） */
         WorkflowDefinitionResponse: {
@@ -19361,6 +21069,20 @@ export interface components {
         };
         /** @enum {string} */
         WorkflowDefinitionStatus: "Draft" | "Published" | "Disabled" | "Archived";
+        /**
+         * @description 审批代理的状态
+         * @enum {string}
+         */
+        WorkflowDelegationStatus: "Pending" | "Active" | "Ended";
+        /** @description 字段权限 */
+        WorkflowFormAccessResponse: {
+            /** @description 没列出的字段的权限 */
+            default: components["schemas"]["FormFieldAccess"];
+            /** @description 字段键到权限 */
+            fields: {
+                [key: string]: components["schemas"]["FormFieldAccess"];
+            };
+        };
         /** @description 流程实例（列表的一行） */
         WorkflowInstanceResponse: {
             /**
@@ -19420,6 +21142,26 @@ export interface components {
         };
         /** @enum {string} */
         WorkflowInstanceStatus: "Running" | "Suspended" | "Completed" | "Canceled" | "Faulted" | "Terminated";
+        /** @description 一个可发起的流程 */
+        WorkflowLaunchResponse: {
+            /** @description 定义名 */
+            name: string;
+            /**
+             * Format: int32
+             * @description 最新的已发布版本
+             */
+            version: number;
+            /** @description 显示名（没写即定义名） */
+            title: string;
+            /** @description 说明 */
+            description?: string | null;
+            /** @description 分类 */
+            category?: string | null;
+            /** @description 表单模板编码 */
+            templateCode: string;
+            /** @description 表单模板名称 */
+            templateName: string;
+        };
         /** @description 一次节点执行 */
         WorkflowNodeInstanceResponse: {
             /**
@@ -19455,11 +21197,131 @@ export interface components {
         };
         /** @enum {string} */
         WorkflowNodeInstanceStatus: "Running" | "Suspended" | "Completed" | "Canceled" | "Faulted" | "Compensated";
+        /** @description 一个节点的办理情况 */
+        WorkflowNodeStatistics: {
+            /** @description 定义名 */
+            definitionName: string;
+            /** @description 节点 ID */
+            nodeId: string;
+            /** @description 节点显示名（最近一条记录的快照） */
+            nodeName: string;
+            /**
+             * Format: int32
+             * @description 办理次数（办理、退回、转办）
+             */
+            handled: number;
+            /**
+             * Format: int32
+             * @description 其中退回的
+             */
+            returned: number;
+            /**
+             * Format: int32
+             * @description 其中转办的
+             */
+            transferred: number;
+            /**
+             * Format: int64
+             * @description 平均办理用时（秒）
+             */
+            averageSeconds?: number | null;
+            /**
+             * Format: int64
+             * @description 最长办理用时（秒）
+             */
+            maxSeconds?: number | null;
+        };
+        /** @description 可以退回到的节点 */
+        WorkflowReturnTargetResponse: {
+            /** @description 节点 ID */
+            nodeId: string;
+            /** @description 节点名 */
+            nodeName: string;
+        };
+        /** @description 推演解析出的一位受理人 */
+        WorkflowSimulationAssigneeResponse: {
+            /**
+             * Format: uuid
+             * @description 用户 ID（不是用户的标识为空）
+             */
+            userId?: string | null;
+            /** @description 显示名（没有时是原样的标识） */
+            name: string;
+        };
+        /** @enum {string} */
+        WorkflowSimulationEnd: "Completed" | "Terminated" | "Faulted" | "Looped" | "Stalled";
+        /** @description 一个审批节点假定的结论 */
+        WorkflowSimulationOutcomeRequest: {
+            /** @description 节点 ID */
+            nodeId: string;
+            /** @description 结论（approved / rejected 或节点允许的其他结论） */
+            outcome: string;
+        };
+        /** @description 推演经过的一个节点 */
+        WorkflowSimulationStepResponse: {
+            /** @description 节点 ID */
+            nodeId: string;
+            /** @description 节点名 */
+            nodeName: string;
+            /** @description 活动类型 */
+            activityType: string;
+            /** @description 审批节点解析出的受理人（别的节点为空） */
+            assignees: components["schemas"]["WorkflowSimulationAssigneeResponse"][];
+            /** @description 走出这个节点的结论（审批节点是假定的或无人时自动处理的结论） */
+            outcome?: string | null;
+            /** @description 是否按规则推演过；HTTP、子流程、等待信号、延时等有外部作用的节点不执行，只按出边走过 */
+            simulated: boolean;
+            /** @description 在这一步出的错（找不到受理人、条件算不出、没有可走的出边） */
+            faultMessage?: string | null;
+        };
+        /** @description 审批效率总览 */
+        WorkflowStatisticsSummary: {
+            /**
+             * Format: int64
+             * @description 范围里发起的流程（不含子流程）
+             */
+            started: number;
+            /**
+             * Format: int64
+             * @description 其中已完成的
+             */
+            completed: number;
+            /**
+             * Format: int64
+             * @description 其中还在运行或挂起的
+             */
+            running: number;
+            /**
+             * Format: int64
+             * @description 其中取消或终止的
+             */
+            canceled: number;
+            /**
+             * Format: int64
+             * @description 其中故障的
+             */
+            faulted: number;
+            /**
+             * Format: int32
+             * @description 范围里的办理次数（办理、退回、转办）
+             */
+            handled: number;
+            /**
+             * Format: int64
+             * @description 平均办理用时（秒，从待办到达算起）；没有能算的为空
+             */
+            averageSeconds?: number | null;
+            /**
+             * Format: int64
+             * @description 此刻还在运行或挂起的流程（不看范围，不含子流程）
+             */
+            inProgress: number;
+        };
         /**
          * @description 审批记录的动作
          * @enum {string}
          */
-        WorkflowTaskRecordAction: "Completed" | "Transferred" | "AddedAssignees" | "CarbonCopied";
+        WorkflowTaskRecordAction: "Completed" | "Transferred" | "AddedAssignees" | "CarbonCopied" | "Returned" | "Urged" | "Delegated" | "Reassigned" | "Jumped" | "RemovedAssignees" | "Revoked" | "Resubmitted";
         /** @description 一条待办 */
         WorkflowTaskResponse: {
             /**
@@ -19498,6 +21360,8 @@ export interface components {
             starterName?: string | null;
             /** @description 审批业务显示名的文案键（不是审批业务的顶层实例为空） */
             businessNameKey?: string | null;
+            /** @description 是退回给发起人、等发起人重新提交的待办 */
+            resubmit: boolean;
         };
         /** @description 一个待恢复的等待 */
         WorkflowWaitResponse: {
@@ -21685,12 +23549,167 @@ export interface operations {
                         cancellationReason?: string | null;
                         /** @description 调用方能否撤回（发起人，且实例运行中、挂起或故障） */
                         canWithdraw: boolean;
+                        /** @description 调用方能否催办（发起人，且实例运行中、有待办）；冷却中的照样为真，催办时再说明还要等多久 */
+                        canUrge: boolean;
                         /** @description 审批业务的单据（不是审批业务的顶层实例为空） */
                         business?: components["schemas"]["WorkflowApprovalBusinessResponse"] | null;
                         /** @description 调用方在这个实例里的待办（没有时为空） */
                         task?: components["schemas"]["WorkflowApprovalTaskResponse"] | null;
-                        /** @description 审批轨迹：发起、办理 / 转办 / 加签 / 抄送与无人时的自动处理（按时间）、结束或当前待办 */
+                        /** @description 审批轨迹：发起、办理 / 退回 / 转办 / 加签 / 减签 / 撤销 / 重新提交 / 催办 / 代理 / 改派 / 跳转 / 抄送与无人时的自动处理（按时间）、结束或当前待办 */
                         timeline: components["schemas"]["WorkflowApprovalTimelineItem"][];
+                        /** @description 调用方能否撤销自己最近的审批意见（流程运行中、那个节点还在等或下一步还没人办理）；后端办理时再按引擎的规则判定 */
+                        canRevoke: boolean;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "approvals.get-form": {
+        parameters: {
+            query?: {
+                /** @description 按哪条待办的节点权限给（空即调用方在这个实例里的第一条待办） */
+                taskId?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description 实例 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 审批的表单 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 表单模块是否开着 */
+                        enabled: boolean;
+                        /** @description 实例的单据；流程没有绑定表单时为空 */
+                        form?: components["schemas"]["WorkflowApprovalFormDetailResponse"] | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "approvals.revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 流程实例 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 撤销自己的审批意见 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 流程实例
+                     */
+                    id: string;
+                    /** @description 撤销的原因 */
+                    comment?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 审批动作或管理员干预（改派、跳转）之后的实例 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 流程实例
+                         */
+                        instanceId: string;
+                        /** @description 实例状态 */
+                        instanceStatus: components["schemas"]["WorkflowInstanceStatus"];
+                        /** @description 办理后实例故障时的原因（审批已记下，是后续节点或业务回写出错，要管理员处理后重试） */
+                        faultMessage?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "approvals.urge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 流程实例 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 催办 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 流程实例
+                     */
+                    id: string;
+                    /** @description 催办的话（随通知发给受理人） */
+                    comment?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 催办的结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 流程实例
+                         */
+                        instanceId: string;
+                        /**
+                         * Format: int32
+                         * @description 这次催办了几条待办（冷却中的不算）
+                         */
+                        urged: number;
                     };
                 };
             };
@@ -22052,8 +24071,6 @@ export interface operations {
                 "application/json": {
                     /** @description 第三方登录回调发给前端的一次性票据 */
                     ticket: string;
-                    /** @description 设备标识（前端的设备指纹），用来判断这台设备以前登录过没有；不报即当作新设备 */
-                    deviceId?: string | null;
                 };
             };
         };
@@ -22149,8 +24166,6 @@ export interface operations {
                     captchaId?: string | null;
                     /** @description 图形验证码 */
                     captchaCode?: string | null;
-                    /** @description 设备标识（前端的设备指纹），用来判断这台设备以前登录过没有；不报即当作新设备。开了双因素时这一步不开会话，第二步再报 */
-                    deviceId?: string | null;
                 };
             };
         };
@@ -22199,8 +24214,6 @@ export interface operations {
                     code: string;
                     /** @description 注册地租户；平台账号留空 */
                     tenant?: string | null;
-                    /** @description 设备标识（前端的设备指纹），用来判断这台设备以前登录过没有；不报即当作新设备 */
-                    deviceId?: string | null;
                 };
             };
         };
@@ -22245,8 +24258,6 @@ export interface operations {
                     ticket: string;
                     /** @description 浏览器给的断言（PublicKeyCredential.toJSON()） */
                     credential: components["schemas"]["WebAuthnAuthenticationResponse"];
-                    /** @description 设备标识（前端的设备指纹），用来判断这台设备以前登录过没有；不报即当作新设备 */
-                    deviceId?: string | null;
                 };
             };
         };
@@ -22432,7 +24443,7 @@ export interface operations {
                         pages: string[];
                         /** @description 是否平台侧 */
                         isPlatform: boolean;
-                        /** @description 登录后的首页：外部账号取所属主体类别登记的首页，其余为空（用缺省首页） */
+                        /** @description 登录后的首页：外部账号取所属主体类别在类别字典里的附加值，其余为空（用缺省首页） */
                         homePath?: string | null;
                     };
                 };
@@ -23067,8 +25078,8 @@ export interface operations {
                     method: components["schemas"]["TwoFactorMethod"];
                     /** @description 验证码 */
                     code: string;
-                    /** @description 设备标识（前端的设备指纹），用来判断这台设备以前登录过没有；不报即当作新设备 */
-                    deviceId?: string | null;
+                    /** @description 是否记住这台设备 */
+                    rememberDevice?: boolean;
                 };
             };
         };
@@ -32922,7 +34933,7 @@ export interface operations {
                     code: string;
                     /** @description 名称 */
                     name: string;
-                    /** @description 类别编码（业务包登记的） */
+                    /** @description 类别编码：类别字典里没停用的项 */
                     category: string;
                     /** @description 备注 */
                     remark?: string | null;
@@ -33267,14 +35278,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 登记了的类别 */
+            /** @description 外部主体类别 */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /** @description 类别，按编码排序 */
+                        /** @description 类别，按字典里的次序 */
                         items: components["schemas"]["ExternalCategoryResponse"][];
                     };
                 };
@@ -34766,6 +36777,8 @@ export interface operations {
                     tags?: string | null;
                     /** @description 备注 */
                     remark?: string | null;
+                    /** @description 用途：决定按哪套白名单核对类型，插件包只在平台一侧收 */
+                    purpose?: components["schemas"]["FileUploadPurpose"];
                 };
             };
         };
@@ -34956,6 +36969,8 @@ export interface operations {
                     tags?: string | null;
                     /** @description 完成后文件的备注 */
                     remark?: string | null;
+                    /** @description 用途：决定按哪套白名单核对类型，插件包只在平台一侧收 */
+                    purpose?: components["schemas"]["FileUploadPurpose"];
                 };
             };
         };
@@ -35008,6 +37023,49 @@ export interface operations {
                         endedAt?: string | null;
                         /** @description 已上传的分片编号（上传中才有） */
                         uploadedParts: number[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "files.upload-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 当前一侧上传的类型规则 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: int64
+                         * @description 单个文件的大小上限（字节）
+                         */
+                        maxBytes: number;
+                        /** @description 通用：文件库与业务表单里的文件引用 */
+                        general: string[];
+                        /** @description 插件包；租户一侧为空 */
+                        plugin: string[];
+                        /** @description 导入的源文件 */
+                        import: string[];
+                        /** @description 业务附件按来源另设的白名单；没列出的来源同通用 */
+                        attachments: components["schemas"]["FileAttachmentTypesResponse"][];
                     };
                 };
             };
@@ -35082,6 +37140,612 @@ export interface operations {
                         endedAt?: string | null;
                         /** @description 已上传的分片编号（上传中才有） */
                         uploadedParts: number[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "form-templates.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description form-templates.create 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 模板编码（本侧唯一、创建后不可改） */
+                    templateCode: string;
+                    /** @description 模板名称 */
+                    templateName: string;
+                    /** @description 分类 */
+                    category?: string | null;
+                    /** @description 说明 */
+                    description?: string | null;
+                    /** @description 草稿：表单设计器的文档 */
+                    draftSchema?: string | null;
+                    /**
+                     * Format: int32
+                     * @description 排序号
+                     */
+                    order?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description 表单模板的详情 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 主键
+                         */
+                        id: string;
+                        /** @description 模板编码 */
+                        templateCode: string;
+                        /** @description 模板名称 */
+                        templateName: string;
+                        /** @description 分类 */
+                        category?: string | null;
+                        /** @description 说明 */
+                        description?: string | null;
+                        /** @description 状态 */
+                        status: components["schemas"]["FormTemplateStatus"];
+                        /** @description 草稿：表单设计器的文档 */
+                        draftSchema: string;
+                        /**
+                         * Format: int32
+                         * @description 最新的已发布版本，0 即从没发布过
+                         */
+                        publishedVersion: number;
+                        /**
+                         * Format: int32
+                         * @description 排序号
+                         */
+                        order: number;
+                        /** @description 并发戳：修改、发布与启停时原样交回 */
+                        concurrencyStamp: string;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间（UTC）
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间（UTC）
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "form-templates.delete": {
+        parameters: {
+            query: {
+                /** @description 模板 ID，1 到 100 个 */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "form-templates.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 模板 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 表单模板的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 主键
+                         */
+                        id: string;
+                        /** @description 模板编码 */
+                        templateCode: string;
+                        /** @description 模板名称 */
+                        templateName: string;
+                        /** @description 分类 */
+                        category?: string | null;
+                        /** @description 说明 */
+                        description?: string | null;
+                        /** @description 状态 */
+                        status: components["schemas"]["FormTemplateStatus"];
+                        /** @description 草稿：表单设计器的文档 */
+                        draftSchema: string;
+                        /**
+                         * Format: int32
+                         * @description 最新的已发布版本，0 即从没发布过
+                         */
+                        publishedVersion: number;
+                        /**
+                         * Format: int32
+                         * @description 排序号
+                         */
+                        order: number;
+                        /** @description 并发戳：修改、发布与启停时原样交回 */
+                        concurrencyStamp: string;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间（UTC）
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间（UTC）
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "form-templates.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 模板 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description form-templates.update 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 模板 ID
+                     */
+                    id: string;
+                    /** @description 读到的并发戳 */
+                    concurrencyStamp: string;
+                    /** @description 模板名称 */
+                    templateName: string;
+                    /** @description 草稿：表单设计器的文档 */
+                    draftSchema: string;
+                    /** @description 分类 */
+                    category?: string | null;
+                    /** @description 说明 */
+                    description?: string | null;
+                    /**
+                     * Format: int32
+                     * @description 排序号
+                     */
+                    order?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description 表单模板的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 主键
+                         */
+                        id: string;
+                        /** @description 模板编码 */
+                        templateCode: string;
+                        /** @description 模板名称 */
+                        templateName: string;
+                        /** @description 分类 */
+                        category?: string | null;
+                        /** @description 说明 */
+                        description?: string | null;
+                        /** @description 状态 */
+                        status: components["schemas"]["FormTemplateStatus"];
+                        /** @description 草稿：表单设计器的文档 */
+                        draftSchema: string;
+                        /**
+                         * Format: int32
+                         * @description 最新的已发布版本，0 即从没发布过
+                         */
+                        publishedVersion: number;
+                        /**
+                         * Format: int32
+                         * @description 排序号
+                         */
+                        order: number;
+                        /** @description 并发戳：修改、发布与启停时原样交回 */
+                        concurrencyStamp: string;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间（UTC）
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间（UTC）
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "form-templates.get-version": {
+        parameters: {
+            query: {
+                /** @description 版本 */
+                version: number;
+            };
+            header?: never;
+            path: {
+                /** @description 模板 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 表单模板的一个已发布版本 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 模板 ID
+                         */
+                        templateId: string;
+                        /** @description 模板编码 */
+                        templateCode: string;
+                        /** @description 模板名称 */
+                        templateName: string;
+                        /**
+                         * Format: int32
+                         * @description 版本
+                         */
+                        version: number;
+                        /** @description 表单设计器的文档 */
+                        schema: string;
+                        /** @description 顶层的数据字段 */
+                        fields: components["schemas"]["FormFieldInfo"][];
+                        /** @description 发布人（主体 ID） */
+                        createdBy?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 发布时间（UTC）
+                         */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "form-templates.list-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 模板 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 表单模板的版本列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 按版本降序 */
+                        items: components["schemas"]["FormTemplateVersionResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "form-templates.publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 模板 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description form-templates.publish 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 模板 ID
+                     */
+                    id: string;
+                    /** @description 读到的并发戳 */
+                    concurrencyStamp: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 表单模板的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 主键
+                         */
+                        id: string;
+                        /** @description 模板编码 */
+                        templateCode: string;
+                        /** @description 模板名称 */
+                        templateName: string;
+                        /** @description 分类 */
+                        category?: string | null;
+                        /** @description 说明 */
+                        description?: string | null;
+                        /** @description 状态 */
+                        status: components["schemas"]["FormTemplateStatus"];
+                        /** @description 草稿：表单设计器的文档 */
+                        draftSchema: string;
+                        /**
+                         * Format: int32
+                         * @description 最新的已发布版本，0 即从没发布过
+                         */
+                        publishedVersion: number;
+                        /**
+                         * Format: int32
+                         * @description 排序号
+                         */
+                        order: number;
+                        /** @description 并发戳：修改、发布与启停时原样交回 */
+                        concurrencyStamp: string;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间（UTC）
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间（UTC）
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "form-templates.set-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 模板 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description form-templates.set-status 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 模板 ID
+                     */
+                    id: string;
+                    /** @description 读到的并发戳 */
+                    concurrencyStamp: string;
+                    /** @description 目标状态 */
+                    status: components["schemas"]["FormTemplateStatus"];
+                };
+            };
+        };
+        responses: {
+            /** @description 表单模板的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 主键
+                         */
+                        id: string;
+                        /** @description 模板编码 */
+                        templateCode: string;
+                        /** @description 模板名称 */
+                        templateName: string;
+                        /** @description 分类 */
+                        category?: string | null;
+                        /** @description 说明 */
+                        description?: string | null;
+                        /** @description 状态 */
+                        status: components["schemas"]["FormTemplateStatus"];
+                        /** @description 草稿：表单设计器的文档 */
+                        draftSchema: string;
+                        /**
+                         * Format: int32
+                         * @description 最新的已发布版本，0 即从没发布过
+                         */
+                        publishedVersion: number;
+                        /**
+                         * Format: int32
+                         * @description 排序号
+                         */
+                        order: number;
+                        /** @description 并发戳：修改、发布与启停时原样交回 */
+                        concurrencyStamp: string;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间（UTC）
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间（UTC）
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "form-templates.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    page?: components["schemas"]["PageInfo"];
+                    filters?: components["schemas"]["PageFilter"][];
+                    keyword?: string | null;
+                    sorts?: components["schemas"]["PageSort"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["FormTemplateResponse"][];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
                     };
                 };
             };
@@ -36256,7 +38920,7 @@ export interface operations {
                     expression: string;
                     /** @description Cron 表达式的时区（如 Asia/Shanghai）；不填按 UTC */
                     timeZone?: string | null;
-                    /** @description 作业参数（JSON 对象的文本）；不填即没有参数 */
+                    /** @description 作业参数（JSON 对象的文本）；不填即没有参数。HTTP 调用的 secretHeaders 加密存储，各操作都不回显参数 */
                     data?: string | null;
                     /** @description 是否允许上一次没跑完时再跑 */
                     allowConcurrent?: boolean;
@@ -39880,6 +42544,78 @@ export interface operations {
             };
         };
     };
+    "my-trusted-devices.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 本人信任的全部设备 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 设备，最近开始信任的在前 */
+                        items: components["schemas"]["MyTrustedDeviceResponse"][];
+                        /**
+                         * Format: int32
+                         * @description 系统参数里记住设备的天数；0 即不提供记住设备
+                         */
+                        rememberDeviceDays: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-trusted-devices.delete": {
+        parameters: {
+            query: {
+                /** @description 设备 ID */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "my-webhook-subscriptions.list": {
         parameters: {
             query?: never;
@@ -40341,6 +43077,444 @@ export interface operations {
             };
         };
     };
+    "my-workflow-delegations.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 本人的全部审批代理（开始时间倒序） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 代理设置 */
+                        items: components["schemas"]["MyWorkflowDelegationResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-workflow-delegations.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 新建审批代理 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 代理人（这一侧的在用账号，不能是本人）
+                     */
+                    delegateUserId: string;
+                    /**
+                     * Format: date-time
+                     * @description 开始时间（可以是过去，即刻生效）
+                     */
+                    startsAt: string;
+                    /**
+                     * Format: date-time
+                     * @description 结束时间（不含，要晚于开始时间与现在）
+                     */
+                    endsAt: string;
+                    /** @description 备注（随代理记录进审批轨迹） */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 本人的一条审批代理 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 代理设置
+                         */
+                        id: string;
+                        /**
+                         * Format: uuid
+                         * @description 代理人
+                         */
+                        delegateUserId: string;
+                        /** @description 代理人的显示名（账号已删即空） */
+                        delegateUserName?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 开始时间
+                         */
+                        startsAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 结束时间（不含）
+                         */
+                        endsAt: string;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /** @description 现在的状态 */
+                        status: components["schemas"]["WorkflowDelegationStatus"];
+                        /**
+                         * Format: date-time
+                         * @description 创建时间
+                         */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-workflow-delegations.delete": {
+        parameters: {
+            query: {
+                /** @description 代理设置 */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-workflow-delegations.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 代理设置 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 修改审批代理 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 代理设置
+                     */
+                    id: string;
+                    /**
+                     * Format: uuid
+                     * @description 代理人（这一侧的在用账号，不能是本人）
+                     */
+                    delegateUserId: string;
+                    /**
+                     * Format: date-time
+                     * @description 开始时间
+                     */
+                    startsAt: string;
+                    /**
+                     * Format: date-time
+                     * @description 结束时间（不含，要晚于开始时间与现在）
+                     */
+                    endsAt: string;
+                    /** @description 备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 本人的一条审批代理 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 代理设置
+                         */
+                        id: string;
+                        /**
+                         * Format: uuid
+                         * @description 代理人
+                         */
+                        delegateUserId: string;
+                        /** @description 代理人的显示名（账号已删即空） */
+                        delegateUserName?: string | null;
+                        /**
+                         * Format: date-time
+                         * @description 开始时间
+                         */
+                        startsAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 结束时间（不含）
+                         */
+                        endsAt: string;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /** @description 现在的状态 */
+                        status: components["schemas"]["WorkflowDelegationStatus"];
+                        /**
+                         * Format: date-time
+                         * @description 创建时间
+                         */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-workflow-opinions.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 本人的常用意见 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 常用意见（排序值升序、再按创建时间） */
+                        items: components["schemas"]["MyWorkflowOpinionResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-workflow-opinions.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 新建常用意见 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 意见内容（不能全是空白，去掉首尾空白后保存） */
+                    content: string;
+                    /**
+                     * Format: int32
+                     * @description 排序值（小的在前）
+                     */
+                    sort?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description 一条常用意见 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 常用意见 ID
+                         */
+                        id: string;
+                        /** @description 意见内容 */
+                        content: string;
+                        /**
+                         * Format: int32
+                         * @description 排序值（小的在前）
+                         */
+                        sort: number;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间
+                         */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-workflow-opinions.delete": {
+        parameters: {
+            query: {
+                /** @description 常用意见 ID */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "my-workflow-opinions.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 常用意见 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 修改常用意见 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 常用意见 ID
+                     */
+                    id: string;
+                    /** @description 意见内容（不能全是空白，去掉首尾空白后保存） */
+                    content: string;
+                    /**
+                     * Format: int32
+                     * @description 排序值（小的在前）
+                     */
+                    sort?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description 一条常用意见 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 常用意见 ID
+                         */
+                        id: string;
+                        /** @description 意见内容 */
+                        content: string;
+                        /**
+                         * Format: int32
+                         * @description 排序值（小的在前）
+                         */
+                        sort: number;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间
+                         */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "notifications.create": {
         parameters: {
             query?: never;
@@ -40362,9 +43536,9 @@ export interface operations {
                     notificationType?: components["schemas"]["NotificationType"];
                     /** @description 优先级（缺省普通） */
                     priority?: components["schemas"]["NotificationPriority"];
-                    /** @description 投递目标（缺省全部） */
+                    /** @description 投递目标（缺省全部）；投给租户的只在平台一侧，另需群发权限 */
                     targetType?: components["schemas"]["NotificationTargetType"];
-                    /** @description 目标 ID（角色、部门或用户）；全部为空即可 */
+                    /** @description 目标 ID（角色、部门、用户、套餐或租户）；全部、全部租户为空即可 */
                     targetIds?: string[] | null;
                     /** @description 图标 */
                     icon?: string | null;
@@ -40398,6 +43572,8 @@ export interface operations {
                     deliveryChannels?: components["schemas"]["DeliveryChannel"][] | null;
                     /** @description 建好即发布（另需发布权限） */
                     publishImmediately?: boolean;
+                    /** @description 投给租户时每个租户里发给谁（缺省全部正常账号） */
+                    tenantAudience?: components["schemas"]["TenantAudience"];
                 };
             };
         };
@@ -40436,8 +43612,10 @@ export interface operations {
                         deliveryChannels: components["schemas"]["DeliveryChannel"][];
                         /** @description 投递目标 */
                         targetType: components["schemas"]["NotificationTargetType"];
-                        /** @description 目标 ID（角色、部门或用户） */
+                        /** @description 目标 ID（角色、部门、用户、套餐或租户） */
                         targetIds: string[];
+                        /** @description 投给租户时每个租户里发给谁 */
+                        tenantAudience: components["schemas"]["TenantAudience"];
                         /** @description 需要确认 */
                         needConfirm: boolean;
                         /** @description 强制阅读 */
@@ -40580,8 +43758,10 @@ export interface operations {
                         deliveryChannels: components["schemas"]["DeliveryChannel"][];
                         /** @description 投递目标 */
                         targetType: components["schemas"]["NotificationTargetType"];
-                        /** @description 目标 ID（角色、部门或用户） */
+                        /** @description 目标 ID（角色、部门、用户、套餐或租户） */
                         targetIds: string[];
+                        /** @description 投给租户时每个租户里发给谁 */
+                        tenantAudience: components["schemas"]["TenantAudience"];
                         /** @description 需要确认 */
                         needConfirm: boolean;
                         /** @description 强制阅读 */
@@ -40672,9 +43852,9 @@ export interface operations {
                     notificationType?: components["schemas"]["NotificationType"];
                     /** @description 优先级（缺省普通） */
                     priority?: components["schemas"]["NotificationPriority"];
-                    /** @description 投递目标（缺省全部） */
+                    /** @description 投递目标（缺省全部）；投给租户的只在平台一侧，另需群发权限 */
                     targetType?: components["schemas"]["NotificationTargetType"];
-                    /** @description 目标 ID（角色、部门或用户）；全部为空即可 */
+                    /** @description 目标 ID（角色、部门、用户、套餐或租户）；全部、全部租户为空即可 */
                     targetIds?: string[] | null;
                     /** @description 图标 */
                     icon?: string | null;
@@ -40706,6 +43886,8 @@ export interface operations {
                     remark?: string | null;
                     /** @description 投递渠道（缺省只有站内信；须包含站内信） */
                     deliveryChannels?: components["schemas"]["DeliveryChannel"][] | null;
+                    /** @description 投给租户时每个租户里发给谁（缺省全部正常账号） */
+                    tenantAudience?: components["schemas"]["TenantAudience"];
                 };
             };
         };
@@ -40744,8 +43926,10 @@ export interface operations {
                         deliveryChannels: components["schemas"]["DeliveryChannel"][];
                         /** @description 投递目标 */
                         targetType: components["schemas"]["NotificationTargetType"];
-                        /** @description 目标 ID（角色、部门或用户） */
+                        /** @description 目标 ID（角色、部门、用户、套餐或租户） */
                         targetIds: string[];
+                        /** @description 投给租户时每个租户里发给谁 */
+                        tenantAudience: components["schemas"]["TenantAudience"];
                         /** @description 需要确认 */
                         needConfirm: boolean;
                         /** @description 强制阅读 */
@@ -40844,7 +44028,7 @@ export interface operations {
                         id: string;
                         /**
                          * Format: int32
-                         * @description 这次送达的接收人数（发布：全部接收人；提醒：未读或未确认的）
+                         * @description 这次送达的接收人数（发布：全部接收人；提醒：未读或未确认的）；投给租户的发布时为 0，由投递作业逐家送达
                          */
                         recipientCount: number;
                         /**
@@ -40852,6 +44036,11 @@ export interface operations {
                          * @description 发布时间
                          */
                         publishedAt: string;
+                        /**
+                         * Format: int32
+                         * @description 投给租户的排队投递的租户数；不是投给租户的为空
+                         */
+                        tenantCount?: number | null;
                     };
                 };
             };
@@ -40912,6 +44101,8 @@ export interface operations {
                          * @description 已确认
                          */
                         confirmedCount: number;
+                        /** @description 投给租户的各家投递汇总；不是投给租户的为空 */
+                        tenants?: components["schemas"]["NotificationTenantSummary"] | null;
                     };
                 };
             };
@@ -40978,6 +44169,62 @@ export interface operations {
             };
         };
     };
+    "notifications.redeliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 通知 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description notifications.redeliver 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 通知 ID
+                     */
+                    id: string;
+                    /** @description 只重投这些租户（租户 ID）；为空即全部失败的 */
+                    tenantIds?: string[] | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 重投的结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 通知 ID
+                         */
+                        id: string;
+                        /**
+                         * Format: int32
+                         * @description 改回排队的租户数
+                         */
+                        tenantCount: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "notifications.remind": {
         parameters: {
             query?: never;
@@ -41015,7 +44262,7 @@ export interface operations {
                         id: string;
                         /**
                          * Format: int32
-                         * @description 这次送达的接收人数（发布：全部接收人；提醒：未读或未确认的）
+                         * @description 这次送达的接收人数（发布：全部接收人；提醒：未读或未确认的）；投给租户的发布时为 0，由投递作业逐家送达
                          */
                         recipientCount: number;
                         /**
@@ -41023,6 +44270,65 @@ export interface operations {
                          * @description 发布时间
                          */
                         publishedAt: string;
+                        /**
+                         * Format: int32
+                         * @description 投给租户的排队投递的租户数；不是投给租户的为空
+                         */
+                        tenantCount?: number | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "notifications.tenant-deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 通知 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description notifications.tenant-deliveries 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 通知 ID
+                     */
+                    id: string;
+                    /** @description 分页（缺省第 1 页 20 条） */
+                    page?: components["schemas"]["PageInfo"] | null;
+                    /** @description 只看这个状态的 */
+                    status?: components["schemas"]["NotificationTenantDeliveryStatus"] | null;
+                    /** @description 关键字（匹配租户 ID 与名称） */
+                    keyword?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["NotificationTenantDeliveryResponse"][];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
                     };
                 };
             };
@@ -47715,6 +51021,51 @@ export interface operations {
             };
         };
     };
+    "profile.secure-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 个人中心没有输入的请求 */
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description 「不是我」的处置结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: int32
+                         * @description 下线了几个会话
+                         */
+                        sessionsRevoked: number;
+                        /**
+                         * Format: int32
+                         * @description 取消了几台设备的信任
+                         */
+                        devicesUntrusted: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "profile.send-change-contact-code": {
         parameters: {
             query?: never;
@@ -48100,6 +51451,978 @@ export interface operations {
                          * @description 恢复码的生成时间；没生成过为空
                          */
                         recoveryCodesGeneratedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "report-dataset-rows.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description report-dataset-rows.list 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 数据集编码 */
+                    datasetCode: string;
+                    /** @description 分页（每页最多 500 行） */
+                    page: components["schemas"]["PageInfo"];
+                    /** @description 参数取值：参数名到值，多选参数是数组 */
+                    parameters?: {
+                        [key: string]: unknown;
+                    } | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            [key: string]: unknown;
+                        }[];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "report-datasets.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 报表数据集目录 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 数据集，按编码排序 */
+                        items: components["schemas"]["ReportDatasetResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "report-datasets.query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description report-datasets.query 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 数据集编码 */
+                    datasetCode: string;
+                    /** @description 参数取值：参数名到值，多选参数是数组 */
+                    parameters?: {
+                        [key: string]: unknown;
+                    } | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 取数的结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 明细行：键是数据集的字段名 */
+                        rows: {
+                            [key: string]: unknown;
+                        }[];
+                        /**
+                         * Format: int64
+                         * @description 行数
+                         */
+                        total: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reports.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description reports.create 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 报表编码（本侧唯一、创建后不可改） */
+                    reportCode: string;
+                    /** @description 报表名称 */
+                    reportName: string;
+                    /** @description 草稿报表定义 JSON */
+                    draftJson: string;
+                    /** @description 分类编码 */
+                    categoryCode?: string | null;
+                    /**
+                     * Format: int32
+                     * @description 数据大屏的刷新间隔（秒），为空即不自动刷新
+                     */
+                    refreshSeconds?: number | null;
+                    /** @description 全局报表是否向租户开放（租户报表忽略） */
+                    allowTenantUse?: boolean;
+                    /** @description 初始状态 */
+                    status?: components["schemas"]["ReportStatus"];
+                    /**
+                     * Format: int32
+                     * @description 排序号
+                     */
+                    order?: number;
+                    /** @description 备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 报表的详情 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 主键
+                         */
+                        id: string;
+                        /** @description 是否为平台全局报表 */
+                        isGlobal: boolean;
+                        /** @description 报表编码 */
+                        reportCode: string;
+                        /** @description 报表名称 */
+                        reportName: string;
+                        /** @description 分类编码 */
+                        categoryCode?: string | null;
+                        /** @description 草稿的主体种类 */
+                        bodyType: components["schemas"]["ReportBodyType"];
+                        /** @description 草稿报表定义 JSON */
+                        draftJson: string;
+                        /** @description 草稿比最新版本有改动 */
+                        draftDirty: boolean;
+                        /**
+                         * Format: int32
+                         * @description 最新发布的版本号，0 是没发布过
+                         */
+                        publishedVersion: number;
+                        /**
+                         * Format: int32
+                         * @description 数据大屏的刷新间隔（秒）
+                         */
+                        refreshSeconds?: number | null;
+                        /** @description 全局报表是否向租户开放 */
+                        allowTenantUse: boolean;
+                        /** @description 状态 */
+                        status: components["schemas"]["ReportStatus"];
+                        /**
+                         * Format: int32
+                         * @description 排序号
+                         */
+                        order: number;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /** @description 并发戳：修改、发布、恢复与启停时原样交回 */
+                        concurrencyStamp: string;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间（UTC）
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间（UTC）
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reports.delete": {
+        parameters: {
+            query: {
+                /** @description 报表 ID，1 到 100 个 */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reports.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 报表 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 报表的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 主键
+                         */
+                        id: string;
+                        /** @description 是否为平台全局报表 */
+                        isGlobal: boolean;
+                        /** @description 报表编码 */
+                        reportCode: string;
+                        /** @description 报表名称 */
+                        reportName: string;
+                        /** @description 分类编码 */
+                        categoryCode?: string | null;
+                        /** @description 草稿的主体种类 */
+                        bodyType: components["schemas"]["ReportBodyType"];
+                        /** @description 草稿报表定义 JSON */
+                        draftJson: string;
+                        /** @description 草稿比最新版本有改动 */
+                        draftDirty: boolean;
+                        /**
+                         * Format: int32
+                         * @description 最新发布的版本号，0 是没发布过
+                         */
+                        publishedVersion: number;
+                        /**
+                         * Format: int32
+                         * @description 数据大屏的刷新间隔（秒）
+                         */
+                        refreshSeconds?: number | null;
+                        /** @description 全局报表是否向租户开放 */
+                        allowTenantUse: boolean;
+                        /** @description 状态 */
+                        status: components["schemas"]["ReportStatus"];
+                        /**
+                         * Format: int32
+                         * @description 排序号
+                         */
+                        order: number;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /** @description 并发戳：修改、发布、恢复与启停时原样交回 */
+                        concurrencyStamp: string;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间（UTC）
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间（UTC）
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reports.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 报表 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description reports.update 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 报表 ID
+                     */
+                    id: string;
+                    /** @description 读到的并发戳 */
+                    concurrencyStamp: string;
+                    /** @description 报表名称 */
+                    reportName: string;
+                    /** @description 草稿报表定义 JSON */
+                    draftJson: string;
+                    /** @description 分类编码 */
+                    categoryCode?: string | null;
+                    /**
+                     * Format: int32
+                     * @description 数据大屏的刷新间隔（秒），为空即不自动刷新
+                     */
+                    refreshSeconds?: number | null;
+                    /** @description 全局报表是否向租户开放（租户报表忽略） */
+                    allowTenantUse?: boolean;
+                    /**
+                     * Format: int32
+                     * @description 排序号
+                     */
+                    order?: number;
+                    /** @description 备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 报表的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 主键
+                         */
+                        id: string;
+                        /** @description 是否为平台全局报表 */
+                        isGlobal: boolean;
+                        /** @description 报表编码 */
+                        reportCode: string;
+                        /** @description 报表名称 */
+                        reportName: string;
+                        /** @description 分类编码 */
+                        categoryCode?: string | null;
+                        /** @description 草稿的主体种类 */
+                        bodyType: components["schemas"]["ReportBodyType"];
+                        /** @description 草稿报表定义 JSON */
+                        draftJson: string;
+                        /** @description 草稿比最新版本有改动 */
+                        draftDirty: boolean;
+                        /**
+                         * Format: int32
+                         * @description 最新发布的版本号，0 是没发布过
+                         */
+                        publishedVersion: number;
+                        /**
+                         * Format: int32
+                         * @description 数据大屏的刷新间隔（秒）
+                         */
+                        refreshSeconds?: number | null;
+                        /** @description 全局报表是否向租户开放 */
+                        allowTenantUse: boolean;
+                        /** @description 状态 */
+                        status: components["schemas"]["ReportStatus"];
+                        /**
+                         * Format: int32
+                         * @description 排序号
+                         */
+                        order: number;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /** @description 并发戳：修改、发布、恢复与启停时原样交回 */
+                        concurrencyStamp: string;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间（UTC）
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间（UTC）
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reports.list-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 报表 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 报表的版本列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 版本，新的在前 */
+                        items: components["schemas"]["ReportVersionResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reports.publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 报表 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description reports.publish 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 报表 ID
+                     */
+                    id: string;
+                    /** @description 读到的并发戳 */
+                    concurrencyStamp: string;
+                    /** @description 发布说明 */
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 报表的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 主键
+                         */
+                        id: string;
+                        /** @description 是否为平台全局报表 */
+                        isGlobal: boolean;
+                        /** @description 报表编码 */
+                        reportCode: string;
+                        /** @description 报表名称 */
+                        reportName: string;
+                        /** @description 分类编码 */
+                        categoryCode?: string | null;
+                        /** @description 草稿的主体种类 */
+                        bodyType: components["schemas"]["ReportBodyType"];
+                        /** @description 草稿报表定义 JSON */
+                        draftJson: string;
+                        /** @description 草稿比最新版本有改动 */
+                        draftDirty: boolean;
+                        /**
+                         * Format: int32
+                         * @description 最新发布的版本号，0 是没发布过
+                         */
+                        publishedVersion: number;
+                        /**
+                         * Format: int32
+                         * @description 数据大屏的刷新间隔（秒）
+                         */
+                        refreshSeconds?: number | null;
+                        /** @description 全局报表是否向租户开放 */
+                        allowTenantUse: boolean;
+                        /** @description 状态 */
+                        status: components["schemas"]["ReportStatus"];
+                        /**
+                         * Format: int32
+                         * @description 排序号
+                         */
+                        order: number;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /** @description 并发戳：修改、发布、恢复与启停时原样交回 */
+                        concurrencyStamp: string;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间（UTC）
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间（UTC）
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reports.restore-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 报表 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description reports.restore-version 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 报表 ID
+                     */
+                    id: string;
+                    /** @description 读到的并发戳 */
+                    concurrencyStamp: string;
+                    /**
+                     * Format: int32
+                     * @description 要抄回草稿的版本号
+                     */
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description 报表的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 主键
+                         */
+                        id: string;
+                        /** @description 是否为平台全局报表 */
+                        isGlobal: boolean;
+                        /** @description 报表编码 */
+                        reportCode: string;
+                        /** @description 报表名称 */
+                        reportName: string;
+                        /** @description 分类编码 */
+                        categoryCode?: string | null;
+                        /** @description 草稿的主体种类 */
+                        bodyType: components["schemas"]["ReportBodyType"];
+                        /** @description 草稿报表定义 JSON */
+                        draftJson: string;
+                        /** @description 草稿比最新版本有改动 */
+                        draftDirty: boolean;
+                        /**
+                         * Format: int32
+                         * @description 最新发布的版本号，0 是没发布过
+                         */
+                        publishedVersion: number;
+                        /**
+                         * Format: int32
+                         * @description 数据大屏的刷新间隔（秒）
+                         */
+                        refreshSeconds?: number | null;
+                        /** @description 全局报表是否向租户开放 */
+                        allowTenantUse: boolean;
+                        /** @description 状态 */
+                        status: components["schemas"]["ReportStatus"];
+                        /**
+                         * Format: int32
+                         * @description 排序号
+                         */
+                        order: number;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /** @description 并发戳：修改、发布、恢复与启停时原样交回 */
+                        concurrencyStamp: string;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间（UTC）
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间（UTC）
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reports.set-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 报表 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description reports.set-status 的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 报表 ID
+                     */
+                    id: string;
+                    /** @description 读到的并发戳 */
+                    concurrencyStamp: string;
+                    /** @description 目标状态 */
+                    status: components["schemas"]["ReportStatus"];
+                    /** @description 操作备注：给了即替换备注，不给保留原备注 */
+                    remark?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 报表的详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 主键
+                         */
+                        id: string;
+                        /** @description 是否为平台全局报表 */
+                        isGlobal: boolean;
+                        /** @description 报表编码 */
+                        reportCode: string;
+                        /** @description 报表名称 */
+                        reportName: string;
+                        /** @description 分类编码 */
+                        categoryCode?: string | null;
+                        /** @description 草稿的主体种类 */
+                        bodyType: components["schemas"]["ReportBodyType"];
+                        /** @description 草稿报表定义 JSON */
+                        draftJson: string;
+                        /** @description 草稿比最新版本有改动 */
+                        draftDirty: boolean;
+                        /**
+                         * Format: int32
+                         * @description 最新发布的版本号，0 是没发布过
+                         */
+                        publishedVersion: number;
+                        /**
+                         * Format: int32
+                         * @description 数据大屏的刷新间隔（秒）
+                         */
+                        refreshSeconds?: number | null;
+                        /** @description 全局报表是否向租户开放 */
+                        allowTenantUse: boolean;
+                        /** @description 状态 */
+                        status: components["schemas"]["ReportStatus"];
+                        /**
+                         * Format: int32
+                         * @description 排序号
+                         */
+                        order: number;
+                        /** @description 备注 */
+                        remark?: string | null;
+                        /** @description 并发戳：修改、发布、恢复与启停时原样交回 */
+                        concurrencyStamp: string;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间（UTC）
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 修改时间（UTC）
+                         */
+                        modifiedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reports.browse": {
+        parameters: {
+            query?: {
+                /** @description 只列这个分类的 */
+                categoryCode?: string | null;
+                /** @description 只列这种主体的（数据大屏传 Dashboard） */
+                bodyType?: components["schemas"]["ReportBodyType"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 报表目录 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 报表，按排序号再按名称 */
+                        items: components["schemas"]["ReportCatalogItemResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reports.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    page?: components["schemas"]["PageInfo"];
+                    filters?: components["schemas"]["PageFilter"][];
+                    keyword?: string | null;
+                    sorts?: components["schemas"]["PageSort"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ReportResponse"][];
+                        /** Format: int64 */
+                        total: number;
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reports.resolve": {
+        parameters: {
+            query: {
+                /** @description 报表编码 */
+                reportCode: string;
+                /** @description 作用域，缺省自动 */
+                scope?: components["schemas"]["ReportScope"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 按编码解析出的报表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 报表 ID
+                         */
+                        id: string;
+                        /** @description 报表编码 */
+                        reportCode: string;
+                        /** @description 报表名称 */
+                        reportName: string;
+                        /** @description 分类编码 */
+                        categoryCode?: string | null;
+                        /** @description 主体种类 */
+                        bodyType: components["schemas"]["ReportBodyType"];
+                        /**
+                         * Format: int32
+                         * @description 数据大屏的刷新间隔（秒）
+                         */
+                        refreshSeconds?: number | null;
+                        /**
+                         * Format: int32
+                         * @description 发布的版本号
+                         */
+                        version: number;
+                        /** @description 发布的报表定义 JSON */
+                        reportJson: string;
+                        /** @description 请求的作用域 */
+                        requestedScope: components["schemas"]["ReportScope"];
+                        /** @description 实际命中的作用域：Tenant 或 Global */
+                        resolvedScope: components["schemas"]["ReportScope"];
+                        /**
+                         * Format: date-time
+                         * @description 发布时间（UTC）
+                         */
+                        publishedAt: string;
                     };
                 };
             };
@@ -51148,7 +55471,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 办理、转办或加签之后的实例 */
+            /** @description 审批动作或管理员干预（改派、跳转）之后的实例 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -51207,7 +55530,180 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 办理、转办或加签之后的实例 */
+            /** @description 审批动作或管理员干预（改派、跳转）之后的实例 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 流程实例
+                         */
+                        instanceId: string;
+                        /** @description 实例状态 */
+                        instanceStatus: components["schemas"]["WorkflowInstanceStatus"];
+                        /** @description 办理后实例故障时的原因（审批已记下，是后续节点或业务回写出错，要管理员处理后重试） */
+                        faultMessage?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "tasks.remove-assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 任务 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 减签 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 任务 ID
+                     */
+                    id: string;
+                    /** @description 减掉谁（同一节点还没办理的受理人，可选的人见审批详情待办里的 removableAssignees） */
+                    userIds: string[];
+                    /** @description 意见 */
+                    comment?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 审批动作或管理员干预（改派、跳转）之后的实例 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 流程实例
+                         */
+                        instanceId: string;
+                        /** @description 实例状态 */
+                        instanceStatus: components["schemas"]["WorkflowInstanceStatus"];
+                        /** @description 办理后实例故障时的原因（审批已记下，是后续节点或业务回写出错，要管理员处理后重试） */
+                        faultMessage?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "tasks.resubmit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 任务 ID（退回给发起人的待办） */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 重新提交 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 任务 ID（退回给发起人的待办）
+                     */
+                    id: string;
+                    /** @description 意见 */
+                    comment?: string | null;
+                    /** @description 改过的流程变量（JSON 对象文本） */
+                    variables?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 审批动作或管理员干预（改派、跳转）之后的实例 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 流程实例
+                         */
+                        instanceId: string;
+                        /** @description 实例状态 */
+                        instanceStatus: components["schemas"]["WorkflowInstanceStatus"];
+                        /** @description 办理后实例故障时的原因（审批已记下，是后续节点或业务回写出错，要管理员处理后重试） */
+                        faultMessage?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "tasks.return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 任务 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 退回 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 任务 ID
+                     */
+                    id: string;
+                    /** @description 退回到哪个节点（不填即上一步；可选的节点见审批详情待办里的 returnTargets） */
+                    targetNodeId?: string | null;
+                    /** @description 意见 */
+                    comment?: string | null;
+                    /** @description 退回给发起人：发起人收到一条重新提交的待办，流程不结束；与 targetNodeId 不能同时给 */
+                    toStarter?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description 审批动作或管理员干预（改派、跳转）之后的实例 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -51267,7 +55763,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 办理、转办或加签之后的实例 */
+            /** @description 审批动作或管理员干预（改派、跳转）之后的实例 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -51283,6 +55779,48 @@ export interface operations {
                         instanceStatus: components["schemas"]["WorkflowInstanceStatus"];
                         /** @description 办理后实例故障时的原因（审批已记下，是后续节点或业务回写出错，要管理员处理后重试） */
                         faultMessage?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "tasks.approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 批量同意调用方的一批待办 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 任务 ID */
+                    ids: string[];
+                    /** @description 意见（每条都用这一句） */
+                    comment?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
                     };
                 };
             };
@@ -52300,6 +56838,8 @@ export interface operations {
                         userCount: number;
                         /** @description 有效配额与用量（席位、存储） */
                         quota: components["schemas"]["TenantQuotaResponse"];
+                        /** @description 当前到期时间的到期提醒；没有到期时间为空 */
+                        expiryReminder?: components["schemas"]["TenantExpiryReminderResponse"] | null;
                     };
                 };
             };
@@ -54427,6 +58967,46 @@ export interface operations {
             };
         };
     };
+    "users.revoke-trusted-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 用户批量操作的请求 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 目标用户 ID，1 到 100 个 */
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        succeeded: string[];
+                        failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "users.unlock": {
         parameters: {
             query?: never;
@@ -55931,6 +60511,88 @@ export interface operations {
             };
         };
     };
+    "workflow-definitions.copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 被复制的定义 ID（任何状态） */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 把流程定义复制成另一个流程 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 被复制的定义 ID（任何状态）
+                     */
+                    id: string;
+                    /** @description 新流程的名字，这一侧还没有用过 */
+                    name: string;
+                    /** @description 新流程的显示名；不填沿用原来的 */
+                    displayName?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 流程定义详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 定义 ID
+                         */
+                        id: string;
+                        /** @description 名字 */
+                        name: string;
+                        /**
+                         * Format: int32
+                         * @description 版本
+                         */
+                        version: number;
+                        /** @description 显示名 */
+                        displayName?: string | null;
+                        /** @description 说明 */
+                        description?: string | null;
+                        /** @description 分类 */
+                        category?: string | null;
+                        /** @description 状态 */
+                        status: components["schemas"]["WorkflowDefinitionStatus"];
+                        /**
+                         * Format: date-time
+                         * @description 创建时间
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 发布时间
+                         */
+                        publishedAt?: string | null;
+                        /** @description 关联的审批业务的显示名文案键 */
+                        businessNameKey?: string | null;
+                        /** @description 整份定义（WorkflowJson） */
+                        document: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "workflow-definitions.publish": {
         parameters: {
             query?: never;
@@ -55995,6 +60657,71 @@ export interface operations {
                         businessNameKey?: string | null;
                         /** @description 整份定义（WorkflowJson） */
                         document: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "workflow-definitions.simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 定义 ID（草稿或已发布的都可以） */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 推演流程定义 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 定义 ID（草稿或已发布的都可以）
+                     */
+                    id: string;
+                    /** @description 起始变量（JSON 对象文本），与发起时一样补缺省值、核对必填 */
+                    variables?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description 发起人（不填即调用方）
+                     */
+                    starterId?: string | null;
+                    /** @description 假定的审批结论（没给的审批节点按同意） */
+                    outcomes?: components["schemas"]["WorkflowSimulationOutcomeRequest"][] | null;
+                    /** @description 设计器里还没保存的整份定义（WorkflowJson）；不给即按已保存的推演 */
+                    document?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 推演结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 怎样结束：走到结束节点、终止、出错、会循环（再次到达走过的节点）或停在汇合处 */
+                        end: components["schemas"]["WorkflowSimulationEnd"];
+                        /** @description 走到的结束节点的结论 */
+                        outcome?: string | null;
+                        /** @description 停下的节点（循环时是再次到达的节点，出错时是出错的节点，停在汇合处时是那个汇合） */
+                        stoppedAtNodeId?: string | null;
+                        /** @description 停下的节点名 */
+                        stoppedAtNodeName?: string | null;
+                        /** @description 按到达先后经过的节点 */
+                        steps: components["schemas"]["WorkflowSimulationStepResponse"][];
                     };
                 };
             };
@@ -56153,6 +60880,90 @@ export interface operations {
             };
         };
     };
+    "workflow-definitions.export": {
+        parameters: {
+            query: {
+                /** @description 定义 ID */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 导出的流程定义文件 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 建议的文件名 */
+                        fileName: string;
+                        /** @description 文件内容（JSON），原样交给 workflow-definitions.import 即可导入 */
+                        content: string;
+                        /**
+                         * Format: int32
+                         * @description 文件里的定义个数
+                         */
+                        count: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "workflow-definitions.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 导入流程定义文件 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 由 workflow-definitions.export 导出的文件内容 */
+                    content: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 导入的结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 建成草稿的定义 */
+                        succeeded: components["schemas"]["ImportedWorkflowDefinition"][];
+                        /** @description 没能导入的定义 */
+                        failed: components["schemas"]["WorkflowDefinitionImportFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "workflow-definitions.list": {
         parameters: {
             query?: never;
@@ -56182,6 +60993,40 @@ export interface operations {
                         /** Format: int64 */
                         total: number;
                         page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "workflow-definitions.list-form-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 设计器可绑定的表单模板 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 表单模块是否开着（关掉时设计器不出绑定项） */
+                        enabled: boolean;
+                        /** @description 启用且已发布的模板，带最新版本的字段 */
+                        items: components["schemas"]["FormTemplateSummary"][];
                     };
                 };
             };
@@ -56303,6 +61148,128 @@ export interface operations {
                         waits: components["schemas"]["WorkflowWaitResponse"][];
                         /** @description 实例所用的定义（WorkflowJson），画流程图与节点状态用 */
                         document?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "workflow-instances.jump": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 流程实例 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 跳转流程实例 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 流程实例
+                     */
+                    id: string;
+                    /** @description 目标节点（这个定义里的审批节点或并行网关） */
+                    targetNodeId: string;
+                    /** @description 原因（进审批轨迹） */
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 审批动作或管理员干预（改派、跳转）之后的实例 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 流程实例
+                         */
+                        instanceId: string;
+                        /** @description 实例状态 */
+                        instanceStatus: components["schemas"]["WorkflowInstanceStatus"];
+                        /** @description 办理后实例故障时的原因（审批已记下，是后续节点或业务回写出错，要管理员处理后重试） */
+                        faultMessage?: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "workflow-instances.reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 流程实例 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description 改派一条待办 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description 流程实例
+                     */
+                    id: string;
+                    /**
+                     * Format: uuid
+                     * @description 待办（实例详情里用户任务等待的 ID）
+                     */
+                    taskId: string;
+                    /**
+                     * Format: uuid
+                     * @description 新受理人（这一侧的在用账号）
+                     */
+                    targetUserId: string;
+                    /** @description 原因（随转办通知发给新受理人，进审批轨迹） */
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 审批动作或管理员干预（改派、跳转）之后的实例 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 流程实例
+                         */
+                        instanceId: string;
+                        /** @description 实例状态 */
+                        instanceStatus: components["schemas"]["WorkflowInstanceStatus"];
+                        /** @description 办理后实例故障时的原因（审批已记下，是后续节点或业务回写出错，要管理员处理后重试） */
+                        faultMessage?: string | null;
                     };
                 };
             };
@@ -56632,6 +61599,49 @@ export interface operations {
             };
         };
     };
+    "workflow-instances.statistics": {
+        parameters: {
+            query: {
+                /** @description 起（含）：实例按发起时间、办理按办理时间落在范围里 */
+                from: string;
+                /** @description 止（不含），与起至多相隔 366 天 */
+                to: string;
+                /** @description 只看这个流程（定义名）；不填看全部 */
+                definitionName?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 审批效率统计 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 总览 */
+                        summary: components["schemas"]["WorkflowStatisticsSummary"];
+                        /** @description 各节点的办理情况，平均用时长的在前 */
+                        nodes: components["schemas"]["WorkflowNodeStatistics"][];
+                        /** @description 各审批人的办理情况，办得多的在前 */
+                        approvers: components["schemas"]["WorkflowApproverStatistics"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "workflow-instances.suspend": {
         parameters: {
             query?: never;
@@ -56702,6 +61712,200 @@ export interface operations {
                     "application/json": {
                         succeeded: string[];
                         failed: components["schemas"]["BatchFailure"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "workflow-launches.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 发起中心 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 表单模块是否开着（关掉时没有可发起的流程） */
+                        enabled: boolean;
+                        /** @description 调用方可发起的流程，按分类、标题排 */
+                        items: components["schemas"]["WorkflowLaunchResponse"][];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "workflow-launches.get-form": {
+        parameters: {
+            query: {
+                /** @description 定义名 */
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 发起表单 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 定义名 */
+                        name: string;
+                        /**
+                         * Format: int32
+                         * @description 定义版本（发起时原样带回）
+                         */
+                        version: number;
+                        /** @description 显示名 */
+                        title: string;
+                        /** @description 说明 */
+                        description?: string | null;
+                        /** @description 分类 */
+                        category?: string | null;
+                        /** @description 表单模板编码 */
+                        templateCode: string;
+                        /** @description 表单模板名称 */
+                        templateName: string;
+                        /**
+                         * Format: int32
+                         * @description 绑定的模板版本
+                         */
+                        templateVersion: number;
+                        /** @description 表单文档（JSON） */
+                        schema: string;
+                        /** @description 开始节点的字段权限 */
+                        access: components["schemas"]["WorkflowFormAccessResponse"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "workflow-launches.start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 填表发起 */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 定义名 */
+                    name: string;
+                    /**
+                     * Format: int32
+                     * @description 定义版本（取发起表单时给的；其间这个版本停用了即不可发起）
+                     */
+                    version: number;
+                    /** @description 实例标题，空即取定义的显示名 */
+                    displayName?: string | null;
+                    /** @description 表单数据（JSON 对象文本），空即全用缺省值 */
+                    data?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description 流程实例（列表的一行） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 实例 ID
+                         */
+                        id: string;
+                        /**
+                         * Format: uuid
+                         * @description 定义 ID
+                         */
+                        definitionId: string;
+                        /** @description 定义名 */
+                        definitionName: string;
+                        /**
+                         * Format: int32
+                         * @description 定义版本
+                         */
+                        definitionVersion: number;
+                        /** @description 标题（发起时给的显示名，没给取定义的显示名） */
+                        title: string;
+                        /** @description 状态 */
+                        status: components["schemas"]["WorkflowInstanceStatus"];
+                        /** @description 关联 ID（审批业务的单据 ID） */
+                        correlationId?: string | null;
+                        /**
+                         * Format: uuid
+                         * @description 发起人
+                         */
+                        starterId?: string | null;
+                        /** @description 发起人显示名 */
+                        starterName?: string | null;
+                        /**
+                         * Format: uuid
+                         * @description 父实例（子流程）
+                         */
+                        parentInstanceId?: string | null;
+                        /**
+                         * Format: int32
+                         * @description 子流程深度，顶层为 0
+                         */
+                        depth: number;
+                        /**
+                         * Format: date-time
+                         * @description 创建时间
+                         */
+                        createdAt: string;
+                        /**
+                         * Format: date-time
+                         * @description 结束时间
+                         */
+                        endedAt?: string | null;
+                        /** @description 结论 */
+                        outcome?: string | null;
+                        /** @description 故障信息 */
+                        faultMessage?: string | null;
                     };
                 };
             };

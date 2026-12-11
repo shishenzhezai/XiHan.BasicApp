@@ -75,33 +75,102 @@ export default {
   },
   component: {
     about: {
-      description: '基于 XiHan.Framework 与 XiHan.UI 的企业级多租户中后台内核',
-      tag_multi_tenant: '多租户',
-      tag_contract_driven: '契约驱动',
-      tag_capability_packages: '能力包装配',
-      sub_build_time: 'Build Time',
-      sub_docs: 'Documentation',
-      sub_source_repo: 'Source Repository',
-      core_capabilities: '核心能力',
-      cap_identity_title: '身份与授权',
-      cap_identity_desc: '用户、租户、组织与 RBAC / ABAC 授权分平台侧、租户侧两套上下文；权限码按包声明、按钮即操作，套餐门控、数据范围与字段安全都在后端执行。',
-      cap_contract_title: '操作即契约',
-      cap_contract_desc: '业务接口都是在统一管道里执行的操作，认证、授权、校验、事务与审计逐层经过；一份 OpenAPI 契约生成前端的客户端、类型与权限码表，失败是带消息键的值。',
-      cap_packages_title: '能力包装配',
-      cap_packages_desc: '身份、租户、组织、授权之上是设置、文件、通知、审计、运维等平台能力，工作流、AI、聊天、代码生成、打印按需装入；只读目录类操作同时暴露为 MCP / AI 工具。',
-      cap_realtime_title: '实时与智能',
-      cap_realtime_desc: 'SignalR 推送任务进度、通知与在线状态；AI 助手、提示词与知识库接在同一套授权之上。',
-      platform_features: '平台特性',
-      feature_runtime_label: '运行时',
-      feature_runtime_value: '.NET · XiHan.Framework',
-      feature_data_label: '数据层',
-      feature_data_value: 'SqlSugar · 平台库 / 租户库',
-      feature_frontend_label: '前端',
-      feature_frontend_value: 'Vue · XiHan.UI',
-      feature_i18n_label: '国际化',
-      feature_i18n_value: '十种语言',
-      feature_architecture_label: '架构模式',
-      feature_architecture_value: '能力包分层 · 管道执行',
+      repository: '代码仓库',
+      docs: '官方文档',
+      stacks: {
+        framework: {
+          category: '后端框架',
+          specs: {
+            architecture: {
+              label: '架构',
+              value: '微内核 · 能力图谱',
+            },
+            pipeline: {
+              label: '执行管道',
+              value: '11 个阶段',
+            },
+            protocols: {
+              label: '调用协议',
+            },
+            aot: {
+              label: '发布方式',
+            },
+          },
+        },
+        ui: {
+          category: '前端组件',
+          specs: {
+            adapters: {
+              label: '适配框架',
+            },
+            components: {
+              label: '组件',
+              value: '近 150 个',
+            },
+            theming: {
+              label: '主题',
+              value: '8 个视觉轴 · 3 层令牌',
+            },
+            a11y: {
+              label: '键盘与读屏',
+            },
+          },
+        },
+        designers: {
+          category: '可视化设计器',
+          name: 'XiHan 设计器',
+          products: {
+            flow: '流程设计器',
+            form: '表单设计器',
+            print: '打印设计器',
+            report: '报表设计器',
+          },
+          specs: {
+            kinds: {
+              label: '设计器',
+              values: {
+                flow: '流程',
+                form: '表单',
+                print: '打印',
+                report: '报表',
+              },
+            },
+            fields: {
+              label: '表单组件',
+            },
+            print: {
+              label: '打印排版',
+              value: '毫米级',
+            },
+            charts: {
+              label: '报表图表',
+              value: '7 类',
+            },
+          },
+        },
+        app: {
+          category: '基础应用',
+          specs: {
+            authorization: {
+              label: '授权模型',
+            },
+            tenancy: {
+              label: '租户数据',
+              values: {
+                shared: '共享库',
+                dedicated: '独立库',
+              },
+            },
+            databases: {
+              label: '数据库',
+            },
+            locales: {
+              label: '界面语言',
+              value: '10 种',
+            },
+          },
+        },
+      },
       backend_dependencies: '后端生产环境依赖 (NuGet)',
       frontend_dependencies: '前端生产环境依赖 (NPM)',
       frontend_dev_dependencies: '前端开发环境依赖 (NPM)',
@@ -509,6 +578,18 @@ export default {
         logout_all_title: '登出所有设备',
         msg_device_logged_out: '设备已登出',
         msg_others_logged_out: '已登出所有其他设备',
+        btn_untrust: '取消信任',
+        confirm_untrust: '取消对这台设备的信任？之后在它上面登录要完成两步验证。',
+        msg_secured: '已下线 {sessions} 个会话，取消 {devices} 台设备的信任。请尽快修改密码。',
+        msg_untrusted: '已取消信任',
+        not_me_content: '将下线除当前设备外的全部会话，并取消所有设备的信任。处理后请尽快修改密码。',
+        not_me_ok: '下线并取消信任',
+        not_me_title: '不是你本人登录？',
+        trusted_desc: '两步验证时勾选「记住这台设备」后，{days} 天内在这台设备登录免两步验证；修改密码、账号被锁定或停用后全部失效。',
+        trusted_empty: '没有可信设备',
+        trusted_empty_desc: '两步验证时勾选「记住这台设备」即会出现在这里。',
+        trusted_title: '可信设备',
+        trusted_until: '信任到 {time}',
         section_desc: '查看当前账号已登录的设备，可远程登出可疑设备。',
         section_title: '登录设备管理',
         status_online: '在线',
@@ -1198,6 +1279,7 @@ export default {
     system_logs: '系统日志',
     file_services: '文件服务',
     print_services: '打印服务',
+    report_development: '报表开发',
     online_dev: '在线开发',
     plugin_apps: '插件应用',
     message_center: '消息中心',
@@ -1210,12 +1292,6 @@ export default {
   page: {
     about: {
       title: '关于项目',
-      name_author: '名称及作者',
-      version: '版本',
-      license: '许可证',
-      release_time: '发布时间',
-      docs: '官方文档',
-      repository: '仓库地址',
       keywords: '关键词',
       empty_keywords: '暂无关键词',
     },
@@ -1296,6 +1372,7 @@ export default {
       two_factor_recovery_subtitle: '认证器不在手边时，输入一个没用过的恢复码',
       two_factor_recovery_hint: '每个恢复码只能用一次，大小写与连字符不限',
       two_factor_method_totp: '认证器（Authenticator）',
+      two_factor_remember_device: '记住这台设备，{days} 天内免两步验证',
       two_factor_resend: '重新发送',
       two_factor_select_subtitle: '您的账号已开启两步验证，请选择一种方式进行身份验证',
       two_factor_select_title: '选择验证方式',
@@ -1748,6 +1825,9 @@ export default {
   },
   file_upload: {
     interrupted: '上传中断了，已传的部分会保留：再次上传同一个文件即从中断处继续',
+    type_not_allowed: '不允许上传 {extension} 文件',
+    extension_missing: '「{name}」没有扩展名，认不出文件类型，不能上传',
+    too_large: '文件超过 {max} 的上限，不能上传',
   },
   print_service: {
     template_version_changed: '打印模板已被更新，请关闭模拟数据表单后重新打开。',
@@ -1781,7 +1861,7 @@ export default {
     replay: '新版亮点',
     intro: {
       title: '欢迎使用 {name}',
-      lead: '全新一代，从里到外重新打造。花一分钟，看看这一版带来了什么。',
+      lead: '全新一代，从框架、组件库到应用，里里外外重新打造。花几分钟，看看这一版带来了什么。',
       start: '看看新变化',
       enter: '直接进入',
     },
@@ -1865,6 +1945,300 @@ export default {
       demo_verify: '验证你的身份',
       demo_touch: '轻触指纹传感器',
       demo_verified: '已验证',
+    },
+    chapters: {
+      framework: {
+        category: '框架',
+        title: '基于 XiHan.Framework v5',
+        description: '全新的微内核 .NET 框架。后端构建于它之上：微内核只承载宿主与契约，能力按图谱在启动前求解，每次调用走过固定的执行管道，一份操作契约同时服务多种协议。',
+        pages: {
+          kernel: {
+            title: '小内核，按图谱装配',
+            description: '内核只留宿主、能力图谱、管道与操作契约，其余能力按需引用。依赖在启动前按图谱求解，缺了、冲突了当场报错；每次调用都走过同样的十一个阶段。',
+          },
+          contract: {
+            title: '一份契约，处处可用',
+            description: '操作只声明一次，HTTP、gRPC、MCP 与命令行同时可用，也能直接交给大模型当工具。失败统一成错误码与消息键，按调用方的语言说话。',
+          },
+          lean: {
+            title: '轻装上阵，随时扩展',
+            description: '内核零反射，可以 Native AOT 发布；每项能力都带零依赖的默认实现，本地即开即跑，上线只换 Provider。插件分三级隔离，出了问题不连累宿主。',
+          },
+          data: {
+            title: '租户安全，开箱即用',
+            description: '租户在管道里统一解析，数据自动隔离，也可以一个租户一个库；API Key、JWT 与 OpenID Connect 开箱即用；两级缓存与租约锁让多实例部署也稳。',
+          },
+          async: {
+            title: '流程消息，一套到底',
+            description: '审批流程引擎、带发件箱的可靠消息、集群定时任务都是框架的内置能力：业务数据与消息同一事务提交，定时任务多实例只跑一次。',
+          },
+        },
+        items: {
+          microkernel: {
+            title: '微内核架构',
+          },
+          capability_graph: {
+            title: '能力图谱装配',
+          },
+          pipeline: {
+            title: '十一阶段执行管道',
+          },
+          protocols: {
+            title: '一份契约多协议',
+          },
+          aot: {
+            title: '零反射与 AOT',
+          },
+          defaults: {
+            title: '零依赖默认实现',
+          },
+          tenancy: {
+            title: '多租户与分库',
+          },
+          security: {
+            title: '认证与授权',
+          },
+          ai_tools: {
+            title: '操作即 AI 工具',
+          },
+          plugins: {
+            title: '三级隔离插件',
+          },
+          workflow: {
+            title: '审批工作流引擎',
+          },
+          messaging: {
+            title: '可靠消息与发件箱',
+          },
+          errors: {
+            title: '统一错误与多语言',
+          },
+          scheduling: {
+            title: '集群定时任务',
+          },
+          caching: {
+            title: '分布式缓存与锁',
+          },
+        },
+      },
+      ui: {
+        category: '组件库',
+        title: '基于 XiHan.UI v6',
+        description: '全新的框架无关 Headless UI 组件库。前端整体构建于它之上：状态、交互与无障碍沉在无头内核，多个框架共用同一份行为，外观交给令牌驱动的纯 CSS 皮肤。',
+        pages: {
+          headless: {
+            title: '行为写一次，三端用',
+            description: '组件的状态、交互与无障碍沉在无头内核里，Vue、React 与 Web Components 跑同一份行为、过同一套测试；除宿主框架外，不引任何第三方运行时依赖。',
+          },
+          components: {
+            title: '组件图表，一应俱全',
+            description: '近一百五十个组件覆盖中后台的方方面面；十类图表与企业级数据表格出自同一套内核，配色、交互与无障碍一脉相承。',
+          },
+          theme: {
+            title: '主题，从种子长出来',
+            description: '明暗、密度、对比度、方向等八个视觉轴各自切换，三层设计令牌把它们落到每个组件；挑一个品牌色，整套界面随之换色。',
+          },
+          craft: {
+            title: '皮肤键盘，细节到位',
+            description: '皮肤是分层的纯 CSS，想改哪里改哪里、不用拼优先级；键盘与读屏按 W3C APG 实现；十种语言开箱即用，日期与数字随区域变化。',
+          },
+          expressive: {
+            title: '有动效，也有声音',
+            description: 'WebGL2 动态背景、现场合成的界面音效，再加上一整套拼装画布式设计器的零件，让应用更有表现力。',
+          },
+        },
+        items: {
+          headless: {
+            title: '框架无关的无头内核',
+          },
+          parity: {
+            title: '三端同一份合同',
+          },
+          components: {
+            title: '近一百五十个组件',
+          },
+          environment: {
+            title: '八轴视觉环境',
+          },
+          tokens: {
+            title: '三层设计令牌',
+          },
+          skins: {
+            title: '纯 CSS 分层皮肤',
+          },
+          a11y: {
+            title: '无障碍即判据',
+          },
+          zero_deps: {
+            title: '零第三方运行时依赖',
+          },
+          charts: {
+            title: '数据可视化',
+          },
+          table: {
+            title: '企业级数据表格',
+          },
+          brand: {
+            title: '品牌色一键派生',
+          },
+          locales: {
+            title: '十种内建语言',
+          },
+          backgrounds: {
+            title: '动态背景',
+          },
+          sound: {
+            title: '程序化界面音效',
+          },
+          designer_kit: {
+            title: '设计器零件',
+          },
+        },
+      },
+      designers: {
+        category: '设计器',
+        title: '搭载 XiHan 设计器 v1',
+        description: '全新的流程、表单、打印、报表四款可视化设计器。共用同一套外壳、面板与快捷键，学会一款即可上手：拖拽编排审批流、搭建表单、排版打印模板、设计报表与看板。',
+        pages: {
+          shell: {
+            title: '设计器，一套手感',
+            description: '流程、表单、打印、报表四款设计器共用同一套外壳：菜单、面板与快捷键一致，每一步都能在历史里撤销回溯。',
+          },
+          flow: {
+            title: '审批流，拖出来就跑',
+            description: '节点拖进画布、连线、一键自动布局；画好的流程直接交给工作流引擎运行，实例走到哪一步，图上看得清清楚楚。',
+          },
+          form: {
+            title: '表单，所见即所得',
+            description: '四十多种组件拖拽成表，校验与联动点选配置；随时切到预览，在桌面、平板、手机三种宽度下亲手试填。',
+          },
+          print: {
+            title: '打印，精确到毫米',
+            description: '按真实纸张排版，表格随数据自动分页、重复表头、带本页小计；装上打印客户端，免弹窗直达指定打印机。',
+          },
+          report: {
+            title: '报表，拖拽成图',
+            description: '明细、分组与交叉表随拖随出，小计合计自动算好；七类图表配指标卡组成看板，点一下就能联动筛选其它卡片。',
+          },
+        },
+        items: {
+          shell: {
+            title: '统一设计器外壳',
+          },
+          history: {
+            title: '可回溯的撤销重做',
+          },
+          shortcuts: {
+            title: '统一快捷键',
+          },
+          flow_canvas: {
+            title: '拖拽编排审批流',
+          },
+          flow_engine: {
+            title: '直通工作流引擎',
+          },
+          flow_trace: {
+            title: '运行轨迹可视化',
+          },
+          form_fields: {
+            title: '四十余种表单组件',
+          },
+          form_rules: {
+            title: '校验与联动规则',
+          },
+          form_preview: {
+            title: '设计预览一键切换',
+          },
+          print_paging: {
+            title: '按数据自动分页',
+          },
+          print_direct: {
+            title: '本地静默直打',
+          },
+          print_ruler: {
+            title: '毫米级精准排版',
+          },
+          report_pivot: {
+            title: '明细、分组与交叉表',
+          },
+          report_charts: {
+            title: '七类图表看板',
+          },
+          report_linking: {
+            title: '卡片联动筛选',
+          },
+        },
+      },
+      app: {
+        category: '应用',
+        title: 'XiHan.BasicApp v6',
+        description: '全新一代通用后台内核。在新框架与组件库之上从零打造：操作即契约，多租户、权限与审计开箱即用，可选模块按需装配。',
+        pages: {
+          platform: {
+            title: '接口与扩展，有章法',
+            description: '每个业务接口都是一份操作契约，同时发布到 HTTP、gRPC 与 MCP，前端调用由契约生成；三种数据库任选，表结构自动升级；插件在进程外运行。',
+          },
+          access: {
+            title: '权限，管到每一格',
+            description: '租户按列或独立库隔离，套餐控制功能与配额；权限在服务端快照，支持拒绝、继承、职责分离与限时委托；敏感字段按角色隐藏或脱敏。',
+          },
+          security: {
+            title: '防得住，也查得清',
+            description: '访问策略、登录节流、来源封禁与二次验证层层把关；访问、操作、登录与数据变更日志按 TraceId 串成一条线，出了问题一查到底。',
+          },
+          work: {
+            title: '审批与 AI，在手边',
+            description: '零代码表单发起审批，同意、退回、转办、加签与催办一处办完；AI 助手按知识库作答，以你的身份调用你允许的工具。',
+          },
+        },
+        items: {
+          contract: {
+            title: '操作即契约',
+          },
+          tenancy: {
+            title: '多租户',
+          },
+          permissions: {
+            title: '精细权限',
+          },
+          field_security: {
+            title: '字段安全',
+          },
+          protection: {
+            title: '安全防护',
+          },
+          auditing: {
+            title: '全链路审计',
+          },
+          sign_in: {
+            title: '账号安全',
+          },
+          experience: {
+            title: '界面随心',
+          },
+          efficiency: {
+            title: '效率工具',
+          },
+          database: {
+            title: '多库与自动升级',
+          },
+          workbench: {
+            title: '工作台',
+          },
+          chat: {
+            title: '即时通讯',
+          },
+          approvals: {
+            title: '审批中心',
+          },
+          ai: {
+            title: 'AI 助手',
+          },
+          plugins: {
+            title: '插件与开放平台',
+          },
+        },
+      },
     },
   },
   guide: {

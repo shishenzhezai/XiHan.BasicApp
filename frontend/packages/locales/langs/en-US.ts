@@ -75,33 +75,102 @@ export default {
   },
   component: {
     about: {
-      description: 'An enterprise multi-tenant admin kernel built on XiHan.Framework and XiHan.UI',
-      tag_multi_tenant: 'Multi-tenant',
-      tag_contract_driven: 'Contract-driven',
-      tag_capability_packages: 'Capability packages',
-      sub_build_time: 'Build Time',
-      sub_docs: 'Documentation',
-      sub_source_repo: 'Source Repository',
-      core_capabilities: 'Core Capabilities',
-      cap_identity_title: 'Identity & Authorization',
-      cap_identity_desc: 'Users, tenants, organizations and RBAC / ABAC grants run in two contexts, platform side and tenant side; permission codes are declared per package and every button is an operation, with edition gating, data scopes and field security enforced on the backend.',
-      cap_contract_title: 'Operations Are the Contract',
-      cap_contract_desc: 'Every business endpoint is an operation executed in one pipeline — authentication, authorization, validation, transaction and audit in order; a single OpenAPI contract generates the admin client, types and permission table, and failures are values carrying message keys.',
-      cap_packages_title: 'Assembled from Capability Packages',
-      cap_packages_desc: 'Identity, tenancy, organization and access underpin settings, files, notifications, auditing and maintenance; workflow, AI, chat, code generation and printing plug in on demand, and read-only directory operations double as MCP / AI tools.',
-      cap_realtime_title: 'Realtime & AI',
-      cap_realtime_desc: 'SignalR pushes task progress, notifications and presence; assistants, prompts and knowledge bases sit on the same authorization.',
-      platform_features: 'Platform Features',
-      feature_runtime_label: 'Runtime',
-      feature_runtime_value: '.NET · XiHan.Framework',
-      feature_data_label: 'Data Layer',
-      feature_data_value: 'SqlSugar · platform / tenant databases',
-      feature_frontend_label: 'Admin UI',
-      feature_frontend_value: 'Vue · XiHan.UI',
-      feature_i18n_label: 'i18n',
-      feature_i18n_value: '10 languages',
-      feature_architecture_label: 'Architecture',
-      feature_architecture_value: 'Tiered packages · pipeline execution',
+      repository: 'Repository',
+      docs: 'Documentation',
+      stacks: {
+        framework: {
+          category: 'Backend framework',
+          specs: {
+            architecture: {
+              label: 'Architecture',
+              value: 'Microkernel · capability graph',
+            },
+            pipeline: {
+              label: 'Execution pipeline',
+              value: '11 stages',
+            },
+            protocols: {
+              label: 'Protocols',
+            },
+            aot: {
+              label: 'Publishing',
+            },
+          },
+        },
+        ui: {
+          category: 'UI components',
+          specs: {
+            adapters: {
+              label: 'Framework adapters',
+            },
+            components: {
+              label: 'Components',
+              value: 'Nearly 150',
+            },
+            theming: {
+              label: 'Theming',
+              value: '8 visual axes · 3 token tiers',
+            },
+            a11y: {
+              label: 'Keyboard & screen readers',
+            },
+          },
+        },
+        designers: {
+          category: 'Visual designers',
+          name: 'XiHan Designers',
+          products: {
+            flow: 'Flow Designer',
+            form: 'Form Designer',
+            print: 'Print Designer',
+            report: 'Report Designer',
+          },
+          specs: {
+            kinds: {
+              label: 'Designers',
+              values: {
+                flow: 'Flow',
+                form: 'Form',
+                print: 'Print',
+                report: 'Report',
+              },
+            },
+            fields: {
+              label: 'Form controls',
+            },
+            print: {
+              label: 'Print layout',
+              value: 'Millimeter-precise',
+            },
+            charts: {
+              label: 'Report charts',
+              value: '7 families',
+            },
+          },
+        },
+        app: {
+          category: 'Base application',
+          specs: {
+            authorization: {
+              label: 'Authorization',
+            },
+            tenancy: {
+              label: 'Tenant data',
+              values: {
+                shared: 'Shared database',
+                dedicated: 'Dedicated database',
+              },
+            },
+            databases: {
+              label: 'Databases',
+            },
+            locales: {
+              label: 'UI languages',
+              value: '10',
+            },
+          },
+        },
+      },
       backend_dependencies: 'Backend Production Dependencies (NuGet)',
       frontend_dependencies: 'Frontend Production Dependencies (NPM)',
       frontend_dev_dependencies: 'Frontend Dev Dependencies (NPM)',
@@ -509,6 +578,18 @@ export default {
         logout_all_title: 'Log Out All Devices',
         msg_device_logged_out: 'Device logged out',
         msg_others_logged_out: 'All other devices logged out',
+        btn_untrust: 'Stop trusting',
+        confirm_untrust: 'Stop trusting this device? Signing in on it will need two-step verification again.',
+        msg_secured: 'Signed out {sessions} session(s) and stopped trusting {devices} device(s). Change your password now.',
+        msg_untrusted: 'Device no longer trusted',
+        not_me_content: 'All sessions except this one will be signed out and every device will stop being trusted. Change your password right after.',
+        not_me_ok: 'Sign out and untrust',
+        not_me_title: 'Wasn’t you?',
+        trusted_desc: 'After you tick “Remember this device” during two-step verification, sign-ins on that device skip it for {days} days. Changing your password, or your account being locked or disabled, ends all trust.',
+        trusted_empty: 'No trusted devices',
+        trusted_empty_desc: 'Tick “Remember this device” during two-step verification to add one here.',
+        trusted_title: 'Trusted devices',
+        trusted_until: 'Trusted until {time}',
         section_desc: 'View devices signed in to this account and remotely log out suspicious ones.',
         section_title: 'Login Device Management',
         status_online: 'Online',
@@ -1198,6 +1279,7 @@ export default {
     system_logs: 'System Logs',
     file_services: 'File Services',
     print_services: 'Print Services',
+    report_development: 'Report Development',
     online_dev: 'Online Development',
     plugin_apps: 'Plugin Apps',
     message_center: 'Message Center',
@@ -1210,12 +1292,6 @@ export default {
   page: {
     about: {
       title: 'About the Project',
-      name_author: 'Name & Author',
-      version: 'Version',
-      license: 'License',
-      release_time: 'Release Time',
-      docs: 'Documentation',
-      repository: 'Repository',
       keywords: 'Keywords',
       empty_keywords: 'No keywords',
     },
@@ -1296,6 +1372,7 @@ export default {
       two_factor_recovery_subtitle: 'Without your authenticator, enter one of your unused recovery codes',
       two_factor_recovery_hint: 'Each code works once; case and hyphens do not matter',
       two_factor_method_totp: 'Authenticator app',
+      two_factor_remember_device: 'Remember this device for {days} days',
       two_factor_resend: 'Resend',
       two_factor_select_subtitle: 'Two-step verification is enabled on your account. Choose a method to verify your identity',
       two_factor_select_title: 'Choose a verification method',
@@ -1748,6 +1825,9 @@ export default {
   },
   file_upload: {
     interrupted: 'The upload was interrupted. The parts already sent are kept: upload the same file again to continue from where it stopped.',
+    type_not_allowed: '{extension} files cannot be uploaded.',
+    extension_missing: '{name} has no file extension, so its type cannot be determined and it cannot be uploaded.',
+    too_large: 'The file is larger than the {max} limit and cannot be uploaded.',
   },
   print_service: {
     template_version_changed: 'The print template has been updated. Close the sample data form and open it again.',
@@ -1781,7 +1861,7 @@ export default {
     replay: 'What’s new',
     intro: {
       title: 'Welcome to {name}',
-      lead: 'A new generation, rebuilt from the ground up. Take a minute to see what this release brings.',
+      lead: 'A whole new generation, rebuilt inside and out, from the framework and component library to the app. Take a few minutes to see what this release brings.',
       start: 'See what’s new',
       enter: 'Go straight in',
     },
@@ -1865,6 +1945,300 @@ export default {
       demo_verify: 'Verify it’s you',
       demo_touch: 'Touch the fingerprint sensor',
       demo_verified: 'Verified',
+    },
+    chapters: {
+      framework: {
+        category: 'Framework',
+        title: 'Built on XiHan.Framework v5',
+        description: 'An all-new microkernel .NET framework. The backend runs on it: a microkernel that holds only the host and contracts, capabilities resolved from a graph before startup, a fixed pipeline for every call, and one operation contract serving several protocols.',
+        pages: {
+          kernel: {
+            title: 'A small kernel, capabilities from a graph',
+            description: 'The kernel keeps only the host, the capability graph, the pipeline and operation contracts; everything else is opt-in. Dependencies are resolved before startup, so missing or conflicting ones fail on the spot, and every call passes through the same eleven stages.',
+          },
+          contract: {
+            title: 'One contract, everywhere',
+            description: 'Declare an operation once and it is available over HTTP, gRPC, MCP and the CLI, and to language models as a tool. Failures become error codes and message keys that speak the caller’s language.',
+          },
+          lean: {
+            title: 'Travel light, extend anytime',
+            description: 'No reflection in the kernel, so apps publish with Native AOT. Every capability has a zero-dependency default that runs locally; production only swaps the provider. Plugins run in three isolation levels and never take the host down.',
+          },
+          data: {
+            title: 'Tenancy, security and distribution built in',
+            description: 'Tenants are resolved in the pipeline and data is isolated automatically, or each tenant gets a database. API keys, JWT and OpenID Connect work out of the box, and a two-level cache with lease locks keeps multi-instance deployments steady.',
+          },
+          async: {
+            title: 'Workflows, messages and jobs, all in one',
+            description: 'An approval workflow engine, reliable messaging with an outbox and clustered scheduling are built in: business data and messages commit together, and a scheduled job runs once across instances.',
+          },
+        },
+        items: {
+          microkernel: {
+            title: 'Microkernel architecture',
+          },
+          capability_graph: {
+            title: 'Capability graph',
+          },
+          pipeline: {
+            title: 'Eleven-stage pipeline',
+          },
+          protocols: {
+            title: 'One contract, many protocols',
+          },
+          aot: {
+            title: 'Reflection-free, AOT-ready',
+          },
+          defaults: {
+            title: 'Zero-dependency defaults',
+          },
+          tenancy: {
+            title: 'Multi-tenancy and sharding',
+          },
+          security: {
+            title: 'Authentication and authorization',
+          },
+          ai_tools: {
+            title: 'Operations as AI tools',
+          },
+          plugins: {
+            title: 'Three-level plugin isolation',
+          },
+          workflow: {
+            title: 'Approval workflow engine',
+          },
+          messaging: {
+            title: 'Reliable messaging with outbox',
+          },
+          errors: {
+            title: 'Unified errors, localized',
+          },
+          scheduling: {
+            title: 'Clustered jobs',
+          },
+          caching: {
+            title: 'Distributed cache and locks',
+          },
+        },
+      },
+      ui: {
+        category: 'Components',
+        title: 'Built on XiHan.UI v6',
+        description: 'An all-new framework-agnostic headless UI library. The frontend is built on it: state, interaction and accessibility live in a headless core shared across frameworks, and the look comes from token-driven pure CSS skins.',
+        pages: {
+          headless: {
+            title: 'Write behavior once, use it everywhere',
+            description: 'State, interaction and accessibility live in a headless core: Vue, React and Web Components run the same behavior and pass the same tests, with no third-party runtime dependency beyond the host framework.',
+          },
+          components: {
+            title: 'Components, charts and tables, all here',
+            description: 'Nearly 150 components cover every corner of an admin app; ten chart types and an enterprise data table come from the same core, with consistent colors, interaction and accessibility.',
+          },
+          theme: {
+            title: 'A theme grown from one seed',
+            description: 'Eight visual axes such as theme, density, contrast and direction switch independently, and three tiers of design tokens carry them into every component. Pick a brand color and the whole interface follows.',
+          },
+          craft: {
+            title: 'Skins, keyboard and language, done right',
+            description: 'Skins are layered pure CSS you can override anywhere without specificity fights; keyboard and screen reader support follow the W3C APG; ten languages work out of the box, with dates and numbers per region.',
+          },
+          expressive: {
+            title: 'Motion, sound and designer parts',
+            description: 'WebGL2 animated backgrounds, interface sounds synthesized live and a full kit for building canvas designers give apps more character.',
+          },
+        },
+        items: {
+          headless: {
+            title: 'Framework-agnostic headless core',
+          },
+          parity: {
+            title: 'One contract, three targets',
+          },
+          components: {
+            title: 'Nearly 150 components',
+          },
+          environment: {
+            title: 'Eight-axis visual environment',
+          },
+          tokens: {
+            title: 'Three-tier design tokens',
+          },
+          skins: {
+            title: 'Layered pure CSS skins',
+          },
+          a11y: {
+            title: 'Accessibility as a criterion',
+          },
+          zero_deps: {
+            title: 'No third-party runtime deps',
+          },
+          charts: {
+            title: 'Data visualization',
+          },
+          table: {
+            title: 'Enterprise data table',
+          },
+          brand: {
+            title: 'One-click brand palettes',
+          },
+          locales: {
+            title: 'Ten built-in languages',
+          },
+          backgrounds: {
+            title: 'Animated backgrounds',
+          },
+          sound: {
+            title: 'Procedural interface sounds',
+          },
+          designer_kit: {
+            title: 'Designer building blocks',
+          },
+        },
+      },
+      designers: {
+        category: 'Designers',
+        title: 'Powered by XiHan Designers v1',
+        description: 'All-new visual designers for flows, forms, printing and reports. They share one shell, one set of panels and one set of shortcuts, so learning one teaches all four: drag out approval flows, build forms, lay out print templates and design reports and dashboards.',
+        pages: {
+          shell: {
+            title: 'Four designers, one feel',
+            description: 'The flow, form, print and report designers share one shell: the same menus, panels and shortcuts, and every step can be undone from the history.',
+          },
+          flow: {
+            title: 'Approval flows that run as drawn',
+            description: 'Drop nodes, connect them and auto-layout in one click; the finished flow goes straight to the workflow engine, and running instances show on the diagram exactly where they are.',
+          },
+          form: {
+            title: 'Forms, what you see is what you get',
+            description: 'Drag more than 40 controls into a form and set up validation and linkage by pointing and clicking; switch to preview anytime and fill it in at desktop, tablet and phone widths.',
+          },
+          print: {
+            title: 'Printing, down to the millimeter',
+            description: 'Lay out on real paper sizes; tables paginate with the data, repeat headers and add page subtotals; with the print client installed, jobs go straight to the chosen printer without a dialog.',
+          },
+          report: {
+            title: 'Reports and dashboards, by dragging',
+            description: 'Detail, grouped and pivot tables appear as you drag, with subtotals and totals computed; seven chart families and KPI cards make dashboards, and one click filters the other cards.',
+          },
+        },
+        items: {
+          shell: {
+            title: 'One designer shell',
+          },
+          history: {
+            title: 'Undo and redo with history',
+          },
+          shortcuts: {
+            title: 'Shared shortcuts',
+          },
+          flow_canvas: {
+            title: 'Drag-and-drop approval flows',
+          },
+          flow_engine: {
+            title: 'Straight to the workflow engine',
+          },
+          flow_trace: {
+            title: 'Visual run history',
+          },
+          form_fields: {
+            title: '40+ form controls',
+          },
+          form_rules: {
+            title: 'Validation and linkage rules',
+          },
+          form_preview: {
+            title: 'Design and preview in one click',
+          },
+          print_paging: {
+            title: 'Data-driven pagination',
+          },
+          print_direct: {
+            title: 'Silent local printing',
+          },
+          print_ruler: {
+            title: 'Millimeter-precise layout',
+          },
+          report_pivot: {
+            title: 'Detail, grouped and pivot tables',
+          },
+          report_charts: {
+            title: 'Seven chart families',
+          },
+          report_linking: {
+            title: 'Linked card filtering',
+          },
+        },
+      },
+      app: {
+        category: 'App',
+        title: 'XiHan.BasicApp v6',
+        description: 'An all-new general-purpose admin kernel. Built from scratch on the new framework and component library: operations are the contract, multi-tenancy, permissions and auditing work out of the box, and optional modules plug in as needed.',
+        pages: {
+          platform: {
+            title: 'APIs, databases and extensions, in order',
+            description: 'Every business API is an operation contract published over HTTP, gRPC and MCP, and the frontend client is generated from it; choose from three databases with automatic schema upgrades; plugins run out of process.',
+          },
+          access: {
+            title: 'Tenants, permissions and fields, under control',
+            description: 'Tenants are isolated by column or by database, and editions set features and quotas; permissions are snapshotted on the server with denies, inheritance, separation of duties and delegation; sensitive fields are hidden or masked by role.',
+          },
+          security: {
+            title: 'Hard to break in, easy to trace',
+            description: 'Access policies, sign-in throttling, source blocking and step-up verification stand guard; access, operation, sign-in and data change logs are joined by TraceId, so any incident can be traced end to end.',
+          },
+          work: {
+            title: 'Approvals and AI, right at hand',
+            description: 'Start approvals from no-code forms and approve, return, transfer, add signers or send reminders in one place; the AI assistant answers from your knowledge bases and calls the tools you allow on your behalf.',
+          },
+        },
+        items: {
+          contract: {
+            title: 'Operations as contracts',
+          },
+          tenancy: {
+            title: 'Multi-tenancy',
+          },
+          permissions: {
+            title: 'Fine-grained permissions',
+          },
+          field_security: {
+            title: 'Field security',
+          },
+          protection: {
+            title: 'Layered protection',
+          },
+          auditing: {
+            title: 'End-to-end auditing',
+          },
+          sign_in: {
+            title: 'Account security',
+          },
+          experience: {
+            title: 'Your interface, your way',
+          },
+          efficiency: {
+            title: 'Productivity tools',
+          },
+          database: {
+            title: 'Multi-database, auto-upgrade',
+          },
+          workbench: {
+            title: 'Workbench',
+          },
+          chat: {
+            title: 'Instant messaging',
+          },
+          approvals: {
+            title: 'Approval center',
+          },
+          ai: {
+            title: 'AI assistant',
+          },
+          plugins: {
+            title: 'Plugins and open platform',
+          },
+        },
+      },
     },
   },
   guide: {

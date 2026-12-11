@@ -1948,9 +1948,31 @@
                 }
               }
             },
+            "Reporting": {
+              "type": "object",
+              "description": "报表设计、报表中心与数据大屏；关掉后其他包登记的报表数据集没有消费方",
+              "properties": {
+                "Enabled": {
+                  "type": "boolean",
+                  "description": "是否开启；不写即开启",
+                  "default": true
+                }
+              }
+            },
             "Chat": {
               "type": "object",
               "description": "在线聊天与聊天审计；关掉后聊天 Hub 与附件上传端点不映射",
+              "properties": {
+                "Enabled": {
+                  "type": "boolean",
+                  "description": "是否开启；不写即开启",
+                  "default": true
+                }
+              }
+            },
+            "Forms": {
+              "type": "object",
+              "description": "表单模板与流程单据；关掉后流程不能绑定表单，已绑定表单的流程不能发起",
               "properties": {
                 "Enabled": {
                   "type": "boolean",
@@ -2234,8 +2256,13 @@
             },
             "RefreshTokenDays": {
               "type": "integer",
-              "description": "刷新令牌（会话）有效期（天）",
+              "description": "刷新令牌（会话）有效期（天）：续签、二次验证、切换租户与激活角色都顺延这么久",
               "default": 7
+            },
+            "SessionMaxDays": {
+              "type": "integer",
+              "description": "会话从登录起最长存活多少天：顺延不越过它，到点必须重新登录",
+              "default": 30
             },
             "MaxFailedAccessAttempts": {
               "type": "integer",
@@ -2250,6 +2277,11 @@
             "SessionCacheSeconds": {
               "type": "integer",
               "description": "会话门禁的缓存秒数；吊销会话最迟在这么久后对其他实例生效",
+              "default": 30
+            },
+            "RefreshReuseGraceSeconds": {
+              "type": "integer",
+              "description": "刷新令牌轮换后的宽限秒数；刚作废的上一枚在这段时间内再来只拒绝，过了即当令牌被复制、吊销会话",
               "default": 30
             },
             "CaptchaEnabled": {
@@ -2359,7 +2391,10 @@
                         "enum": [
                           "github",
                           "gitee",
+                          "gitlab",
                           "google",
+                          "microsoft",
+                          "microsoftaccount",
                           "qq",
                           "wechat",
                           "weixin",
@@ -2419,6 +2454,21 @@
                       "AuthorizationEndpoint": {
                         "type": "string",
                         "description": "授权页地址覆盖"
+                      },
+                      "Audience": {
+                        "type": "string",
+                        "enum": [
+                          "common",
+                          "organizations",
+                          "consumers"
+                        ],
+                        "description": "微软账号的范围：common（缺省，工作或学校账号与个人账号）、organizations（只收工作或学校账号）、consumers（只收个人账号）",
+                        "default": "common"
+                      },
+                      "BaseUrl": {
+                        "type": "string",
+                        "description": "GitLab 实例地址：缺省 https://gitlab.com，自建的填自己的",
+                        "default": "https://gitlab.com"
                       }
                     },
                     "required": [
@@ -2427,7 +2477,7 @@
                       "ClientSecret"
                     ]
                   },
-                  "description": "提供方列表（按顺序显示，同名只取第一个）；Name：路由与登录页用的名称（小写）；Provider：类型，不写即按 Name 判定；支持 github、gitee、google、qq、wechat（别名 weixin）、wecom（别名 workweixin）、lark（别名 feishu）、dingtalk；ClientId / ClientSecret：应用凭据（微信为 appid / secret，企业微信为 corpid / 应用的 corpsecret）；不要提交真实密钥；Enabled：缺省 true；DisplayName：登录页上的显示名，缺省同 Name；Mode：QrCode（扫码，缺省）或 Account（账号授权：微信公众号网页授权、企业微信网页授权、飞书、钉钉账号登录）；AgentId：企业微信的应用 AgentId；CorpId：钉钉限定组织；LoadMemberProfile：企业微信再取成员资料（姓名通常只在这里有）；Scopes：额外的授权范围（微信 / 企业微信整体替换缺省，其余追加）；AuthorizationEndpoint：授权页地址覆盖"
+                  "description": "提供方列表（按顺序显示，同名只取第一个）；Name：路由与登录页用的名称（小写）；Provider：类型，不写即按 Name 判定；支持 github、gitee、gitlab、google、microsoft（别名 microsoftaccount）、qq、wechat（别名 weixin）、wecom（别名 workweixin）、lark（别名 feishu）、dingtalk；ClientId / ClientSecret：应用凭据（微信为 appid / secret，企业微信为 corpid / 应用的 corpsecret）；不要提交真实密钥；Enabled：缺省 true；DisplayName：登录页上的显示名，缺省同 Name；Mode：QrCode（扫码，缺省）或 Account（账号授权：微信公众号网页授权、企业微信网页授权、飞书、钉钉账号登录）；AgentId：企业微信的应用 AgentId；CorpId：钉钉限定组织；LoadMemberProfile：企业微信再取成员资料（姓名通常只在这里有）；Scopes：额外的授权范围（微信 / 企业微信整体替换缺省，其余追加）；AuthorizationEndpoint：授权页地址覆盖；Audience：微软账号的范围（common、organizations、consumers）；BaseUrl：GitLab 实例地址"
                 }
               }
             }
@@ -2509,7 +2559,7 @@
         },
         "Files": {
           "type": "object",
-          "description": "文件：上传、分片与签名下载地址（存储本身在后台「存储配置」里维护）；写错不报错：不合法或不是正数的值按缺省值处理",
+          "description": "文件：上传、分片与签名下载地址（存储本身在后台「存储配置」里维护）；数值写错不报错：不合法或不是正数的值按缺省值处理，上传白名单写错启动失败",
           "properties": {
             "LocalRootPath": {
               "type": "string",
@@ -2540,6 +2590,34 @@
               "type": "string",
               "description": "签名下载地址的最长有效期（d.hh:mm:ss）",
               "default": "7.00:00:00"
+            },
+            "Upload": {
+              "type": "object",
+              "description": "上传的类型白名单：扩展名与文件头都要合上才收；可执行文件、脚本、网页与 SVG 一律不收，写进白名单启动失败。头像、站点图片、导入与插件包的类型是固定的，不受这里影响；导出、导入结果等系统写的文件不核对",
+              "properties": {
+                "AllowedExtensions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^\\.[A-Za-z0-9]{1,19}$",
+                    "description": "允许的扩展名，带点（.pdf），不区分大小写"
+                  },
+                  "description": "文件库与业务表单的文件引用允许的扩展名；空列表即内置的缺省白名单（常见图片、文档、表格、压缩包与音视频，不含 SVG、HTML 与宏文档）"
+                },
+                "AttachmentExtensions": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^\\.[A-Za-z0-9]{1,19}$",
+                      "description": "允许的扩展名，带点（.pdf），不区分大小写"
+                    },
+                    "description": "这一来源的业务附件允许的扩展名"
+                  },
+                  "description": "业务附件按来源另设的白名单：键为来源（如 chat），值为扩展名列表；没设的来源按 AllowedExtensions"
+                }
+              }
             }
           }
         },
@@ -2778,6 +2856,19 @@
             }
           }
         },
+        "Reporting": {
+          "type": "object",
+          "description": "报表；模块开关在 BasicApp:Modules:Reporting，报表分类在平台字典 reporting.report-categories",
+          "properties": {
+            "MaxRows": {
+              "type": "integer",
+              "description": "一次取数交回的明细行上限（1–200000）：超过即报错、不截断，请收窄参数或把明细提交到导出中心；数据集可以声明更小的上限，导出中心逐页取数不受它限制；写错即启动失败",
+              "default": 20000,
+              "minimum": 1,
+              "maximum": 200000
+            }
+          }
+        },
         "Chat": {
           "type": "object",
           "description": "在线聊天；模块开关在 BasicApp:Modules:Chat，敏感词、保留天数、响铃秒数与通话人数上限在参数 chat.policy",
@@ -2856,6 +2947,18 @@
                   "default": 10
                 }
               }
+            }
+          }
+        },
+        "Workflow": {
+          "type": "object",
+          "description": "工作流模块：催办的冷却时间；引擎本身的配置在 XiHan:Workflow，写错的值启动即失败",
+          "properties": {
+            "UrgeCooldownMinutes": {
+              "type": "integer",
+              "description": "同一条待办两次催办之间至少隔多少分钟",
+              "minimum": 1,
+              "default": 30
             }
           }
         },

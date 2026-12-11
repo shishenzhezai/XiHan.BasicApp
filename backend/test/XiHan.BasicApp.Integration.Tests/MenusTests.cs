@@ -38,7 +38,7 @@ public sealed class MenusTests : IDisposable
         Assert.Equal(
             "workbench.dashboard, "
             + "custom.ai-center[ai.providers, ai.assistants, ai.prompts, ai.knowledge-documents], "
-            + "custom.workflow-center[workflow.approvals, workflow.definitions, workflow.instances], "
+            + "custom.workflow-center[workflow.launch, workflow.approvals, workflow.definitions, workflow.instances, forms.templates, workflow.statistics], "
             + "custom.integration-center[notification.email-configs, notification.sms-configs, custom.push-service[notification.bot-configs, notification.telegram-bots, notification.telegram-chat-bindings], custom.open-api[openplatform.oauth-apps, auditing.open-api-logs, identity.api-credentials, openplatform.inbound-webhooks, openplatform.webhook-subscriptions, openplatform.webhook-deliveries]], "
             + "custom.message-center[notification.inbox, notification.notifications, notification.templates, notification.messages, chat.conversations, chat.audit], "
             + "custom.tenant-management[tenancy.tenants, tenancy.editions, tenancy.subscription], "
@@ -50,6 +50,7 @@ public sealed class MenusTests : IDisposable
             + "custom.system-logs[auditing.login-logs, auditing.access-logs, auditing.operation-logs, auditing.exception-logs, auditing.diff-logs, auditing.permission-change-logs, auditing.condition-hits, auditing.outbound-call-logs, auditing.traces], "
             + "custom.file-services[files.library, files.storage-configs, files.export-center], "
             + "custom.print-services[printing.print-templates], "
+            + "custom.report-development[reporting.reports, reporting.report-center, reporting.screens], "
             + "custom.online-dev[codegeneration.code-gen]], "
             + "custom.plugin-apps, "
             + "custom.about[about.project, custom.about-docs, custom.about-github, custom.about-gitee]",

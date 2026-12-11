@@ -192,9 +192,11 @@ const backendSidebar = numbered([
     items: [
       ["工作台", "/backend/workbench"],
       ["工作流", "/backend/workflow"],
+      ["表单与发起中心", "/backend/forms"],
       ["约束规则与审批", "/backend/approval"],
       ["在线聊天", "/backend/chat"],
       ["打印模板", "/backend/printing"],
+      ["报表与数据大屏", "/backend/reporting"],
       ["AI 能力", "/backend/ai"],
       ["插件", "/backend/plugins"],
     ],
