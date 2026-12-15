@@ -82,7 +82,7 @@ VITE_DEV_PROXY_TARGET=http://localhost:19710
 | 账号 | 密码 | 说明 |
 | --- | --- | --- |
 | `superadmin` | `SuperAdmin@123` | 平台超级管理员，密码来自 Development 配置的 `BasicApp:Seed:SuperAdminPassword` |
-| 租户 `demo` 的 `admin` | `Demo@123456` | 演示租户管理员，只在打开演示数据（`EnableDemoData`）时写入 |
+| 租户 `demo` 的 `admin` | `Demo@123456` | 演示租户管理员，只在打开演示数据（`EnableDemoData`）时写入；其他演示账号见[公开演示站点](./deployment/demo-site#演示账号) |
 
 Development 每次启动后都会执行种子（`BasicApp:Seed:RunOnStartup`），所以库是新的也能直接登录。别的环境缺省不随启动执行种子，要单独跑一次 `seed`，且必须配超级管理员密码，否则失败（`IDENTITY_VALIDATION_026`）。上线后请修改这些密码。
 
@@ -169,7 +169,7 @@ export BasicApp__Auth__CaptchaEnabled=false
 
 ### 操作的 HTTP 路由是怎么来的
 
-完全由操作 ID 与请求形状推导：请求带 `id` 就是实例级（`/{id}`）；`get`、`list`、`delete` 与只读的自定义动词，请求只有标量字段时走 GET / DELETE，带分页这类嵌套对象时改用 POST。以 `/openapi.json` 为准，规则见[接口对接指南](./api-guide#路由推导)。
+操作上写了 `HttpRoute` 的用它，其余由操作 ID 与请求形状推导：请求带 `id` 就是实例级（`/{id}`）；`get`、`list`、`delete` 与只读的自定义动词，请求只有标量字段时走 GET / DELETE，带分页这类嵌套对象时改用 POST。以 `/openapi.json` 为准，规则见[接口对接指南](./api-guide#路由推导)。
 
 ### 批量删除怎么传 ID
 

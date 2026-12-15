@@ -69,9 +69,10 @@
 - 签名恒开，没有「允许不签名」的开关；
 - 算法以凭证的设置为准，请求头只能与之一致；
 - 明文请求不必带 `X-Encrypt-Algorithm: NONE`；
-- 要求加密响应或请求本身加密时，成功的 JSON 响应换成信封 `{alg, data, iv, contentSign}`。
+- 要求加密响应或请求本身加密时，成功的 JSON 响应换成信封 `{alg, data, iv, contentSign}`；
+- 成功的响应都带 `X-Timestamp` 与 `X-Signature`：用凭证密钥对「时间戳、请求的随机串、响应体明文」签名，算法随凭证。信封里的 `contentSign` 只是明文的散列，不能证明来源，核对以 `X-Signature` 为准；失败的响应由宿主在管道之后写出，没有签名。
 
-请求头、规范串与加密方式见[接口对接指南](../api-guide)。宿主在 `UseXiHan()` 之前经 `UseOpenApiRequestBuffer` 留下请求体原文，验签用原文、加密的先解密再重新绑定载荷。
+请求头、规范串、响应签名与加密方式见[接口对接指南](../api-guide)。宿主在 `UseXiHan()` 之前经 `UseOpenApiRequestBuffer` 留下请求体原文，验签用原文、加密的先解密再重新绑定载荷。
 
 ### 开放操作
 
@@ -238,7 +239,7 @@ Notification 的 Telegram 就是一个接收方（类型 `telegram`，地址 `/w
 
 ### 投递
 
-公开事件发生时，OpenPlatform 为事件所在一侧（信封里的租户，没有即平台）订阅了它的启用中的订阅各入队一条投递；业务包要自己推，经 Contracts 的 `IWebhookDispatcher`：
+公开事件发生时，OpenPlatform 为事件所在一侧（信封里的租户，没有即平台）订阅了它的启用中的订阅各入队一条投递；种子写入引起的事件是初始化与演示的历史，不入队（种子运行器给调用带上 `seed.` 开头、含本进程随机标记的关联 ID，框架随消息把它带到由此引起的每一级事件处理）。业务包要自己推，经 Contracts 的 `IWebhookDispatcher`：
 
 ```csharp
 // 投递记录写在当前调用的工作单元里，随业务一起提交；只匹配调用所在一侧的订阅

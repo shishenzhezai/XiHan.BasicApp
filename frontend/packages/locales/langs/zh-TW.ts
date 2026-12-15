@@ -405,6 +405,7 @@ export default {
       sort_tip: '點選排序圖示會依「未排序 / 遞增 / 遞減」循環，並把整條排序換成這一欄；按住 Shift 點選則是把這一欄追加為次級排序，欄名旁的角標數字就是它的優先順序。',
       total_prefix: '總共',
       total_suffix: '筆',
+      totals: '合計',
       tree_collapse: '收合子列',
       tree_expand: '展開子列',
     },
@@ -442,6 +443,8 @@ export default {
       striped: '斑馬紋',
       style_label: '表格風格',
       title: '表格設定',
+      totals_footer: '固定在底部',
+      totals_popover: '浮出',
     },
     icon_picker: {
       clear: '清除',
@@ -1088,6 +1091,10 @@ export default {
       lock: '鎖定螢幕',
       logout: '登出',
     },
+    demo: {
+      badge: '展示 · 唯讀',
+      tip: '這是唯讀展示環境：可以瀏覽與查詢，新增、修改、刪除與上傳都不會生效',
+    },
     impersonation: {
       entry: '模仿登入',
       title: '以他人身分登入',
@@ -1343,6 +1350,8 @@ export default {
       load_config_failed: '載入登入設定失敗',
       load_config_retry: '重試',
       login_subtitle: '請輸入您的帳號密碼以登入系統',
+      demo_title: '唯讀展示環境',
+      demo_description: '可以登入瀏覽全部頁面，新增、修改、刪除與上傳都不會生效。',
       no_account: '還沒有帳號?',
       oauth_bind_failed: '綁定失敗',
       oauth_bind_login_required: '登入狀態已失效，請先登入，再到個人中心重新綁定',
@@ -1462,6 +1471,7 @@ export default {
   },
   preference: {
     sync_status: {
+      demo_tip: '展示環境為唯讀，設定只儲存在本機',
       local: '本機',
       local_tip: '僅儲存在本機，尚未開啟同步（可在 偏好設定 › 一般 中開啟對應的同步）',
       synced: '已同步',
@@ -2430,6 +2440,10 @@ export default {
       row_actions: {
         title: '列操作',
         description: '對這一列能做的事都在「更多操作」裡，依你的權限和這一列的狀態列出。',
+      },
+      totals: {
+        title: '合計',
+        description: '整個查詢結果的合計，不只是這一頁。點這裡收起或展開；想讓出底部、點開再看，在表格設定裡改成浮出。',
       },
       footer: {
         title: '分頁',

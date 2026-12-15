@@ -4,6 +4,7 @@
 using System.Net;
 using System.Text.Json;
 using XiHan.BasicApp.Contracts.Security;
+using XiHan.BasicApp.Contracts.Seeding;
 using XiHan.BasicApp.Integration.Tests.Infrastructure;
 
 namespace XiHan.BasicApp.Integration.Tests;
@@ -16,6 +17,13 @@ namespace XiHan.BasicApp.Integration.Tests;
 /// </remarks>
 public sealed class DemoSeedTests : IDisposable
 {
+    // 演示租户里编码以 demo. 开头的访问策略（按编码排序）
+    private static readonly string[] _demoPolicies =
+    [
+        "demo.block-test-net", "demo.finance-off-hours", "demo.holiday-log", "demo.intern-no-export", "demo.off-hours",
+        "demo.office-allow", "demo.openapi-rate-limit", "demo.overseas", "demo.year-end-freeze",
+    ];
+
     private readonly TestDatabase _database = new();
 
     public void Dispose() => _database.Dispose();
@@ -24,6 +32,13 @@ public sealed class DemoSeedTests : IDisposable
 
     private static JsonElement Find(JsonElement items, string field, string value) => items.EnumerateArray().Single(i => i.GetProperty(field).GetString() == value);
 
+    // 演示通知种子写的三条草稿；别的演示种子另写了一批通知，按标题挑出这三条
+    private static readonly string[] _draftTitles = ["XiHan BasicApp 系统功能总览与上手指南", "研发部周会：周五下午三点", "请尽快修改初始密码"];
+
+    private const string AllNotifications = """{"page":{"index":1,"size":200}}""";
+
+    private static JsonElement Drafts(JsonElement body) => JsonSerializer.SerializeToElement(body.GetProperty("items").EnumerateArray().Where(static i => _draftTitles.Contains(i.GetProperty("title").GetString())).ToList());
+
     private static Task<string> DemoAdminAsync(BasicAppTestServer server)
         => LoginAsync(server, "admin", "Demo@123456", "demo");
 
@@ -31,17 +46,17 @@ public sealed class DemoSeedTests : IDisposable
         => (await AuthFlowTests.LoginAsync(server, userName, password, tenant)).GetProperty("accessToken").GetString()!;
 
     [Fact]
-    public async Task AccessPolicies_AreLogOnlyInTheDemoTenant_AndWrittenOnce()
+    public async Task AccessPolicies_TemplateCopiesAreLogOnlyInTheDemoTenant_AndWrittenOnce()
     {
         await using var server = await BasicAppTestServer.StartAsync(_database.ConnectionString, settings: [new("BasicApp:Seed:EnableDemoData", "true")]);
         await server.RunSeedersAsync();
         var admin = await DemoAdminAsync(server);
 
-        // 两条都在演示租户：只记录、启用，内容取同名模板
+        // 模板照搬的两条在演示租户：只记录、启用，内容取同名模板；其余是演示访问规则种子写的
         var (list, listBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/policies:list", """{"keyword":"demo."}""", admin));
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
         var items = listBody.GetProperty("items");
-        Assert.Equal(["demo.off-hours", "demo.overseas"], Values(items, "code").Order(StringComparer.Ordinal));
+        Assert.Equal(_demoPolicies, Values(items, "code").Order(StringComparer.Ordinal));
         var offHours = Find(items, "code", "demo.off-hours");
         Assert.Equal("LogOnly", offHours.GetProperty("action").GetString());
         Assert.Equal("Active", offHours.GetProperty("status").GetString());
@@ -66,9 +81,9 @@ public sealed class DemoSeedTests : IDisposable
         Assert.Equal(1, removedBody.GetProperty("succeeded").GetArrayLength());
         await server.RunSeedersAsync();
         var (_, afterSeed) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/policies:list", """{"keyword":"demo."}""", admin));
-        var left = Assert.Single(afterSeed.GetProperty("items").EnumerateArray());
-        Assert.Equal("demo.off-hours", left.GetProperty("code").GetString());
-        Assert.Equal("Disabled", left.GetProperty("status").GetString());
+        var left = afterSeed.GetProperty("items");
+        Assert.Equal(_demoPolicies.Where(static c => c != "demo.overseas"), Values(left, "code").Order(StringComparer.Ordinal));
+        Assert.Equal("Disabled", Find(left, "code", "demo.off-hours").GetProperty("status").GetString());
     }
 
     [Fact]
@@ -147,9 +162,9 @@ public sealed class DemoSeedTests : IDisposable
         var admin = await DemoAdminAsync(server);
 
         // 平台：上手指南是草稿，全员、横幅、弹窗、必读并确认
-        var (platform, platformBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/notifications:list", "{}", superadmin));
+        var (platform, platformBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/notifications:list", AllNotifications, superadmin));
         Assert.Equal(HttpStatusCode.OK, platform.StatusCode);
-        var guide = Assert.Single(platformBody.GetProperty("items").EnumerateArray());
+        var guide = Assert.Single(Drafts(platformBody).EnumerateArray());
         Assert.Equal("XiHan BasicApp 系统功能总览与上手指南", guide.GetProperty("title").GetString());
         Assert.False(guide.GetProperty("isPublished").GetBoolean());
         Assert.Equal("All", guide.GetProperty("targetType").GetString());
@@ -163,9 +178,9 @@ public sealed class DemoSeedTests : IDisposable
         Assert.StartsWith("# 欢迎使用 XiHan BasicApp", guideDetailBody.GetProperty("content").GetString(), StringComparison.Ordinal);
 
         // 演示租户：按部门（研发部）与按角色（普通员工）定向，都是草稿
-        var (tenant, tenantBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/notifications:list", "{}", admin));
+        var (tenant, tenantBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/notifications:list", AllNotifications, admin));
         Assert.Equal(HttpStatusCode.OK, tenant.StatusCode);
-        var items = tenantBody.GetProperty("items");
+        var items = Drafts(tenantBody);
         Assert.Equal(["研发部周会：周五下午三点", "请尽快修改初始密码"], Values(items, "title").Order(StringComparer.Ordinal));
         var meeting = Find(items, "title", "研发部周会：周五下午三点");
         Assert.False(meeting.GetProperty("isPublished").GetBoolean());
@@ -179,10 +194,10 @@ public sealed class DemoSeedTests : IDisposable
         Assert.Equal("Urgent", password.GetProperty("priority").GetString());
         Assert.True(password.GetProperty("needConfirm").GetBoolean());
 
-        // 发布按目标展开收件人：普通员工的三位成员
+        // 发布按目标展开收件人：普通员工里在用的账号（停用与锁定的不算）
         var (published, publishedBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, $"/api/notifications/{password.GetProperty("id").GetString()}:publish", "{}", admin));
         Assert.Equal(HttpStatusCode.OK, published.StatusCode);
-        Assert.Equal(3, publishedBody.GetProperty("recipientCount").GetInt32());
+        Assert.Equal(DemoRoster.People.Count(static p => p.Roles.Contains(DemoRoster.EmployeeRole) && p.State == DemoPersonState.Active), publishedBody.GetProperty("recipientCount").GetInt32());
 
         // 运营删掉草稿、发布过的也不动：种子再跑不补、不覆盖
         var (removed, removedBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Delete, $"/api/notifications?ids={meeting.GetProperty("id").GetString()}", token: admin));
@@ -191,12 +206,12 @@ public sealed class DemoSeedTests : IDisposable
         var (removedGuide, _) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Delete, $"/api/notifications?ids={guide.GetProperty("id").GetString()}", token: superadmin));
         Assert.Equal(HttpStatusCode.OK, removedGuide.StatusCode);
         await server.RunSeedersAsync();
-        var (_, afterSeed) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/notifications:list", "{}", admin));
-        var left = Assert.Single(afterSeed.GetProperty("items").EnumerateArray());
+        var (_, afterSeed) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/notifications:list", AllNotifications, admin));
+        var left = Assert.Single(Drafts(afterSeed).EnumerateArray());
         Assert.Equal("请尽快修改初始密码", left.GetProperty("title").GetString());
         Assert.True(left.GetProperty("isPublished").GetBoolean());
-        var (_, platformAfterSeed) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/notifications:list", "{}", superadmin));
-        Assert.Equal(0, platformAfterSeed.GetProperty("items").GetArrayLength());
+        var (_, platformAfterSeed) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/notifications:list", AllNotifications, superadmin));
+        Assert.Equal(0, Drafts(platformAfterSeed).GetArrayLength());
     }
 
     [Fact]

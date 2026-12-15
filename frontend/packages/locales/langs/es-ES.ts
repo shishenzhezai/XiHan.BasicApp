@@ -405,6 +405,7 @@ export default {
       sort_tip: 'Al hacer clic en el icono de orden se alterna Sin ordenar / Ascendente / Descendente y la ordenación pasa a ser solo por esta columna. Con Mayús + clic se añade como orden secundario; el número pequeño junto al nombre es su prioridad.',
       total_prefix: 'Total',
       total_suffix: 'elementos',
+      totals: 'Totales',
       tree_collapse: 'Contraer filas secundarias',
       tree_expand: 'Expandir filas secundarias',
     },
@@ -442,6 +443,8 @@ export default {
       striped: 'Rayado',
       style_label: 'Estilo',
       title: 'Configuración de la tabla',
+      totals_footer: 'Fijo abajo',
+      totals_popover: 'Emergente',
     },
     icon_picker: {
       clear: 'Quitar',
@@ -1088,6 +1091,10 @@ export default {
       lock: 'Bloquear pantalla',
       logout: 'Cerrar sesión',
     },
+    demo: {
+      badge: 'Demo · Solo lectura',
+      tip: 'Demo de solo lectura: puede navegar y consultar, pero crear, editar, eliminar o subir archivos no tiene efecto',
+    },
     impersonation: {
       entry: 'Suplantar',
       title: 'Iniciar sesión como otro usuario',
@@ -1343,6 +1350,8 @@ export default {
       load_config_failed: 'No se pudo cargar la configuración de inicio de sesión',
       load_config_retry: 'Reintentar',
       login_subtitle: 'Introduzca sus credenciales para acceder al panel',
+      demo_title: 'Demo de solo lectura',
+      demo_description: 'Inicie sesión para recorrer todas las páginas; crear, editar, eliminar o subir archivos no tiene efecto.',
       no_account: '¿No tiene una cuenta?',
       oauth_bind_failed: 'No se pudo vincular',
       oauth_bind_login_required: 'Su sesión ha caducado. Inicie sesión y vuelva a vincular la cuenta desde su perfil',
@@ -1462,6 +1471,7 @@ export default {
   },
   preference: {
     sync_status: {
+      demo_tip: 'Demo de solo lectura: la configuración solo se guarda en este dispositivo',
       local: 'Local',
       local_tip: 'Guardado solo en este dispositivo — la sincronización está desactivada. Actívela en Preferencias › General.',
       synced: 'Sincronizado',
@@ -2430,6 +2440,10 @@ export default {
       row_actions: {
         title: 'Acciones de fila',
         description: 'Todo lo que puedes hacer con esta fila está en Más, según tus permisos y el estado de la fila.',
+      },
+      totals: {
+        title: 'Totales',
+        description: 'Totales de todo el resultado, no solo de esta página. Haz clic para ocultarlos o mostrarlos, o cámbialos a emergente en la configuración de la tabla.',
       },
       footer: {
         title: 'Paginación',

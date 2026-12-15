@@ -38,11 +38,28 @@ XiHan.BasicApp is a general-purpose admin kernel with separate frontend and back
     <td align="center" width="33%"><a href="./assets/preview/preference-center.png"><img src="./assets/preview/preference-center.png" alt="Preference center" /></a><br/><b>Preference center</b></td>
   </tr>
   <tr>
+    <td align="center" width="33%"><a href="./assets/preview/dashboard.png"><img src="./assets/preview/dashboard.png" alt="Dashboard" /></a><br/><b>Dashboard</b></td>
     <td align="center" width="33%"><a href="./assets/preview/schema-list.png"><img src="./assets/preview/schema-list.png" alt="Schema-driven lists" /></a><br/><b>Schema-driven lists</b></td>
     <td align="center" width="33%"><a href="./assets/preview/command-palette.png"><img src="./assets/preview/command-palette.png" alt="Command palette" /></a><br/><b>Command palette</b></td>
+  </tr>
+  <tr>
     <td align="center" width="33%"><a href="./assets/preview/control-center.png"><img src="./assets/preview/control-center.png" alt="Multi-tenant control center" /></a><br/><b>Multi-tenant control center</b></td>
+    <td align="center" width="33%"><a href="./assets/preview/role-permissions.png"><img src="./assets/preview/role-permissions.png" alt="Role permissions" /></a><br/><b>Role permissions</b></td>
+    <td align="center" width="33%"><a href="./assets/preview/chat.png"><img src="./assets/preview/chat.png" alt="Online chat" /></a><br/><b>Online chat</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><a href="./assets/preview/workflow-designer.png"><img src="./assets/preview/workflow-designer.png" alt="Workflow designer" /></a><br/><b>Workflow designer</b></td>
+    <td align="center" width="33%"><a href="./assets/preview/form-designer.png"><img src="./assets/preview/form-designer.png" alt="Form designer" /></a><br/><b>Form designer</b></td>
+    <td align="center" width="33%"><a href="./assets/preview/print-designer.png"><img src="./assets/preview/print-designer.png" alt="Print designer" /></a><br/><b>Print designer</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><a href="./assets/preview/report-designer.png"><img src="./assets/preview/report-designer.png" alt="Report designer" /></a><br/><b>Report designer</b></td>
+    <td align="center" width="33%"><a href="./assets/preview/data-screen.png"><img src="./assets/preview/data-screen.png" alt="Data screens" /></a><br/><b>Data screens</b></td>
+    <td align="center" width="33%"><a href="./assets/preview/code-generation.png"><img src="./assets/preview/code-generation.png" alt="Code generation" /></a><br/><b>Code generation</b></td>
   </tr>
 </table>
+
+More screenshots are on the [preview page](https://basicapp.docs.xihanfun.com/preview) (Chinese).
 
 ## Features
 
@@ -52,10 +69,18 @@ XiHan.BasicApp is a general-purpose admin kernel with separate frontend and back
 | Permissions and security | Server-side permission snapshots, field-level masking, role inheritance with separation of duties, time-limited delegation, guarded impersonation, an OAuth2 / OIDC server |
 | Multi-tenancy | Column or per-tenant database isolation, edition gating and quotas, platform-managed operations |
 | Auditing and operations | Access, operation, sign-in, exception, data change and permission change logs, end-to-end TraceId, field-level change history, reliable outbox delivery, asynchronous exports |
-| Optional modules | Code generation, workflow, print designer, chat and an AI knowledge base, each removable as a unit |
+| Optional modules | Workbench, workflow and forms, print and report designers, data screens, code generation, chat, an AI knowledge base and plugins, each removable as a unit |
 | Engineering | Business APIs are operations: one contract serves HTTP, gRPC and MCP, and the frontend client is generated from it; a single source of truth for menus, routes and permission codes, with structural tests guarding the architecture |
 
 See the [feature list](https://basicapp.docs.xihanfun.com/features) for the full set.
+
+## Architecture
+
+The frontend and backend are each split into three aligned layers: the app layer holds pages and the host, the kernel layer holds platform capabilities, and the base layer is the in-house XiHan.UI and XiHan.Framework. The backend is made of capability packages that may only depend downwards by tier; the frontend's requests, types and permission codes are generated from the contract the backend exports, and menus and routes come from the pages the backend registers.
+
+<p align="center"><a href="./assets/architecture.png"><img src="./assets/architecture.png" alt="XiHan.BasicApp architecture" /></a></p>
+
+See the [overview](https://basicapp.docs.xihanfun.com/overview) for what each package does and the dependency rules.
 
 ## Getting Started
 

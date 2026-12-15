@@ -405,6 +405,7 @@ export default {
       sort_tip: '並び替えアイコンをクリックすると「並び替えなし / 昇順 / 降順」を順に切り替え、並び順全体をこの列に置き換えます。Shift を押しながらクリックするとこの列を第 2 の並び順として追加し、列名の横の小さな数字がその優先度です。',
       total_prefix: '全',
       total_suffix: '件',
+      totals: '合計',
       tree_collapse: '子行を折りたたむ',
       tree_expand: '子行を展開',
     },
@@ -442,6 +443,8 @@ export default {
       striped: 'ストライプ',
       style_label: 'テーブルのスタイル',
       title: 'テーブル設定',
+      totals_footer: '下部に固定',
+      totals_popover: 'ポップアップ',
     },
     icon_picker: {
       clear: 'クリア',
@@ -1088,6 +1091,10 @@ export default {
       lock: '画面ロック',
       logout: 'ログアウト',
     },
+    demo: {
+      badge: 'デモ · 読み取り専用',
+      tip: '読み取り専用のデモ環境です。閲覧と検索はできますが、追加・編集・削除・アップロードは反映されません',
+    },
     impersonation: {
       entry: '代理ログイン',
       title: '他のユーザーとしてログイン',
@@ -1343,6 +1350,8 @@ export default {
       load_config_failed: 'ログイン設定の読み込みに失敗しました',
       load_config_retry: '再試行',
       login_subtitle: 'アカウントとパスワードを入力してログインしてください',
+      demo_title: '読み取り専用のデモ環境',
+      demo_description: 'ログインしてすべてのページを閲覧できます。追加・編集・削除・アップロードは反映されません。',
       no_account: 'アカウントをお持ちでない方',
       oauth_bind_failed: '連携に失敗しました',
       oauth_bind_login_required: 'ログイン状態が無効になりました。ログインしてから、個人設定で連携し直してください',
@@ -1462,6 +1471,7 @@ export default {
   },
   preference: {
     sync_status: {
+      demo_tip: 'デモ環境は読み取り専用のため、設定はこの端末にのみ保存されます',
       local: 'ローカル',
       local_tip: 'この端末にのみ保存され、同期は無効です（環境設定 › 一般 で対象の同期を有効にできます）',
       synced: '同期済み',
@@ -2430,6 +2440,10 @@ export default {
       row_actions: {
         title: '行の操作',
         description: 'この行に対してできる操作は「その他」にまとまっていて、権限と行の状態に応じて表示されます。',
+      },
+      totals: {
+        title: '合計',
+        description: 'このページだけでなく、検索結果全体の合計です。クリックで表示と非表示を切り替えます。テーブル設定でポップアップに変更することもできます。',
       },
       footer: {
         title: 'ページ送り',

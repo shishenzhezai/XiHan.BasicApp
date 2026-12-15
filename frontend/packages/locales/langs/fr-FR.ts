@@ -405,6 +405,7 @@ export default {
       sort_tip: 'Un clic sur l\'icône de tri fait défiler Non trié / Croissant / Décroissant et remplace tout le tri par cette colonne. Maj + clic ajoute cette colonne comme tri secondaire ; le petit nombre à côté du nom indique sa priorité.',
       total_prefix: 'Total',
       total_suffix: 'éléments',
+      totals: 'Totaux',
       tree_collapse: 'Réduire les lignes enfants',
       tree_expand: 'Développer les lignes enfants',
     },
@@ -442,6 +443,8 @@ export default {
       striped: 'Rayé',
       style_label: 'Style',
       title: 'Paramètres du tableau',
+      totals_footer: 'Fixés en bas',
+      totals_popover: 'À la demande',
     },
     icon_picker: {
       clear: 'Effacer',
@@ -1088,6 +1091,10 @@ export default {
       lock: 'Verrouiller l\'écran',
       logout: 'Se déconnecter',
     },
+    demo: {
+      badge: 'Démo · Lecture seule',
+      tip: 'Démo en lecture seule : vous pouvez parcourir et rechercher, mais créer, modifier, supprimer ou téléverser reste sans effet',
+    },
     impersonation: {
       entry: 'Se faire passer pour',
       title: 'Se connecter en tant qu\'un autre utilisateur',
@@ -1343,6 +1350,8 @@ export default {
       load_config_failed: 'Échec du chargement de la configuration de connexion',
       load_config_retry: 'Réessayer',
       login_subtitle: 'Saisissez vos identifiants pour accéder au panneau',
+      demo_title: 'Démo en lecture seule',
+      demo_description: 'Connectez-vous pour parcourir toutes les pages ; créer, modifier, supprimer ou téléverser reste sans effet.',
       no_account: 'Vous n’avez pas de compte ?',
       oauth_bind_failed: 'Échec de l’association',
       oauth_bind_login_required: 'Votre session a expiré. Connectez-vous, puis associez de nouveau le compte depuis votre profil',
@@ -1462,6 +1471,7 @@ export default {
   },
   preference: {
     sync_status: {
+      demo_tip: 'Démo en lecture seule : les paramètres restent sur cet appareil',
       local: 'Local',
       local_tip: 'Enregistré uniquement sur cet appareil — la synchronisation est désactivée. Activez-la dans Préférences › Général.',
       synced: 'Synchronisé',
@@ -2430,6 +2440,10 @@ export default {
       row_actions: {
         title: 'Actions de ligne',
         description: 'Tout ce que vous pouvez faire avec cette ligne se trouve sous Plus, selon vos droits et l\'état de la ligne.',
+      },
+      totals: {
+        title: 'Totaux',
+        description: 'Totaux de tout le résultat, pas seulement de cette page. Cliquez pour les masquer ou les afficher, ou passez à l’affichage à la demande dans les paramètres du tableau.',
       },
       footer: {
         title: 'Pagination',

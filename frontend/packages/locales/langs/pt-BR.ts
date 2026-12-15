@@ -405,6 +405,7 @@ export default {
       sort_tip: 'Clicar no ícone de ordenação alterna Sem ordenação / Crescente / Decrescente e substitui toda a ordenação por esta coluna. Shift + clique acrescenta esta coluna como ordenação secundária; o número pequeno ao lado do nome é a prioridade.',
       total_prefix: 'Total de',
       total_suffix: 'itens',
+      totals: 'Totais',
       tree_collapse: 'Recolher linhas filhas',
       tree_expand: 'Expandir linhas filhas',
     },
@@ -442,6 +443,8 @@ export default {
       striped: 'Listrada',
       style_label: 'Estilo',
       title: 'Configurações da tabela',
+      totals_footer: 'Fixo embaixo',
+      totals_popover: 'Sob demanda',
     },
     icon_picker: {
       clear: 'Limpar',
@@ -1088,6 +1091,10 @@ export default {
       lock: 'Bloquear tela',
       logout: 'Sair',
     },
+    demo: {
+      badge: 'Demo · Somente leitura',
+      tip: 'Demonstração somente leitura: é possível navegar e consultar, mas criar, editar, excluir ou enviar arquivos não tem efeito',
+    },
     impersonation: {
       entry: 'Personificar',
       title: 'Entrar como outro usuário',
@@ -1343,6 +1350,8 @@ export default {
       load_config_failed: 'Falha ao carregar a configuração de login',
       load_config_retry: 'Tentar novamente',
       login_subtitle: 'Informe suas credenciais para acessar o painel',
+      demo_title: 'Demonstração somente leitura',
+      demo_description: 'Entre para navegar por todas as páginas; criar, editar, excluir ou enviar arquivos não tem efeito.',
       no_account: 'Não tem uma conta?',
       oauth_bind_failed: 'Falha ao vincular',
       oauth_bind_login_required: 'Sua sessão expirou. Entre e vincule a conta novamente pelo seu perfil',
@@ -1462,6 +1471,7 @@ export default {
   },
   preference: {
     sync_status: {
+      demo_tip: 'Demonstração somente leitura: as configurações ficam apenas neste dispositivo',
       local: 'Local',
       local_tip: 'Salvo apenas neste dispositivo — a sincronização está desativada. Ative em Preferências › Geral.',
       synced: 'Sincronizado',
@@ -2430,6 +2440,10 @@ export default {
       row_actions: {
         title: 'Ações da linha',
         description: 'Tudo o que você pode fazer com esta linha fica em Mais, conforme suas permissões e o estado da linha.',
+      },
+      totals: {
+        title: 'Totais',
+        description: 'Totais de todo o resultado, não só desta página. Clique para ocultar ou mostrar, ou mude para sob demanda nas configurações da tabela.',
       },
       footer: {
         title: 'Paginação',

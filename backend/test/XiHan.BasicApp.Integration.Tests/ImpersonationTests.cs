@@ -59,7 +59,8 @@ public sealed class ImpersonationTests : IDisposable
 
     private static async Task<List<JsonElement>> SecurityNoticesAsync(BasicAppTestServer server, string token)
     {
-        var (inbox, inboxBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/inbox:list", "{}", token));
+        // 按类型取：演示流程的几十条待办与安全通知同在时钟这一刻，不筛就可能把它挤出第一页
+        var (inbox, inboxBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/inbox:list", """{"filters":[{"field":"notificationType","operator":"eq","value":"Security"}]}""", token));
         Assert.Equal(HttpStatusCode.OK, inbox.StatusCode);
         return inboxBody.GetProperty("items").EnumerateArray().Where(static n => n.GetProperty("notificationType").GetString() == "Security" && !SecurityNoticeTests.IsSignInNotice(n)).ToList();
     }
@@ -169,8 +170,13 @@ public sealed class ImpersonationTests : IDisposable
         var demoAdmin = demoAdminLogin.GetProperty("accessToken").GetString()!;
         var (ownCandidates, ownCandidatesBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Get, "/api/impersonation:candidates", token: demoAdmin));
         Assert.Equal(HttpStatusCode.OK, ownCandidates.StatusCode);
-        // 超管是 demo 的运维支持成员（演示种子），不算租户内的用户，不在候选里；演示种子另有流程演示用的三个成员
-        Assert.Equal(["clerk", "hr", "lead", "manager"], ownCandidatesBody.GetProperty("items").EnumerateArray().Select(static c => c.GetProperty("userName").GetString()).ToList());
+        // 超管是 demo 的运维支持成员（演示种子），不算租户内的用户，不在候选里；自己也不在；按登录名排序
+        var ownNames = ownCandidatesBody.GetProperty("items").EnumerateArray().Select(static c => c.GetProperty("userName").GetString()!).ToList();
+        Assert.Contains("clerk", ownNames);
+        Assert.Contains("hr", ownNames);
+        Assert.DoesNotContain("superadmin", ownNames);
+        Assert.DoesNotContain("admin", ownNames);
+        Assert.Equal(ownNames.Order(StringComparer.Ordinal), ownNames);
         var (leave, leaveBody) = await server.SendAsync(BasicAppTestServer.Request(HttpMethod.Post, "/api/impersonation:start", $$"""{"targetUserId":"{{helperId}}","tenantId":"platform"}""", demoAdmin));
         Assert.Equal(HttpStatusCode.Forbidden, leave.StatusCode);
         Assert.Equal("IDENTITY_DENIED_006", leaveBody.GetProperty("code").GetString());

@@ -405,6 +405,7 @@ export default {
       sort_tip: 'Clicking the sort icon cycles Unsorted / Ascending / Descending and replaces the whole sort with this column. Shift-clicking appends this column as a secondary sort, and the small number next to the name is its priority.',
       total_prefix: 'Total',
       total_suffix: 'items',
+      totals: 'Totals',
       tree_collapse: 'Collapse child rows',
       tree_expand: 'Expand child rows',
     },
@@ -442,6 +443,8 @@ export default {
       striped: 'Striped',
       style_label: 'Style',
       title: 'Table Settings',
+      totals_footer: 'Pinned below',
+      totals_popover: 'Pop-up',
     },
     icon_picker: {
       clear: 'Clear',
@@ -1088,6 +1091,10 @@ export default {
       lock: 'Lock Screen',
       logout: 'Sign Out',
     },
+    demo: {
+      badge: 'Demo · Read-only',
+      tip: 'This is a read-only demo: browse and search freely; creating, editing, deleting and uploading take no effect',
+    },
     impersonation: {
       entry: 'Impersonate',
       title: 'Sign in as another user',
@@ -1343,6 +1350,8 @@ export default {
       load_config_failed: 'Failed to load login configuration',
       load_config_retry: 'Retry',
       login_subtitle: 'Enter your credentials to access the panel',
+      demo_title: 'Read-only demo',
+      demo_description: 'Sign in to browse every page; creating, editing, deleting and uploading take no effect.',
       no_account: 'Don\'t have an account?',
       oauth_bind_failed: 'Binding failed',
       oauth_bind_login_required: 'Your session has expired. Please sign in, then link the account again from your profile',
@@ -1462,6 +1471,7 @@ export default {
   },
   preference: {
     sync_status: {
+      demo_tip: 'Read-only demo: settings are kept on this device only',
       local: 'Local',
       local_tip: 'Stored on this device only — sync is off. Enable it in Preferences › General.',
       synced: 'Synced',
@@ -2430,6 +2440,10 @@ export default {
       row_actions: {
         title: 'Row actions',
         description: 'Everything you can do with this row is under More, listed according to your permissions and the state of the row.',
+      },
+      totals: {
+        title: 'Totals',
+        description: 'Totals for the whole result, not just this page. Click to hide or show them, or switch to a pop-up in the table settings.',
       },
       footer: {
         title: 'Pagination',

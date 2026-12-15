@@ -405,6 +405,7 @@ export default {
       sort_tip: '点击排序图标按「不排序 / 升序 / 降序」循环，并把整条排序换成这一列；按住 Shift 点击是把这一列追加为次级排序，列名旁的角标数字就是它的优先级。',
       total_prefix: '共',
       total_suffix: '条',
+      totals: '合计',
       tree_collapse: '收起子行',
       tree_expand: '展开子行',
     },
@@ -442,6 +443,8 @@ export default {
       striped: '斑马纹',
       style_label: '表格风格',
       title: '表格设置',
+      totals_footer: '固定在底部',
+      totals_popover: '浮出',
     },
     icon_picker: {
       clear: '清除',
@@ -1088,6 +1091,10 @@ export default {
       lock: '锁屏',
       logout: '退出登录',
     },
+    demo: {
+      badge: '演示 · 只读',
+      tip: '这是只读演示环境：可以浏览与查询，新增、修改、删除与上传都不会生效',
+    },
     impersonation: {
       entry: '模仿登录',
       title: '以他人身份登录',
@@ -1343,6 +1350,8 @@ export default {
       load_config_failed: '加载登录配置失败',
       load_config_retry: '重试',
       login_subtitle: '请输入您的账号密码以登录系统',
+      demo_title: '只读演示环境',
+      demo_description: '可以登录浏览全部页面，新增、修改、删除与上传都不会生效。',
       no_account: '还没有账号?',
       oauth_bind_failed: '绑定失败',
       oauth_bind_login_required: '登录状态已失效，请先登录，再到个人中心重新绑定',
@@ -1462,6 +1471,7 @@ export default {
   },
   preference: {
     sync_status: {
+      demo_tip: '演示环境只读，设置只保存在本机',
       local: '本地',
       local_tip: '仅本地保存，未开启同步（可在 偏好设置 › 通用 中开启对应同步）',
       synced: '同步',
@@ -2430,6 +2440,10 @@ export default {
       row_actions: {
         title: '行操作',
         description: '对这一行能做的事都在「更多」里，按你的权限和这一行的状态列出。',
+      },
+      totals: {
+        title: '合计',
+        description: '整个查询结果的合计，不只是这一页。点这里收起或展开；想让出底部、点开再看，在表格设置里改成浮出。',
       },
       footer: {
         title: '分页',
